@@ -82,6 +82,7 @@
   <button class="big" id="mList">🏠 家の一覧（済・やり直し・ここから）</button>
   <button class="big" id="mStart">🔢 家を何番から始めるか</button>
   <button class="big" id="mCal">🎯 位置合わせ</button>
+  <button class="big" id="mCalPC">💻 パソコンの位置合わせを使う</button>
   <button class="big" id="mVoice">🔊 声の案内：オン</button>
   <button class="big" id="mRestart">↺ 最初からやり直す</button>
   <button class="big" id="mHere">📍 今いる場所の近くの道順から再開</button>
@@ -284,6 +285,10 @@ function autoDone(){ STOPS.forEach(s=>{ if(!done.has(s.id) && !s.far && prog>s.s
 function onPos(x,y,accuracy){
   if(here && Math.hypot(x-here[0],y-here[1])>3*PXM()){ herePrev=here; const a=Math.atan2(x-here[0], -(y-here[1]))*180/Math.PI; let d=((a-headAng)%360+540)%360-180; headAng=headAng+d*0.6; } else if(!here) herePrev=null;
   here=[x,y]; acc=accuracy;
+  // 地図の外にいるとき（家で試したときなど）
+  const out=Math.max(-x, x-DATA.w, -y, y-DATA.h, 0);
+  if(out>0){ const cx=Math.min(DATA.w,Math.max(0,x)), cy=Math.min(DATA.h,Math.max(0,y)); const d=toM(Math.hypot(x-cx,y-cy));
+    $("warn").textContent=`現在地は地図の外です（地図の端から${compass(x-cx,y-cy)}へ 約${fmtM(d)}）`; $("warn").style.display="block"; render(); return; }
   if(navMode==="house"){ $("warn").style.display="none"; if(following && !calMode) centerOn(x,y); render(); return; }
   const q=locate(x,y,false);
   if(q && toM(q.d)<40){ if(q.s>prog-40*PXM()) prog=q.s; offRoute=0; $("warn").style.display="none"; autoDone(); saveProg(); }
@@ -368,7 +373,7 @@ $("nextR").onclick=()=>{ if(navMode==="house"){ $("mList").onclick(); return; } 
 $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s=>done.has(s.id)).pop(); if(!last){ say("最初の家です"); return; } done.delete(last.id); ["n","a","go"].forEach(k=>said.delete(k+last.id)); saveProg(); render(); return; } const g=segAt(prog); const st=routeStart(g.route); let no=g.route; if(!g.move && toM(prog-st)<30){ const i=DATA.routes.findIndex(r=>r.no===g.route); if(i>0) no=DATA.routes[i-1].no; } prog=routeStart(no); said.delete("rs"+no); saveProg(); const p=pointAt(prog); following=true; updFollow(); centerOn(p[0],p[1]); render(); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/04-2<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済 ${done.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/04-3<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済 ${done.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets;
 $("menu").onclick=e=>{ if(e.target.id==="menu") closeSheets(); };
@@ -377,6 +382,8 @@ $("mSim").onclick=()=>{ sim=!sim; $("simBar").style.display=sim?"block":"none"; 
 $("mRestart").onclick=()=>{ if(!confirm(navMode==="house"?"済にした家を全部元に戻して、始める家からやり直します。よろしいですか？":"最初のルートからやり直します。済にした家も全部元に戻します。よろしいですか？")) return; prog=0; done=new Set(); said.clear(); saveProg(); closeSheets(); const p=pointAt(0); following=true; updFollow(); centerOn(p[0],p[1]); render(); };
 $("mHere").onclick=()=>{ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } const q=locate(here[0],here[1],true); if(q){ prog=q.s; saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
 $("mCal").onclick=startCal;
+$("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデータにはパソコンの位置合わせが入っていません。\nパソコンの除雪マップで位置合わせをしてから「📱 携帯ナビ用に書き出す」をやり直し、そのファイルを読み込んでください。"); return; }
+  ST.set("cal:"+DATA.name,[]); refit(); buildPath(); closeSheets(); render(); alert(`パソコンの位置合わせ（${DATA.geo.length}点・ずれ 約${Math.round(fit.err)}m）を使います。`); };
 $("mStart").onclick=()=>{ const v=prompt("何番の家から始めますか？（例：12）",""); if(v==null) return;
   const z=v.trim().replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/番$/,"");
   const s=STOPS.find(s=>String(s.n)===z) || STOPS.find(s=>parseInt(s.n,10)===parseInt(z,10));
