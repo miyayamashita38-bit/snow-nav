@@ -261,11 +261,11 @@ function draw(){
   // 済んだ家に灰色の×
   // 道順モードでは家の印（済の灰色・次の家の輪）は出さない
   if(navMode==="house") STOPS.forEach(s=>{ if(DS().has(s.id)){ el("circle",{cx:s.x,cy:s.y,r:7*sw*1.6,fill:"rgba(80,80,80,.55)",stroke:"#fff","stroke-width":1.5*sw},ov); } });
-  // 次の家：輪（家モードだけ）
-  const nx=navMode==="house"?nextStop():null;
+  // 次の家：輪（家モード＝次に行く家、道順モード＝道順で次に通る家。どちらも点滅）
+  const nx=navMode==="house"?nextStop():(SEGS.length?STOPS.find(s=>!s.far && !doneH.has(s.id) && s.s>=prog-12*PXM()):null);   // 道順モード：家モードで済にしていない家のうち、道順で次に通る家
   if(nx && navMode==="house" && here){ el("line",{x1:here[0],y1:here[1],x2:nx.x,y2:nx.y,stroke:"#ff2d55","stroke-width":4*sw,"stroke-dasharray":`${10*sw} ${7*sw}`,"stroke-linecap":"round"},ov); }
   // 家モードでは次の家の輪を点滅（中を薄く塗って目立たせる）
-  if(nx){ const H=navMode==="house", gr=H?el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov):ov;
+  if(nx){ const H=true, gr=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov);
     if(H) el("circle",{cx:nx.x,cy:nx.y,r:20*sw,fill:"rgba(255,45,85,.35)"},gr);
     el("circle",{cx:nx.x,cy:nx.y,r:16*sw,fill:"none",stroke:"#ff2d55","stroke-width":(H?6:5)*sw},gr); el("circle",{cx:nx.x,cy:nx.y,r:24*sw,fill:"none",stroke:"#ff2d55","stroke-width":(H?3.5:2.5)*sw,opacity:.8},gr); }
   // 道順の上の自分の位置
@@ -454,7 +454,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-24<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-25<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
