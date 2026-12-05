@@ -192,7 +192,7 @@ function proj(g,x,y){ const dx=g.b[0]-g.a[0], dy=g.b[1]-g.a[1]; let t=((x-g.a[0]
 function segAt(s){ let lo=0, hi=SEGS.length-1; while(lo<hi){ const m=(lo+hi+1)>>1; if(SEGS[m].s0<=s) lo=m; else hi=m-1; } return SEGS[lo]; }
 function pointAt(s){ const g=segAt(Math.max(0,Math.min(TOTAL,s))); const t=Math.max(0,Math.min(1,(s-g.s0)/g.L)); return [g.a[0]+(g.b[0]-g.a[0])*t, g.a[1]+(g.b[1]-g.a[1])*t]; }
 function routeStart(no){ const g=SEGS.find(g=>g.route===no && !g.move); return g?g.s0:0; }
-function routeTalk(no){ const q=(DATA.plows||{})[firstPlow(no)]; return "ルート"+no+(q?"、プラウ "+q.nm:""); }
+function routeTalk(no){ const q=(DATA.plows||{})[firstPlow(no)]; return "ルート"+no+(q?"、プラウ "+(q.say||q.nm):""); }
 function firstPlow(no){ const g=SEGS.find(g=>g.route===no && !g.move); return g?g.plow:null; }
 function routeEnd(no){ let e=0; SEGS.forEach(g=>{ if(g.route===no) e=g.s0+g.L; }); return e; }
 
@@ -445,7 +445,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-14<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-15<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -498,7 +498,9 @@ function welcome(){ const w=$("welcome"); w.style.display="block";
   <button class="big pri" id="wLoad">📂 データを読み込む</button>`;
   $("wLoad").onclick=()=>$("file").click(); }
 
-function start(d){
+// プラウの呼び方：画面は H・L・R（大文字）、声は ヘッド・レフト・ライト
+const PLOW_SHOW={front:"H",left:"L",right:"R"}, PLOW_SAY={front:"ヘッド",left:"レフト",right:"ライト",v:"ブイ",rv:"エー"};
+function start(d){ if(d.plows) for(const k in d.plows){ if(PLOW_SHOW[k]) d.plows[k].nm=PLOW_SHOW[k]; if(PLOW_SAY[k]) d.plows[k].say=PLOW_SAY[k]; }
   DATA=d; $("welcome").style.display="none";
   img.src=d.img; img.style.width=d.w+"px"; img.style.height=d.h+"px";
   ov.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("width",d.w); rv.setAttribute("height",d.h); rvKey=null; ov.setAttribute("width",d.w); ov.setAttribute("height",d.h);
