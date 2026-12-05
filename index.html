@@ -111,7 +111,7 @@
 <div class="sheet" id="hSheet"><div class="box">
   <h2 id="hTitle" class="list" style="display:flex;align-items:center;gap:10px"></h2>
   <div id="hState" style="font-size:20px;font-weight:800"></div>
-  <button class="big pri" id="hDone">✓ 済にする</button>
+  <div style="display:flex;gap:8px"><button class="big" id="hDone" style="flex:1">✓ 済</button><button class="big" id="hUndo" style="flex:1">未（まだ）</button></div>
   <button class="big" id="hStart">▶ この家から始める</button>
   <button class="big" id="hClose">閉じる</button>
 </div></div>
@@ -396,9 +396,11 @@ function stopAt(e){ const r=vp.getBoundingClientRect(), m=new DOMMatrix(getCompu
   STOPS.forEach(s=>{ const p=m.transformPoint(new DOMPoint(s.x,s.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); return best; }
 function openHouse(s){ const H=navMode==="house", dn=DS().has(s.id);
   $("hTitle").innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span> ${esc(s.t||"（名前なし）")}`;
-  $("hState").textContent=(H?"家モード":"道順モード")+"："+(dn?"済んでいます":"まだです");
-  $("hDone").textContent=dn?"↩ 済を戻す（まだにする）":"✓ 済にする"; $("hDone").className="big"+(dn?"":" pri");
-  $("hDone").onclick=()=>{ if(dn) DS().delete(s.id); else DS().add(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(dn?"戻しました":"済")); render(); };
+  $("hState").textContent=(H?"家モード":"道順モード")+"：今は "+(dn?"済":"未（まだ）")+"　→ 押して選ぶ";
+  // 済／未（まだ）を選ぶ。今の方を緑・青で塗る。済にした家もいつでも未に戻せる
+  $("hDone").style.cssText="flex:1"+(dn?";background:#2e9d4a;color:#fff;border-color:#2e9d4a":""); $("hUndo").style.cssText="flex:1"+(!dn?";background:#1d63c9;color:#fff;border-color:#1d63c9":"");
+  const setSt=v=>{ if(v) DS().add(s.id); else DS().delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); render(); };
+  $("hDone").onclick=()=>setSt(true); $("hUndo").onclick=()=>setSt(false);
   $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
   closeSheets(); $("hSheet").classList.add("on"); }
 function zoomBy(f){ if(rotated()){ view.z=Math.max(0.2,Math.min(12,view.z*f)); applyView(); draw(); return; } const r=vp.getBoundingClientRect(); const cx=r.width/2, cy=r.height*0.58; const z=Math.max(0.2,Math.min(12,view.z*f)); view.tx=cx-(cx-view.tx)*z/view.z; view.ty=cy-(cy-view.ty)*z/view.z; view.z=z; applyView(); draw(); }
@@ -423,7 +425,7 @@ function startCal(){ calMode=true; sim=false; $("simBar").style.display="none"; 
 
 // ---- ボタン ----
 function setModeUI(){ const H=navMode==="house";
-  $("prevR").textContent=H?"◀ 前の家":"◀ ルート"; $("doneBtn").style.display=H?"":"none"; /* 道順モードに済ボタンは出さない */ $("nextR").textContent=H?"一覧":"ルート ▶";
+  $("prevR").textContent=H?"↩ 1つ未に":"◀ ルート"; $("doneBtn").style.display=H?"":"none"; /* 道順モードに済ボタンは出さない */ $("nextR").textContent=H?"一覧":"ルート ▶";
   $("mModeR").className="big"+(H?"":" pri"); $("mModeH").className="big"+(H?" pri":"");
   $("tModeR").className="r"+(H?"":" on"); $("tModeH").className="h"+(H?" on":""); $("top").className=H?"h":"r";
   $("mOriN").className="big"+(orient==="north"?" pri":""); $("mOriH").className="big"+(orient==="head"?" pri":""); }
@@ -439,13 +441,13 @@ $("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; DS().add(nx.id);
 let autoFollow=false;
 function showJump(){ saveProg(); following=false; autoFollow=true; updFollow(); const p=pointAt(prog); centerOn(p[0],p[1]); render(); }
 $("nextR").onclick=()=>{ if(navMode==="house"){ $("mList").onclick(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const r=DATA.routes.find(r=>r.no>cur); if(!r){ say("最後のルートです"); return; } jumpRoute(r.no); };
-$("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s=>DS().has(s.id)).pop(); if(!last){ say("最初の家です"); return; } DS().delete(last.id); ["n","a","go"].forEach(k=>said.delete(k+last.id)); saveProg(); render(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const i=DATA.routes.findIndex(r=>r.no===cur); if(i<=0){ jumpRoute(DATA.routes[0].no); say("最初のルートです"); return; } jumpRoute(DATA.routes[i-1].no); };
+$("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s=>DS().has(s.id)).pop(); if(!last){ say("未に戻す家はありません"); return; } DS().delete(last.id); ["n","a","go"].forEach(k=>said.delete(k+last.id)); saveProg(); render(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const i=DATA.routes.findIndex(r=>r.no===cur); if(i<=0){ jumpRoute(DATA.routes[0].no); say("最初のルートです"); return; } jumpRoute(DATA.routes[i-1].no); };
 // ルートを選ぶ（◀▶ボタン・上の「ルート n」を押して番号を入れる）
 function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-15<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-16<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -469,7 +471,7 @@ $("mReload").onclick=()=>{ const u=new URL(location.href); u.searchParams.set("v
 $("mList").onclick=()=>{ const box=$("listBox"); box.innerHTML="";
   $("listSheet").querySelector("h2").textContent=navMode==="house"?"家の一覧（番号の順）":"家の一覧（道順で通る順）";
   (navMode==="house"?houseOrder():STOPS).forEach(s=>{ const d=document.createElement("div"); d.className="it"+(DS().has(s.id)?" done":"");
-    d.innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span><span class="nm">${esc(s.t||"（名前なし）")}${s.far&&navMode==="route"?'<br><span class="note">道順から離れています</span>':""}</span>`+(navMode==="house"?`<button class="st" style="background:#1d63c9;color:#fff;border:0">ここから</button> `:"")+`<button class="dn">${DS().has(s.id)?"戻す":"済"}</button>`;
+    d.innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span><span class="nm">${esc(s.t||"（名前なし）")}${s.far&&navMode==="route"?'<br><span class="note">道順から離れています</span>':""}</span>`+(navMode==="house"?`<button class="st" style="background:#1d63c9;color:#fff;border:0">ここから</button> `:"")+`<button class="dn">${DS().has(s.id)?"未に戻す":"済"}</button>`;
     const stb=d.querySelector(".st"); if(stb) stb.onclick=()=>{ if(DS().has(s.id)){ DS().delete(s.id); saveProg(); } setHouseStart(s); closeSheets(); };
     d.querySelector(".dn").onclick=()=>{ if(DS().has(s.id)) DS().delete(s.id); else DS().add(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); render(); $("mList").onclick(); };
     box.appendChild(d); });
