@@ -20,6 +20,7 @@
   #routeNo { font-size:30px; font-weight:900; white-space:nowrap; }
   #plowBox { flex:1; text-align:center; font-size:30px; font-weight:900; border-radius:10px; padding:4px 6px; border:3px solid #fff; }
   #ahead { font-size:20px; font-weight:800; margin-top:5px; min-height:1.3em; color:#ffd84d; }
+  #top.r #ahead { font-size:27px; font-weight:900; line-height:1.25; margin-top:7px; }   /* 道順モードは次のルートの案内を大きく */
   #nextHouse { font-size:22px; font-weight:800; margin-top:4px; background:#fff; color:#111; border-radius:10px; padding:5px 10px; display:flex; align-items:center; gap:8px; }
   #nextHouse .no { display:inline-flex; align-items:center; justify-content:center; min-width:42px; height:42px; border-radius:21px; color:#fff; font-size:22px; font-weight:900; padding:0 6px; }
   #nextHouse .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -306,20 +307,22 @@ function updateTop(){
   else { box.textContent="プラウ "+(pl?pl.nm:"－"); box.style.background=pl?pl.c:"#666"; box.style.color=(g.plow==="front")?"#111":"#fff"; }
   // この先の変わり目（プラウ・ルート）
   // 次のルートは早めに（250m 手前から表示・80m 手前で声）。プラウの変わり目より優先
-  let msg="", pmsg="";
+  let msg="", pmsg="", nxNo=null, nxD=0;
   for(const h of SEGS){ if(h.s0<=prog) continue; if(h.s0>prog+250*PXM()) break;
     const d=toM(h.s0-prog);
-    if(h.route!==g.route){ msg=`あと ${fmtM(d)} でルート ${h.route} へ`; if(d<80) sayOnce("r"+h.route,"ネクスト "+routeTalk(h.route));   /* 声は「ネクスト」（NEXT を英字で渡すと1文字ずつ読まれることがある） */ break; }
+    if(h.route!==g.route){ nxNo=h.route; nxD=d; if(d<80) sayOnce("r"+h.route,"ネクスト "+routeTalk(h.route));   /* 声は「ネクスト」（NEXT を英字で渡すと1文字ずつ読まれることがある） */ break; }
     if(!pmsg && d<=120 && !h.move && !g.move && h.plow!==g.plow){ const pn=P[h.plow]?P[h.plow].nm:"指定なし"; pmsg=`あと ${fmtM(d)} でプラウ「${pn}」`; }
   }
-  // 今のルートが終わりそう（150m 以内）なら、上のルート番号に次のルートも出す
+  // 今のルートが終わりそう（150m 以内）なら、次のルートを案内（左上は今のルートだけ）
   const endD=toM(routeEnd(g.route)-prog), ri=DATA.routes.findIndex(r=>r.no===g.route), nxR=DATA.routes[ri+1];
-  if(!g.move && endD<=150){ if(nxR) $("routeNo").textContent=`ルート ${g.route}▶${nxR.no}`;
-    if(!msg) msg=nxR?`あと ${fmtM(endD)} でルート ${g.route} 終わり → 次はルート ${nxR.no}`:`あと ${fmtM(endD)} で最後のルートが終わり`; }
-  if(!msg) msg=pmsg;
-  // 次のルートの案内は、背景を次のルートの最初のプラウの色に
-  const am=msg.match(/(?:でルート|次はルート) (\d+)/), ab=$("ahead");
-  if(am){ const np=firstPlow(+am[1]), q=P[np]; ab.style.background=q?q.c:"#444"; ab.style.color=np==="front"?"#111":"#fff"; ab.style.borderRadius="8px"; ab.style.padding="2px 8px"; if(q) msg+=`（プラウ ${q.nm}）`; }
+  if(!g.move && endD<=150){
+    if(nxNo==null){ if(nxR){ nxNo=nxR.no; nxD=endD; } else msg=`あと ${fmtM(endD)} で最後のルート終わり`; } }
+  // 次のルートの案内「ルート2 プラウL あと120m」。背景は次のルートの最初のプラウの色
+  const ab=$("ahead");
+  if(nxNo!=null){ const np=firstPlow(nxNo), q=P[np]; msg=`ルート${nxNo}`+(q?` プラウ${q.nm}`:"")+` あと${fmtM(nxD)}`;
+    ab.style.background=q?q.c:"#444"; ab.style.color=np==="front"?"#111":"#fff"; ab.style.borderRadius="10px"; ab.style.padding="6px 10px"; }
+  else if(!msg) msg=pmsg;
+  if(nxNo!=null){}   // 次のルートが無い時は帯の色を戻す（下の else）
   else { ab.style.background=""; ab.style.color=""; ab.style.padding=""; }
   $("ahead").textContent=msg;
   const nx=null;   // 道順モードでは「次の家」の帯・家の声・自動の済はなし（家は家モードで）
@@ -451,7 +454,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-21<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-24<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
