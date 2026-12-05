@@ -68,7 +68,8 @@
     <button class="fab" id="zIn" style="top:8px">＋</button>
     <button class="fab" id="zOut" style="top:74px">－</button>
     <button class="fab" id="follow" style="top:140px">📍</button>
-    <button class="fab" id="menuBtn" style="top:206px">☰</button>
+    <button class="fab" id="allBtn" style="top:206px;font-size:17px;line-height:1.05">全体<br>図</button>
+    <button class="fab" id="menuBtn" style="top:272px">☰</button>
     <div id="calBar"></div>
     <div id="simBar">テスト中：地図をタップした所が現在地になります</div>
     <div id="welcome"></div>
@@ -105,6 +106,14 @@
   <button class="big pri" id="lClose">閉じる</button>
 </div></div>
 
+<div class="sheet" id="hSheet"><div class="box">
+  <h2 id="hTitle" class="list" style="display:flex;align-items:center;gap:10px"></h2>
+  <div id="hState" style="font-size:20px;font-weight:800"></div>
+  <button class="big pri" id="hDone">✓ 済にする</button>
+  <button class="big" id="hStart">▶ この家から始める</button>
+  <button class="big" id="hClose">閉じる</button>
+</div></div>
+
 <input type="file" id="file" accept=".json,application/json" style="display:none">
 
 <script>
@@ -124,7 +133,9 @@ let DATA=null;           // 書き出したデータ
 let SEGS=[], TOTAL=0;     // 道順をつないだ線（区間ごと、s0＝始まりまでの長さ px）
 let STOPS=[];            // 家（道順で通る順、s＝道順の上の位置）
 let prog=ST.get("prog",0); // 道順の上の今の位置（px）
-let done=new Set(ST.get("done",[]));
+let done=new Set(ST.get("done",[]));      // 道順モードの済（家の前を通ると自動）
+let doneH=new Set(ST.get("doneH",[]));    // 家モードの済（自分で押したときだけ）
+function DS(){ return navMode==="house"?doneH:done; }
 let voiceOn=ST.get("voice",true);
 let sim=false, calMode=false;
 let here=null, herePrev=null, acc=null, offRoute=0;
@@ -214,8 +225,8 @@ function colorOf(s){ const c=DATA.colors&&DATA.colors[s.c]; return c?c.edge:"#14
 // 家の番号の順（書き出しで番号順に並べてある）。始める家を選んだときはそこから回り、最後まで行ったら最初の番号へ
 function houseOrder(){ const a=STOPS.slice().sort((a,b)=>a.id-b.id); const st=ST.get("hstart:"+(DATA&&DATA.name),null); const k=a.findIndex(s=>s.id===st); return k>0?a.slice(k).concat(a.slice(0,k)):a; }
 function setHouseStart(s){ ST.set("hstart:"+DATA.name,s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); say((s.n?s.n+"番 ":"")+(s.t||"")+" から始めます"); render(); }
-function nextStop(){ if(navMode==="house") return houseOrder().find(s=>!done.has(s.id));
-  return STOPS.find(s=>!done.has(s.id) && s.s>=prog-12*PXM()) || STOPS.find(s=>!done.has(s.id)); }
+function nextStop(){ if(navMode==="house") return houseOrder().find(s=>!DS().has(s.id));
+  return STOPS.find(s=>!DS().has(s.id) && s.s>=prog-12*PXM()) || STOPS.find(s=>!DS().has(s.id)); }
 
 function draw(){
   ov.innerHTML="";
@@ -228,7 +239,7 @@ function draw(){
     el("polyline",{points:pts,fill:"none",stroke:"#000","stroke-width":11*sw,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.55},ov);
     el("polyline",{points:pts,fill:"none",stroke:"#ffd84d","stroke-width":7*sw,"stroke-linecap":"round","stroke-linejoin":"round"},ov); }
   // 済んだ家に灰色の×
-  STOPS.forEach(s=>{ if(done.has(s.id)){ el("circle",{cx:s.x,cy:s.y,r:7*sw*1.6,fill:"rgba(80,80,80,.55)",stroke:"#fff","stroke-width":1.5*sw},ov); } });
+  STOPS.forEach(s=>{ if(DS().has(s.id)){ el("circle",{cx:s.x,cy:s.y,r:7*sw*1.6,fill:"rgba(80,80,80,.55)",stroke:"#fff","stroke-width":1.5*sw},ov); } });
   // 次の家：輪
   const nx=nextStop();
   if(nx && navMode==="house" && here){ el("line",{x1:here[0],y1:here[1],x2:nx.x,y2:nx.y,stroke:"#ff2d55","stroke-width":4*sw,"stroke-dasharray":`${10*sw} ${7*sw}`,"stroke-linecap":"round"},ov); }
@@ -246,7 +257,7 @@ function draw(){
 
 let lastPlowKey=null;
 function updateTopHouse(){
-  const order=houseOrder(), nx=nextStop(), nDone=order.filter(s=>done.has(s.id)).length;
+  const order=houseOrder(), nx=nextStop(), nDone=order.filter(s=>DS().has(s.id)).length;
   $("routeNo").textContent=`済 ${nDone}/${order.length}`;
   const box=$("plowBox"); box.style.background="#fff"; box.style.color="#111";
   if(nx && here){ const dx=nx.x-here[0], dy=nx.y-here[1], d=toM(Math.hypot(dx,dy)), cp=compass(dx,dy);
@@ -254,7 +265,7 @@ function updateTopHouse(){
     if(d<15) sayOnce("a"+nx.id,(nx.n?nx.n+"番 ":"")+(nx.t||"")+" に到着");
     else if(d<45) sayOnce("n"+nx.id,"まもなく "+(nx.n?nx.n+"番 ":"")+(nx.t||"")); }
   else box.textContent=nx?(fit?"GPS 待ち":"位置合わせが必要"):"完了";
-  const after=nx?order.filter(s=>!done.has(s.id) && s!==nx)[0]:null;
+  const after=nx?order.filter(s=>!DS().has(s.id) && s!==nx)[0]:null;
   $("ahead").textContent=after?`その次：${nameOf(after)}`:"";
   if(nx){ $("nhNo").textContent=nx.n||"・"; $("nhNo").style.background=colorOf(nx); $("nhName").textContent=nx.t||"（名前なし）"; $("nhDist").textContent="";
     if(here) sayOnce("go"+nx.id,"次は "+(nx.n?nx.n+"番 ":"")+(nx.t||"")+"。"+compass(nx.x-here[0],nx.y-here[1])+"へ "+Math.round(toM(Math.hypot(nx.x-here[0],nx.y-here[1]))/10)*10+"メートル"); }
@@ -287,11 +298,12 @@ function updateTop(){
   else { $("nhNo").textContent="✓"; $("nhNo").style.background="#2e9d4a"; $("nhName").textContent="全部の家が済みました"; $("nhDist").textContent=""; }
   const startKey="rs"+g.route; if(!g.move && toM(prog-routeStart(g.route))<15) sayOnce(startKey,`ルート${g.route} 開始`);
 }
-function render(){ draw(); updateTop(); }
-function saveProg(){ ST.set("prog",prog); ST.set("done",[...done]); }
+function render(){ draw(); updateTop(); updDoneBtn(); }
+function updDoneBtn(){ const nx=DATA&&STOPS.length?nextStop():null; $("doneBtn").textContent=nx?"✓ "+(nx.n?nx.n+"番":"次の家")+" 済":"✓ 済"; }
+function saveProg(){ ST.set("prog",prog); ST.set("done",[...done]); ST.set("doneH",[...doneH]); }
 
 // 家を過ぎたら自動で済に
-function autoDone(){ STOPS.forEach(s=>{ if(!done.has(s.id) && !s.far && prog>s.s+20*PXM()){ done.add(s.id); } }); }
+function autoDone(){ STOPS.forEach(s=>{ if(!DS().has(s.id) && !s.far && prog>s.s+20*PXM()){ DS().add(s.id); } }); }
 
 // ---- 位置（GPS・テスト） ----
 function onPos(x,y,accuracy){
@@ -349,8 +361,20 @@ function screenToMap(e){ const r=vp.getBoundingClientRect(); const m=new DOMMatr
 function unrotate(){ if(!rotated()) return; following=false; centerOn(here[0],here[1]); updFollow(); draw(); }
 function onTap(e){ if(!DATA) return; const [x,y]=screenToMap(e);
   if(calMode){ calTap(x,y); return; }
+  const hs=stopAt(e); if(hs){ openHouse(hs); return; }
   if(sim){ following=true; onPos(x,y,5); return; } }
+// 画面でタップした所に近い家（指の幅ぶん）
+function stopAt(e){ const r=vp.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=34;
+  STOPS.forEach(s=>{ const p=m.transformPoint(new DOMPoint(s.x,s.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); return best; }
+function openHouse(s){ const H=navMode==="house", dn=DS().has(s.id);
+  $("hTitle").innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span> ${esc(s.t||"（名前なし）")}`;
+  $("hState").textContent=(H?"家モード":"道順モード")+"："+(dn?"済んでいます":"まだです");
+  $("hDone").textContent=dn?"↩ 済を戻す（まだにする）":"✓ 済にする"; $("hDone").className="big"+(dn?"":" pri");
+  $("hDone").onclick=()=>{ if(dn) DS().delete(s.id); else DS().add(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(dn?"戻しました":"済")); render(); };
+  $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
+  closeSheets(); $("hSheet").classList.add("on"); }
 function zoomBy(f){ if(rotated()){ view.z=Math.max(0.2,Math.min(12,view.z*f)); applyView(); draw(); return; } const r=vp.getBoundingClientRect(); const cx=r.width/2, cy=r.height*0.58; const z=Math.max(0.2,Math.min(12,view.z*f)); view.tx=cx-(cx-view.tx)*z/view.z; view.ty=cy-(cy-view.ty)*z/view.z; view.z=z; applyView(); draw(); }
+$("allBtn").onclick=()=>{ if(!DATA) return; following=false; updFollow(); fitAll(); draw(); };
 $("zIn").onclick=()=>zoomBy(1.4); $("zOut").onclick=()=>zoomBy(1/1.4);
 function updFollow(){ $("follow").style.background=following?"#1d63c9":"#fff"; $("follow").style.color=following?"#fff":"#111"; }
 $("follow").onclick=()=>{ following=true; updFollow(); const p=here||pointAt(prog); if(view.z<2) { view.z=Math.min(4, 2.6*Math.max(1, 585/DATA.w*2)); } centerOn(p[0],p[1]); draw(); };
@@ -382,24 +406,25 @@ function setMode(m){ navMode=m; ST.set("mode",m); lastPlowKey=null; setModeUI();
   say(m==="house"?"家モードです":"道順モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
 $("mModeR").onclick=()=>setMode("route"); $("mModeH").onclick=()=>setMode("house");
 $("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
-$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; done.add(nx.id); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); render(); };
+$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; DS().add(nx.id); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); render(); };
 // ルートを選んだら、その始まりを画面に出す。選んだルートの上に来たら自動で現在地について行く
 let autoFollow=false;
 function showJump(){ saveProg(); following=false; autoFollow=true; updFollow(); const p=pointAt(prog); centerOn(p[0],p[1]); render(); }
 $("nextR").onclick=()=>{ if(navMode==="house"){ $("mList").onclick(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const r=DATA.routes.find(r=>r.no>cur); if(!r){ say("最後のルートです"); return; } jumpRoute(r.no); };
-$("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s=>done.has(s.id)).pop(); if(!last){ say("最初の家です"); return; } done.delete(last.id); ["n","a","go"].forEach(k=>said.delete(k+last.id)); saveProg(); render(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const i=DATA.routes.findIndex(r=>r.no===cur); if(i<=0){ jumpRoute(DATA.routes[0].no); say("最初のルートです"); return; } jumpRoute(DATA.routes[i-1].no); };
+$("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s=>DS().has(s.id)).pop(); if(!last){ say("最初の家です"); return; } DS().delete(last.id); ["n","a","go"].forEach(k=>said.delete(k+last.id)); saveProg(); render(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const i=DATA.routes.findIndex(r=>r.no===cur); if(i<=0){ jumpRoute(DATA.routes[0].no); say("最初のルートです"); return; } jumpRoute(DATA.routes[i-1].no); };
 // ルートを選ぶ（◀▶ボタン・上の「ルート n」を押して番号を入れる）
 function jumpRoute(no){ prog=routeStart(no); setLock(no); said.delete("rs"+no); say("ルート"+no+"へ"); showJump(); }
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-1<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済 ${done.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-3<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
-$("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets;
+$("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("hClose").onclick=closeSheets;
+$("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
 $("menu").onclick=e=>{ if(e.target.id==="menu") closeSheets(); };
 $("mVoice").onclick=()=>{ voiceOn=!voiceOn; ST.set("voice",voiceOn); $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); if(voiceOn) say("声の案内をオンにしました"); };
 $("mSim").onclick=()=>{ sim=!sim; $("simBar").style.display=sim?"block":"none"; closeSheets(); if(sim) say("テストです。地図をタップしてください"); };
-$("mRestart").onclick=()=>{ if(!confirm(navMode==="house"?"済にした家を全部元に戻して、始める家からやり直します。よろしいですか？":"最初のルートからやり直します。済にした家も全部元に戻します。よろしいですか？")) return; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); done=new Set(); said.clear(); saveProg(); closeSheets(); const p=pointAt(0); following=true; updFollow(); centerOn(p[0],p[1]); render(); };
+$("mRestart").onclick=()=>{ if(!confirm(navMode==="house"?"家モードの済を全部元に戻して、始める家からやり直します。よろしいですか？":"最初のルートからやり直します。道順モードの済も全部元に戻します。よろしいですか？")) return; if(navMode==="house") doneH=new Set(); else { prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); done=new Set(); } said.clear(); saveProg(); closeSheets(); const p=pointAt(0); following=true; updFollow(); centerOn(p[0],p[1]); render(); };
 $("mHere").onclick=()=>{ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } setLock(null); const q=locate(here[0],here[1],true); if(q){ prog=q.s; saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
 $("mCal").onclick=startCal;
 $("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデータにはパソコンの位置合わせが入っていません。\nパソコンの除雪マップで位置合わせをしてから「📱 携帯ナビ用に書き出す」をやり直し、そのファイルを読み込んでください。"); return; }
@@ -408,17 +433,17 @@ $("mStart").onclick=()=>{ const v=prompt("何番の家から始めますか？�
   const z=v.trim().replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/番$/,"");
   const s=STOPS.find(s=>String(s.n)===z) || STOPS.find(s=>parseInt(s.n,10)===parseInt(z,10));
   if(!s){ alert(z+" 番の家が見つかりません。"); return; }
-  if(done.has(s.id)){ done.delete(s.id); saveProg(); }
+  if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); }
   if(navMode!=="house") setMode("house"); else closeSheets(); setHouseStart(s); };
 $("mLoad").onclick=()=>$("file").click();
 // 古い画面が残っているときに最新を取り直す（データ・進み具合は携帯の中に残る）
 $("mReload").onclick=()=>{ const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
 $("mList").onclick=()=>{ const box=$("listBox"); box.innerHTML="";
   $("listSheet").querySelector("h2").textContent=navMode==="house"?"家の一覧（番号の順）":"家の一覧（道順で通る順）";
-  (navMode==="house"?houseOrder():STOPS).forEach(s=>{ const d=document.createElement("div"); d.className="it"+(done.has(s.id)?" done":"");
-    d.innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span><span class="nm">${esc(s.t||"（名前なし）")}${s.far&&navMode==="route"?'<br><span class="note">道順から離れています</span>':""}</span>`+(navMode==="house"?`<button class="st" style="background:#1d63c9;color:#fff;border:0">ここから</button> `:"")+`<button class="dn">${done.has(s.id)?"戻す":"済"}</button>`;
-    const stb=d.querySelector(".st"); if(stb) stb.onclick=()=>{ if(done.has(s.id)){ done.delete(s.id); saveProg(); } setHouseStart(s); closeSheets(); };
-    d.querySelector(".dn").onclick=()=>{ if(done.has(s.id)) done.delete(s.id); else done.add(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); render(); $("mList").onclick(); };
+  (navMode==="house"?houseOrder():STOPS).forEach(s=>{ const d=document.createElement("div"); d.className="it"+(DS().has(s.id)?" done":"");
+    d.innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span><span class="nm">${esc(s.t||"（名前なし）")}${s.far&&navMode==="route"?'<br><span class="note">道順から離れています</span>':""}</span>`+(navMode==="house"?`<button class="st" style="background:#1d63c9;color:#fff;border:0">ここから</button> `:"")+`<button class="dn">${DS().has(s.id)?"戻す":"済"}</button>`;
+    const stb=d.querySelector(".st"); if(stb) stb.onclick=()=>{ if(DS().has(s.id)){ DS().delete(s.id); saveProg(); } setHouseStart(s); closeSheets(); };
+    d.querySelector(".dn").onclick=()=>{ if(DS().has(s.id)) DS().delete(s.id); else DS().add(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); render(); $("mList").onclick(); };
     box.appendChild(d); });
   closeSheets(); $("listSheet").classList.add("on"); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
@@ -431,7 +456,7 @@ $("file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!
   // パソコンで位置合わせしたデータを読み込んだら、そちらを使う（携帯で前に合わせた点は消す）
   let calMsg=""; if(d.geo && d.geo.length>=2){ const old=ST.get("cal:"+d.name,null); if(old && old.length) calMsg="（携帯で合わせた位置合わせは消して、パソコンの位置合わせを使います）"; ST.set("cal:"+d.name,[]); }
   await kvSet("data",d); closeSheets(); if(calMsg) alert("パソコンで位置合わせしたデータです。"+calMsg);
-  if(!same || confirm("新しいデータです。進み具合（今のルート・済の家）を最初に戻しますか？\nOK＝最初から／キャンセル＝そのまま続ける")){ prog=0; done=new Set(); said.clear(); saveProg(); }
+  if(!same || confirm("新しいデータです。進み具合（今のルート・済の家）を最初に戻しますか？\nOK＝最初から／キャンセル＝そのまま続ける")){ prog=0; done=new Set(); doneH=new Set(); said.clear(); saveProg(); }
   start(d); say("データを読み込みました"); };
 
 function welcome(){ const w=$("welcome"); w.style.display="block";
