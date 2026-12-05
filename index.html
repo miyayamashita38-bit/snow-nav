@@ -11,6 +11,11 @@
   html,body { margin:0; height:100%; background:#1b1f24; color:#111; font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif; overflow:hidden; touch-action:none; }
   #app { position:fixed; inset:0; display:flex; flex-direction:column; }
   #top { background:#1b1f24; color:#fff; padding:6px 10px 8px; flex:0 0 auto; }
+  #modeBar { display:flex; gap:6px; margin-bottom:6px; }
+  #modeBar button { flex:1; height:52px; border-radius:12px; border:3px solid #555; background:#2b3038; color:#9aa0a8; font-size:22px; font-weight:900; }
+  #modeBar button.on.r { background:#f08c00; border-color:#fff; color:#fff; }
+  #modeBar button.on.h { background:#1d63c9; border-color:#fff; color:#fff; }
+  #top.r { border-bottom:6px solid #f08c00; } #top.h { border-bottom:6px solid #1d63c9; }
   #routeRow { display:flex; align-items:center; gap:8px; }
   #routeNo { font-size:30px; font-weight:900; white-space:nowrap; }
   #plowBox { flex:1; text-align:center; font-size:30px; font-weight:900; border-radius:10px; padding:4px 6px; border:3px solid #fff; }
@@ -50,6 +55,7 @@
 <body>
 <div id="app">
   <div id="top">
+    <div id="modeBar"><button id="tModeR" class="r">🛣 道順モード</button><button id="tModeH" class="h">🏠 家モード</button></div>
     <div id="routeRow"><div id="routeNo">ルート -</div><div id="plowBox">プラウ -</div></div>
     <div id="ahead"></div>
     <div id="nextHouse"><span class="no" id="nhNo">-</span><span class="nm" id="nhName">次の家</span><span class="dist" id="nhDist"></span></div>
@@ -76,8 +82,8 @@
 
 <div class="sheet" id="menu"><div class="box">
   <h2>メニュー</h2>
-  <div style="display:flex;gap:8px"><button class="big" id="mModeR" style="flex:1">🛣 道順パターン</button><button class="big" id="mModeH" style="flex:1">🏠 家を回るパターン</button></div>
-  <div class="note">道順パターン＝道順（ルート1→2…）の線に沿って、プラウの向きも案内。家を回るパターン＝家の番号の順に、次の家の方角と距離を案内。</div>
+  <div style="display:flex;gap:8px"><button class="big" id="mModeR" style="flex:1">🛣 道順モード</button><button class="big" id="mModeH" style="flex:1">🏠 家モード</button></div>
+  <div class="note">道順モード＝道順（ルート1→2…）の線に沿って、プラウの向きも案内。家モード＝家の番号の順に、次の家の方角と距離を案内。</div>
   <div style="display:flex;gap:8px"><button class="big" id="mOriN" style="flex:1">⬆ 北が上</button><button class="big" id="mOriH" style="flex:1">🧭 進む向きが上</button></div>
   <button class="big" id="mList">🏠 家の一覧（済・やり直し・ここから）</button>
   <button class="big" id="mStart">🔢 家を何番から始めるか</button>
@@ -241,7 +247,7 @@ function draw(){
 let lastPlowKey=null;
 function updateTopHouse(){
   const order=houseOrder(), nx=nextStop(), nDone=order.filter(s=>done.has(s.id)).length;
-  $("routeNo").textContent=`家を回る ${nDone}/${order.length}`;
+  $("routeNo").textContent=`済 ${nDone}/${order.length}`;
   const box=$("plowBox"); box.style.background="#fff"; box.style.color="#111";
   if(nx && here){ const dx=nx.x-here[0], dy=nx.y-here[1], d=toM(Math.hypot(dx,dy)), cp=compass(dx,dy);
     box.textContent=d<15?"到着":`${cp}へ ${fmtM(d)}`;
@@ -367,13 +373,15 @@ function startCal(){ calMode=true; sim=false; $("simBar").style.display="none"; 
 function setModeUI(){ const H=navMode==="house";
   $("prevR").textContent=H?"◀ 前の家":"◀ ルート"; $("nextR").textContent=H?"一覧":"ルート ▶";
   $("mModeR").className="big"+(H?"":" pri"); $("mModeH").className="big"+(H?" pri":"");
+  $("tModeR").className="r"+(H?"":" on"); $("tModeH").className="h"+(H?" on":""); $("top").className=H?"h":"r";
   $("mOriN").className="big"+(orient==="north"?" pri":""); $("mOriH").className="big"+(orient==="head"?" pri":""); }
 function setOrient(o){ orient=o; ST.set("orient",o); setModeUI(); closeSheets(); following=true; updFollow(); const p=here||pointAt(prog); centerOn(p[0],p[1]); draw();
   say(o==="head"?"進む向きを上にします":"北を上にします"); }
 $("mOriN").onclick=()=>setOrient("north"); $("mOriH").onclick=()=>setOrient("head");
 function setMode(m){ navMode=m; ST.set("mode",m); lastPlowKey=null; setModeUI(); closeSheets(); $("warn").style.display="none";
-  say(m==="house"?"家を回るパターンです":"道順パターンです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
+  say(m==="house"?"家モードです":"道順モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
 $("mModeR").onclick=()=>setMode("route"); $("mModeH").onclick=()=>setMode("house");
+$("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
 $("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; done.add(nx.id); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); render(); };
 // ルートを選んだら、その始まりを画面に出す。選んだルートの上に来たら自動で現在地について行く
 let autoFollow=false;
@@ -385,7 +393,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.delete("rs"+no); 
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/04-7<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済 ${done.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-1<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済 ${done.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets;
 $("menu").onclick=e=>{ if(e.target.id==="menu") closeSheets(); };
