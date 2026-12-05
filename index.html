@@ -40,6 +40,8 @@
   .big { display:block; width:100%; height:58px; margin:8px 0; border-radius:12px; border:2px solid #1b1f24; background:#fff; font-size:20px; font-weight:800; }
   .big.pri { background:#1b1f24; color:#fff; }
   .note { font-size:15px; color:#555; }
+  @keyframes blink { 0%,45% { opacity:1; } 55%,95% { opacity:0; } 100% { opacity:1; } }
+  .blink { animation:blink 1.2s infinite; }
   #calBar { position:absolute; left:8px; right:8px; bottom:8px; background:#fff; border:3px solid #8a3fd1; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:700; display:none; }
   #calBar button { height:48px; font-size:18px; font-weight:800; border-radius:10px; border:2px solid #1b1f24; background:#fff; margin-top:6px; padding:0 12px; }
   #simBar { position:absolute; left:8px; bottom:8px; background:#ffd84d; border-radius:8px; padding:4px 10px; font-size:15px; font-weight:800; display:none; }
@@ -233,12 +235,12 @@ function draw(){
   ov.innerHTML="";
   const sw=1/view.z;   // 画面上で同じ太さに見せる
   // この先 200m を太く
-  const ahead=[]; const end=navMode==="house"?-1:Math.min(TOTAL,prog+200*PXM());
-  for(const g of SEGS){ if(end<0) break; if(g.s0+g.L<prog||g.s0>end) continue; const a=g.s0<prog?pointAt(prog):g.a, b=g.s0+g.L>end?pointAt(end):g.b;
-    if(!ahead.length) ahead.push(a); ahead.push(b); }
-  if(ahead.length>1){ const pts=ahead.map(p=>p.join(",")).join(" ");
-    el("polyline",{points:pts,fill:"none",stroke:"#000","stroke-width":11*sw,"stroke-linecap":"round","stroke-linejoin":"round",opacity:.55},ov);
-    el("polyline",{points:pts,fill:"none",stroke:"#ffd84d","stroke-width":7*sw,"stroke-linecap":"round","stroke-linejoin":"round"},ov); }
+  // 今のルート（今の位置からルートの終わりまで）をプラウの色で太くして点滅
+  if(navMode==="route" && SEGS.length){ const cur=segAt(prog).route, end=routeEnd(cur), P=DATA.plows||{};
+    const gb=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov);
+    for(const g of SEGS){ if(g.route!==cur || g.s0+g.L<prog || g.s0>end) continue; const a=g.s0<prog?pointAt(prog):g.a, b=g.b, pts=a.join(",")+" "+b.join(",");
+      el("polyline",{points:pts,fill:"none",stroke:"#000","stroke-width":13*sw,"stroke-linecap":"round"},gb);
+      el("polyline",{points:pts,fill:"none",stroke:g.move?"#fff":(P[g.plow]?P[g.plow].c:"#ffd84d"),"stroke-width":8*sw,"stroke-linecap":"round","stroke-dasharray":g.move?`${6*sw} ${6*sw}`:"none"},gb); } }
   // 済んだ家に灰色の×
   STOPS.forEach(s=>{ if(DS().has(s.id)){ el("circle",{cx:s.x,cy:s.y,r:7*sw*1.6,fill:"rgba(80,80,80,.55)",stroke:"#fff","stroke-width":1.5*sw},ov); } });
   // 次の家：輪
@@ -428,7 +430,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.delete("rs"+no); 
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-4<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/05-5<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
