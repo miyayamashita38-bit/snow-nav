@@ -39,7 +39,7 @@
   #world { position:absolute; left:0; top:0; transform-origin:0 0; }
   #world img, #world svg { position:absolute; left:0; top:0; display:block; }
   #gps { position:absolute; left:8px; top:8px; background:rgba(255,255,255,.92); border-radius:8px; padding:3px 8px; font-size:14px; font-weight:700; }
-  #warn { position:absolute; left:8px; right:8px; top:40px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
+  #warn { position:absolute; left:8px; right:70px; top:40px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
   .fab { position:absolute; right:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
   #bottom { flex:0 0 auto; display:flex; gap:8px; padding:8px; background:#1b1f24; padding-bottom:max(8px, env(safe-area-inset-bottom)); }
   #bottom button { flex:1; height:64px; border:0; border-radius:12px; font-size:18px; white-space:nowrap; font-weight:900; background:#fff; color:#111; }
@@ -73,6 +73,7 @@
   /* 12/06-24：地図の向きの切替（左下）。今の向きを絵で出す：北が上＝赤い針のコンパス、進行方向が上＝青い矢印 */
   #oriBtn { position:absolute; left:10px; bottom:10px; width:64px; height:64px; border-radius:32px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
   #oriBtn svg { width:40px; height:40px; display:block; } #oriBtn span { font-size:10px; font-weight:900; line-height:1; margin-top:1px; color:#111; white-space:nowrap; }
+  #warn .wTap { font-size:16px; margin-top:4px; background:rgba(255,255,255,.22); border-radius:8px; padding:3px 6px; }
   #simBar { position:absolute; left:8px; bottom:8px; background:#ffd84d; border-radius:8px; padding:4px 10px; font-size:15px; font-weight:800; display:none; }
   #welcome { position:absolute; inset:0; background:#fff; padding:24px 18px; font-size:18px; line-height:1.7; overflow:auto; display:none; }
   #welcome h1 { font-size:26px; margin:0 0 12px; }
@@ -136,12 +137,11 @@
   <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
   <button class="big" id="mCar">🚜 号車を切り替える</button>
   <button class="big" id="mList">🏠 家の一覧</button>
-  <button class="big" id="mCal">🎯 位置合わせ</button>
-  <button class="big" id="mCalPC">💻 PCの位置合わせを使う</button>
   <button class="big" id="mVoice">🔊 声の案内：オン</button>
-  <button class="big" id="mHere">📍 近くの道順から再開</button>
   <button class="big" id="mSim" style="display:none">🧪 テスト：オフ</button><!-- 12/06-23：メニューから隠した。試すときは URL に ?sim を付ける -->
   <button class="big" id="mLoad">📂 データを読み込む</button>
+  <button class="big" id="mCal">🎯 位置合わせ</button>
+  <button class="big" id="mCalPC">💻 PCの位置合わせを使う</button>
   <button class="big" id="mReload">↻ ナビを最新版に更新</button>
   <div class="note" id="mInfo"></div>
 </div></div>
@@ -192,7 +192,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-26";   // ナビの版（直したら上げる）
+const VER="12/06-27";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -429,7 +429,7 @@ function onPos(x,y,accuracy){
   if(navMode==="house"){ $("warn").style.display="none"; if(following && !calMode) centerOn(x,y); render(); return; }
   const q=locate(x,y,false);
   if(q && toM(q.d)<40){ if(q.s>prog-40*PXM()) prog=q.s; offRoute=0; if(autoFollow){ autoFollow=false; following=true; updFollow(); } if(lockRoute!=null && toM(routeEnd(lockRoute)-q.s)<15) setLock(null); $("warn").style.display="none"; saveProg(); }
-  else { offRoute++; const gq=locate(x,y,true); const d=q?toM(q.d):99; $("warn").textContent=lockRoute!=null?`ルート ${lockRoute} の${toM(prog-routeStart(lockRoute))<15?"始まり":"道"}まで 約${fmtM(toM(Math.hypot(pointAt(prog)[0]-x,pointAt(prog)[1]-y)))}`:`道順から ${fmtM(gq?toM(gq.d):d)} 離れています`+(offRoute>3?"（メニュー →「近くの道順から再開」）":""); $("warn").style.display=lockRoute!=null?"none":"block"; }   // 「ルートNの始まりまで 約○m」は出さない（ユーザー希望）
+  else { offRoute++; const gq=locate(x,y,true); const d=q?toM(q.d):99; $("warn").innerHTML=lockRoute!=null?`ルート ${lockRoute} の${toM(prog-routeStart(lockRoute))<15?"始まり":"道"}まで 約${fmtM(toM(Math.hypot(pointAt(prog)[0]-x,pointAt(prog)[1]-y)))}`:`道順から ${fmtM(gq?toM(gq.d):d)} 離れています<div class="wTap">👆 押すと近くの道順から再開</div>`; $("warn").style.display=lockRoute!=null?"none":"block"; }   // 「ルートNの始まりまで 約○m」は出さない（ユーザー希望）
   if(following && !calMode) centerOn(x,y);
   render();
 }
@@ -454,7 +454,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 
 // ---- 地図の操作（ドラッグ・ピンチ・タップ） ----
 const ptrs=new Map(); let pinch=null, dragStart=null, moved=false;
-vp.addEventListener("pointerdown",e=>{ if(e.target.closest("button")||e.target.closest("#calBar")||e.target.closest("#welcome")) return; vp.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved=false; downRot=rotated();
+vp.addEventListener("pointerdown",e=>{ if(e.target.closest("button")||e.target.closest("#warn")||e.target.closest("#calBar")||e.target.closest("#welcome")) return; vp.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved=false; downRot=rotated();
   if(ptrs.size===1) dragStart={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty};
   if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:view.z, cx:(a[0]+b[0])/2, cy:(a[1]+b[1])/2, tx:view.tx, ty:view.ty}; } });
 let downRot=false;
@@ -561,7 +561,9 @@ $("lReset").onclick=()=>{ if(navMode!=="house") return;
   if(!doneH.size){ alert("済の家はありません。"); return; }
   if(!confirm("⚠ 確認\n\n家モードの済（"+doneH.size+"軒）を、全部 未実施に戻します。\n\n本当によろしいですか？\n（間違えたときは、すぐ下の「元に戻す」で戻せます）")) return;
   undoH={list:[...doneH], hcur}; doneH=new Set(); hcur=null; said.clear(); saveProg(); render(); $("mList").onclick(); say("全部 未実施にしました。間違えたときは、元に戻すを押してください"); };
-$("mHere").onclick=()=>{ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } setLock(null); const q=locate(here[0],here[1],true); if(q){ prog=q.s; saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
+$("warn").onclick=()=>{ if($("warn").textContent.startsWith("道順から")) resumeNear(); };
+// 12/06-27：メニューから外し、赤い帯「道順から ○m 離れています」を押すと近くの道順から再開
+function resumeNear(){ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } setLock(null); const q=locate(here[0],here[1],true); if(q){ prog=q.s; saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
 $("mCal").onclick=startCal;
 $("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデータにはパソコンの位置合わせが入っていません。\nパソコンの除雪マップで位置合わせをしてから「📱 携帯ナビ用に書き出す」をやり直し、そのファイルを読み込んでください。"); return; }
   ST.set("cal:"+MK(),[]); refit(); buildPath(); closeSheets(); render(); alert(`パソコンの位置合わせ（${DATA.geo.length}点・ずれ 約${Math.round(fit.err)}m）を使います。`); };
