@@ -40,7 +40,7 @@
   #world img, #world svg { position:absolute; left:0; top:0; display:block; }
   #gps { position:absolute; left:8px; top:8px; background:rgba(255,255,255,.92); border-radius:8px; padding:3px 8px; font-size:14px; font-weight:700; }
   #warn { position:absolute; left:8px; right:8px; top:40px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
-  .fab { position:absolute; right:10px; width:58px; height:58px; border-radius:29px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
+  .fab { position:absolute; right:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
   #bottom { flex:0 0 auto; display:flex; gap:8px; padding:8px; background:#1b1f24; padding-bottom:max(8px, env(safe-area-inset-bottom)); }
   #bottom button { flex:1; height:64px; border:0; border-radius:12px; font-size:18px; white-space:nowrap; font-weight:900; background:#fff; color:#111; }
   #bottom button.main { flex:2; background:#2e9d4a; color:#fff; font-size:24px; }
@@ -52,6 +52,11 @@
   #hPrev { grid-column:1; grid-row:1; } #hNext { grid-column:2; grid-row:1; } #hList { grid-column:3; grid-row:1; }   /* 12/06-11：戻る・次・一覧 の順 */
   #hUndo { grid-column:1; grid-row:2; background:#d62828 !important; color:#fff !important; }
   #bottom.h #doneBtn { grid-column:2 / 4; grid-row:2; }
+  /* 12/06-18：タコグラフの開始・終了ボタン（忘れ防止）。開始がまだ＝緑で点滅、開始済み＝灰色✓、終了がまだ＝赤、終了済み＝灰色✓ */
+  @keyframes tPulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.45; transform:scale(.92); } }
+  .tPulse { animation:tPulse 1.4s infinite; }
+  .tFab { font-size:13px; line-height:1.1; border-radius:12px; color:#fff; }
+  .tFab.st { background:#2e9d4a; } .tFab.en { background:#d62828; } .tFab.ok { background:#9aa0a6; color:#fff; }
   .sheet { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; z-index:50; }
   .sheet.on { display:flex; }
   .sheet .box { background:#fff; width:100%; max-height:88vh; overflow:auto; border-radius:16px 16px 0 0; padding:16px; font-size:18px; line-height:1.55; }
@@ -104,10 +109,12 @@
     <div id="north" style="position:absolute;left:10px;top:42px;width:46px;height:46px;border-radius:23px;background:rgba(255,255,255,.92);box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center"><div style="font-size:15px;font-weight:900;line-height:1;text-align:center;color:#d62828">▲<br><span style="color:#111">北</span></div></div>
     <div id="warn"></div>
     <button class="fab" id="zIn" style="top:8px">＋</button>
-    <button class="fab" id="zOut" style="top:74px">－</button>
-    <button class="fab" id="follow" style="top:140px;font-size:17px;line-height:1.05">現在<br>地</button>
-    <button class="fab" id="allBtn" style="top:206px;font-size:17px;line-height:1.05">全体<br>図</button>
-    <button class="fab" id="menuBtn" style="top:272px">☰</button>
+    <button class="fab" id="zOut" style="top:62px">－</button>
+    <button class="fab" id="follow" style="top:116px;font-size:15px;line-height:1.05">現在<br>地</button>
+    <button class="fab" id="allBtn" style="top:170px;font-size:15px;line-height:1.05">全体<br>図</button>
+    <button class="fab" id="menuBtn" style="top:224px">☰</button>
+    <button class="fab tFab" id="tStartBtn" style="top:286px">タコ<br>開始</button>
+    <button class="fab tFab" id="tEndBtn" style="top:340px">タコ<br>終了</button>
     <div id="calBar"></div>
     <div id="simBar">テスト中：地図をタップした所が現在地になります</div>
     <div id="welcome"></div>
@@ -542,7 +549,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-17<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-18<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -612,7 +619,7 @@ function loadedToast(car,d){ const old=document.getElementById("ldToast"); if(ol
 async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} return Array.isArray(a)?a:[]; }
 function askCarName(def){ let v=prompt("この地図は何号車の地図ですか？（例：23号車）", def||""); if(v==null) return null;
   v=v.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)); if(/^\d+$/.test(v)) v+="号車"; if(!v){ alert("号車を入れてください。"); return null; } return v; }
-function carLabel(){ $("carBtn").textContent=CAR||"-"; $("mCar").textContent="🚜 号車の切替（"+(CAR||"なし")+"）"; }
+function carLabel(){ tBtnUpd(); $("carBtn").textContent=CAR||"-"; $("mCar").textContent="🚜 号車の切替（"+(CAR||"なし")+"）"; }
 async function openCars(){ const maps=await getMaps(); closeSheets();
   const L=$("carList"); L.innerHTML=maps.length?"":'<div class="note">まだ地図が入っていません。</div>';
   maps.forEach(m=>{ const r=document.createElement("div"); r.className="carRow";
@@ -642,7 +649,7 @@ function tHM(h){ return h.toFixed(1)+" 時間"; }   // 十進数（小数1けた
 function tCurGet(){ return ST.get("taco-cur@"+(CAR||"-"),null)||{date:new Date().toISOString().slice(0,10),sKm:"",sH:"",eKm:"",eH:""}; }
 function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
 function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sH=$("tSt").value; r.eKm=$("tEkm").value; r.eH=$("tEt").value; delete r.sT; delete r.eT; if(!r.sH&&!r.sKm) r.date=new Date().toISOString().slice(0,10); return r; }
-function tShow(){ const r=tRead(); tCurSave(r); const c=tCalc(r);
+function tShow(){ const r=tRead(); tCurSave(r); tBtnUpd(); const c=tCalc(r);
   let h="走行 "+(c.km!=null?c.km.toFixed(1)+" km":"－")+"　稼働 "+(c.h!=null?tHM(c.h):"－");
   if(c.km!=null&&c.km<0) h+='<div class="er">⚠ 終了の距離が開始より小さくなっています</div>';
   if(c.h!=null&&c.h<0) h+='<div class="er">⚠ 終了の時間が開始より小さくなっています</div>';
@@ -659,6 +666,17 @@ $("tSave").onclick=()=>{ const r=tRead(), c=tCalc(r); if(c.km==null&&c.h==null){
   if(!confirm("この記録を履歴に残して、入力欄を空にします。よろしいですか？")) return;
   const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||""},r)); ST.set("taco-log",L.slice(0,200));
   ST.set("taco-cur@"+(CAR||"-"),null); openTaco(); say("稼働記録を保存しました"); };
+// 12/06-18：メイン画面のタコ開始・終了ボタン
+function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r.sH||"").trim()), eOk=!!(String(r.eKm||"").trim()||String(r.eH||"").trim()), a=$("tStartBtn"), b=$("tEndBtn");
+  a.className="fab tFab "+(sOk?"ok":"st tPulse"); a.innerHTML=sOk?"タコ<br>開始✓":"タコ<br>開始";
+  b.className="fab tFab "+(eOk?"ok":"en"); b.innerHTML=eOk?"タコ<br>終了✓":"タコ<br>終了"; }
+// 右の列（＋・－・現在地・全体図・☰・タコ開始・タコ終了）は地図の高さに合わせて間隔を詰める
+function layoutFabs(){ const ids=["zIn","zOut","follow","allBtn","menuBtn","tStartBtn","tEndBtn"], H=$("vp").clientHeight; if(!H) return;
+  const step=Math.max(38,Math.min(54,(H-12)/ids.length)), h=Math.round(step-6);
+  ids.forEach((k,i)=>{ const b=$(k); b.style.top=Math.round(8+i*step+(i>=5?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; }); }
+new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
+$("tStartBtn").onclick=()=>{ openTaco(); $("tSkm").focus(); };
+$("tEndBtn").onclick=()=>{ openTaco(); $("tEkm").focus(); };
 $("mTaco").onclick=openTaco; $("tClose").onclick=closeSheets; $("tX").onclick=closeSheets; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
 $("carBtn").onclick=openCars; $("mCar").onclick=openCars;
 $("cLoad").onclick=()=>$("file").click(); $("cClose").onclick=closeSheets;
