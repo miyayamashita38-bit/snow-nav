@@ -24,6 +24,10 @@
   #top.r { border-bottom:6px solid #f08c00; } #top.h { border-bottom:6px solid #1d63c9; }
   #routeRow { display:flex; align-items:center; gap:8px; }
   #routeNo { font-size:30px; font-weight:900; white-space:nowrap; }
+  /* 12/06-6：道順モードのルート番号は押せるボタンとわかるように縁取り＋▼ */
+  #top.r #routeNo { background:#2b3038; border:3px solid #f08c00; border-radius:12px; padding:2px 10px 2px 12px; box-shadow:0 3px 0 #000; cursor:pointer; }
+  #top.r #routeNo::after { content:" ▼"; font-size:16px; color:#f08c00; vertical-align:middle; }
+  #top.r #routeNo:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
   #plowBox { flex:1; text-align:center; font-size:30px; font-weight:900; border-radius:10px; padding:4px 6px; border:3px solid #fff; }
   #ahead { font-size:20px; font-weight:800; margin-top:5px; min-height:1.3em; color:#ffd84d; }
   #top.r #ahead { font-size:27px; font-weight:900; line-height:1.25; margin-top:7px; }   /* 道順モードは次のルートの案内を大きく */
@@ -485,7 +489,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-5<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-6<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
