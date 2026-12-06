@@ -71,6 +71,19 @@
   .list .no { min-width:40px; height:40px; border-radius:20px; color:#fff; font-weight:900; display:inline-flex; align-items:center; justify-content:center; }
   .list .nm { flex:1; }
   .list button { height:42px; font-size:16px; border-radius:8px; border:1px solid #999; background:#fff; padding:0 10px; }
+  /* 稼働記録（タコグラフ） */
+  .tBlk { border:2px solid #ccc; border-radius:12px; padding:8px 10px; margin:10px 0; }
+  .tHd { display:inline-block; color:#fff; font-weight:900; border-radius:8px; padding:0 12px; margin-bottom:4px; }
+  .tBlk label { display:block; font-weight:800; margin:6px 0; }
+  .tIn { font-size:22px; font-weight:800; height:48px; width:9.5em; border:2px solid #1b1f24; border-radius:10px; padding:0 8px; }
+  input[type=time].tIn { width:7.5em; }
+  .tBlk label.tm { display:inline-block; margin-right:6px; }
+  .tNow { height:44px; font-size:16px; font-weight:800; border-radius:10px; border:2px solid #1b1f24; background:#fff; padding:0 12px; }
+  #tRes { background:#1b1f24; color:#fff; border-radius:12px; padding:10px 12px; font-size:22px; font-weight:900; line-height:1.5; margin:10px 0; }
+  #tRes .er { color:#ffd84d; font-size:17px; }
+  .tRow { display:flex; align-items:center; gap:8px; padding:8px 2px; border-bottom:1px solid #eee; font-size:16px; }
+  .tRow .tx { flex:1; } .tRow b { font-size:18px; }
+  .tRow button { height:40px; border-radius:8px; border:2px solid #d62828; color:#d62828; background:#fff; font-weight:800; padding:0 10px; }
 </style>
 </head>
 <body>
@@ -108,6 +121,7 @@
   <div style="display:flex;gap:8px"><button class="big" id="mModeR" style="flex:1">🛣 道順モード</button><button class="big" id="mModeH" style="flex:1">🏠 家モード</button></div>
   <div class="note">道順モード＝道順（ルート1→2…）の線に沿って、プラウの向きも案内。家モード＝家の番号の順に、次の家の方角と距離を案内。</div>
   <div style="display:flex;gap:8px"><button class="big" id="mOriN" style="flex:1">⬆ 北が上</button><button class="big" id="mOriH" style="flex:1">🧭 進む向きが上</button></div>
+  <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフの距離・時間）</button>
   <button class="big" id="mCar">🚜 号車を切り替える</button>
   <button class="big" id="mList">🏠 家の一覧（済・やり直し・ここから）</button>
   <button class="big" id="mStart">🔢 家を何番から始めるか</button>
@@ -135,6 +149,22 @@
   <button class="big" id="lReset" style="margin:8px 0 4px;background:#d62828;color:#fff;border-color:#d62828;font-weight:900">↺ 全部 未実施にする</button>
   <div class="list" id="listBox"></div>
   <div style="position:sticky;bottom:0;background:#fff;padding:6px 0 12px"><button class="big pri" id="lClose" style="margin:0">◀ マップに戻る</button></div>
+</div></div>
+
+<div class="sheet" id="tacoSheet"><div class="box">
+  <h2>🕐 稼働記録（<span id="tCar"></span>）</h2>
+  <div class="note">タコグラフの走行距離（km）と時刻を、始めと終わりに入れます。入れた分は自動で保存されます。</div>
+  <div class="tBlk"><div class="tHd" style="background:#2e9d4a">開始</div>
+    <label>走行距離 <input id="tSkm" class="tIn" inputmode="decimal" placeholder="例 12345.6"> km</label>
+    <label class="tm">時刻 <input id="tSt" class="tIn" type="time"></label> <button class="tNow" data-k="tSt">今の時刻</button></div>
+  <div class="tBlk"><div class="tHd" style="background:#d62828">終了</div>
+    <label>走行距離 <input id="tEkm" class="tIn" inputmode="decimal" placeholder="例 12367.9"> km</label>
+    <label class="tm">時刻 <input id="tEt" class="tIn" type="time"></label> <button class="tNow" data-k="tEt">今の時刻</button></div>
+  <div id="tRes"></div>
+  <button class="big pri" id="tSave">✔ この記録を履歴に残して、新しく始める</button>
+  <h2 style="margin-top:16px;font-size:19px">履歴</h2>
+  <div id="tLog"></div>
+  <button class="big" id="tClose">閉じる</button>
 </div></div>
 
 <div class="sheet" id="hSheet"><div class="box">
@@ -510,7 +540,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-12<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-13<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -596,6 +626,38 @@ async function deleteCar(car){ if(!confirm(`${car} の地図と、済の記録�
   ["prog","done","doneH","hcur","lock"].forEach(k=>localStorage.removeItem("snownav-"+k+"@"+car)); ["cal:","hstart:"].forEach(k=>localStorage.removeItem("snownav-"+k+car));
   if(car===CAR){ CAR=null; ST.set("car",null); if(maps.length){ closeSheets(); switchCar(maps[0].car); return; } DATA=null; closeSheets(); carLabel(); welcome(); return; }
   openCars(); }
+// ---- 稼働記録（タコグラフの始めと終わりの走行距離・時刻 → 走行距離と稼働時間）----
+// 書きかけは ST "taco-cur@号車"、履歴は ST "taco-log"（全号車まとめて、新しい順）
+function tNum(v){ v=String(v||"").trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[,，\s]/g,""); return v===""||isNaN(v)?null:parseFloat(v); }
+function tMin(t){ if(!t) return null; const m=/^(\d+):(\d+)/.exec(t); return m?(+m[1])*60+(+m[2]):null; }
+function tNowStr(){ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function tCalc(r){ const a=tNum(r.sKm), b=tNum(r.eKm), s=tMin(r.sT), e=tMin(r.eT); const o={};
+  if(a!=null&&b!=null) o.km=Math.round((b-a)*10)/10;
+  if(s!=null&&e!=null){ let m=e-s; if(m<0){ m+=1440; o.night=true; } o.min=m; }   // 夜中をまたいだら次の日として数える
+  return o; }
+function tHM(m){ return Math.floor(m/60)+"時間"+(m%60)+"分"; }
+function tCurGet(){ return ST.get("taco-cur@"+(CAR||"-"),null)||{date:new Date().toISOString().slice(0,10),sKm:"",sT:"",eKm:"",eT:""}; }
+function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
+function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sT=$("tSt").value; r.eKm=$("tEkm").value; r.eT=$("tEt").value; if(!r.sT&&!r.sKm) r.date=new Date().toISOString().slice(0,10); return r; }
+function tShow(){ const r=tRead(); tCurSave(r); const c=tCalc(r);
+  let h="走行距離："+(c.km!=null?c.km.toFixed(1)+" km":"－")+"<br>稼働時間："+(c.min!=null?tHM(c.min):"－");
+  if(c.km!=null&&c.km<0) h+='<div class="er">⚠ 終了の距離が開始より小さくなっています</div>';
+  if(c.night) h+='<div class="er">（夜中の0時をまたいだ作業として計算）</div>';
+  $("tRes").innerHTML=h; }
+function tLogShow(){ const L=ST.get("taco-log",[]), box=$("tLog"); box.innerHTML=L.length?"":'<div class="note">まだありません。</div>';
+  L.forEach((r,i)=>{ const c=tCalc(r), d=document.createElement("div"); d.className="tRow";
+    d.innerHTML='<div class="tx">'+esc(r.date.slice(5).replace("-","/"))+' '+esc(r.car||"")+'　'+esc(r.sT||"?")+'〜'+esc(r.eT||"?")+'<br><b>'+(c.km!=null?c.km.toFixed(1)+' km':'－')+'・'+(c.min!=null?tHM(c.min):'－')+'</b><span class="note">（'+esc(r.sKm)+'→'+esc(r.eKm)+' km）</span></div><button>消す</button>';
+    d.querySelector("button").onclick=()=>{ if(!confirm("この記録を消しますか？")) return; const a=ST.get("taco-log",[]); a.splice(i,1); ST.set("taco-log",a); tLogShow(); };
+    box.appendChild(d); }); }
+function openTaco(){ closeSheets(); const r=tCurGet(); $("tCar").textContent=CAR||"号車なし";
+  $("tSkm").value=r.sKm; $("tSt").value=r.sT; $("tEkm").value=r.eKm; $("tEt").value=r.eT; tShow(); tLogShow(); $("tacoSheet").classList.add("on"); }
+["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).oninput=tShow; $(k).onchange=tShow; });
+document.querySelectorAll(".tNow").forEach(b=>b.onclick=()=>{ $(b.dataset.k).value=tNowStr(); tShow(); });
+$("tSave").onclick=()=>{ const r=tRead(), c=tCalc(r); if(c.km==null&&c.min==null){ alert("開始と終了の走行距離か時刻を入れてください。"); return; }
+  if(!confirm("この記録を履歴に残して、入力欄を空にします。よろしいですか？")) return;
+  const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||""},r)); ST.set("taco-log",L.slice(0,200));
+  ST.set("taco-cur@"+(CAR||"-"),null); openTaco(); say("稼働記録を保存しました"); };
+$("mTaco").onclick=openTaco; $("tClose").onclick=closeSheets; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
 $("carBtn").onclick=openCars; $("mCar").onclick=openCars;
 $("cLoad").onclick=()=>$("file").click(); $("cClose").onclick=closeSheets;
 
