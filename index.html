@@ -77,6 +77,11 @@
   #oriBtn { position:absolute; left:10px; bottom:10px; width:64px; height:64px; border-radius:32px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
   #oriBtn svg { width:40px; height:40px; display:block; } #oriBtn span { font-size:10px; font-weight:900; line-height:1; margin-top:1px; color:#111; white-space:nowrap; }
   #warn .wTap { font-size:16px; margin-top:4px; background:rgba(255,255,255,.22); border-radius:8px; padding:3px 6px; }
+  /* 12/06-38：ルートを一覧から選ぶ */
+  #rGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0 4px; }
+  #rGrid button { height:64px; border-radius:12px; border:3px solid #1b1f24; font-weight:900; font-size:26px; line-height:1; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #rGrid button small { font-size:14px; margin-top:3px; }
+  #rGrid button.cur { outline:5px solid #f08c00; outline-offset:1px; }
   #simBar { position:absolute; left:8px; bottom:8px; background:#ffd84d; border-radius:8px; padding:4px 10px; font-size:15px; font-weight:800; display:none; }
   #welcome { position:absolute; inset:0; background:#fff; padding:24px 18px; font-size:18px; line-height:1.7; overflow:auto; display:none; }
   #welcome h1 { font-size:26px; margin:0 0 12px; }
@@ -149,6 +154,12 @@
   <div class="note" id="mInfo"></div>
 </div></div>
 
+<div class="sheet" id="routeSheet"><div class="box">
+  <div class="mTop"><h2>ルートを選ぶ</h2><button class="big pri" id="rClose">✕ 閉じる</button></div>
+  <div class="note">押したルートの始まりから案内します（色と文字は最初のプラウ）。</div>
+  <div id="rGrid"></div>
+</div></div>
+
 <div class="sheet" id="carSheet"><div class="box">
   <div class="mTop"><h2>号車を選ぶ</h2><button class="big pri" id="cClose">✕ 閉じる</button></div>
   <div id="carList"></div>
@@ -196,7 +207,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-37";   // ナビの版（直したら上げる）
+const VER="12/06-38";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -558,7 +569,15 @@ $("nextR").onclick=()=>{ if(navMode==="house"){ $("mList").onclick(); return; } 
 $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s=>DS().has(s.id)).pop(); if(!last){ say("未に戻す家はありません"); return; } DS().delete(last.id); ["n","a","go"].forEach(k=>said.delete(k+last.id)); saveProg(); render(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const i=DATA.routes.findIndex(r=>r.no===cur); if(i<=0){ jumpRoute(DATA.routes[0].no); say("最初のルートです"); return; } jumpRoute(DATA.routes[i-1].no); };
 // ルートを選ぶ（◀▶ボタン・上の「ルート n」を押して番号を入れる）
 function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
-$("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
+$("routeNo").onclick=()=>{ if(navMode!=="route"||!DATA) return; openRoutes(); };
+// 12/06-38：ルートは番号を入れずに一覧から選ぶ（今のルートはオレンジの枠）
+function openRoutes(){ const g=$("rGrid"), P=DATA.plows||{}, cur=lockRoute!=null?lockRoute:segAt(prog).route; g.innerHTML="";
+  DATA.routes.forEach(r=>{ const q=P[firstPlow(r.no)], b=document.createElement("button");
+    b.style.background=q?q.c:"#fff"; b.style.color=q&&firstPlow(r.no)!=="front"?"#fff":"#111"; if(r.no===cur) b.className="cur";
+    b.innerHTML=r.no+(q?"<small>"+esc(q.nm||"")+"</small>":"");
+    b.onclick=()=>{ closeSheets(); jumpRoute(r.no); }; g.appendChild(b); });
+  closeSheets(); $("routeSheet").classList.add("on"); const c=g.querySelector(".cur"); if(c) c.scrollIntoView({block:"center"}); }
+$("rClose").onclick=closeSheets; $("routeSheet").onclick=e=>{ if(e.target.id==="routeSheet") closeSheets(); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mEndUndo").style.display=endUndoGet()?"":"none"; $("mCalPC").style.display=(DATA&&phoneCal().length>=2&&DATA.geo&&DATA.geo.length>=2)?"":"none";   /* 12/06-29：携帯で位置合わせしたときだけ出す */ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
   const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：${VER}<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
