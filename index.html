@@ -136,6 +136,8 @@
 <div class="sheet" id="menu"><div class="box">
   <div class="mTop"><h2>メニュー</h2><button class="big pri" id="mClose">✕ 閉じる</button></div>
   <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
+  <button class="big" id="mEnd" style="background:#26324a;color:#fff;border-color:#26324a">🌙 今日の作業を終える</button>
+  <button class="big" id="mEndUndo" style="display:none;background:#1d63c9;color:#fff;border-color:#1d63c9">↩ 作業を終える前に戻す</button>
   <button class="big" id="mList" style="display:none">🏠 家の一覧</button><!-- 12/06-31：メニューからは隠す（家モードの下の「一覧」から開く。中の処理は一覧を開く関数として使う） -->
   <button class="big" id="mVoice">🔊 声の案内：オン</button>
   <button class="big" id="mSim" style="display:none">🧪 テスト：オフ</button><!-- 12/06-23：メニューから隠した。試すときは URL に ?sim を付ける -->
@@ -192,7 +194,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-31";   // ナビの版（直したら上げる）
+const VER="12/06-32";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -545,7 +547,7 @@ $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s
 function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
-$("menuBtn").onclick=()=>{ $("mCalPC").style.display=(DATA&&phoneCal().length>=2&&DATA.geo&&DATA.geo.length>=2)?"":"none";   /* 12/06-29：携帯で位置合わせしたときだけ出す */ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
+$("menuBtn").onclick=()=>{ $("mEndUndo").style.display=endUndoGet()?"":"none"; $("mCalPC").style.display=(DATA&&phoneCal().length>=2&&DATA.geo&&DATA.geo.length>=2)?"":"none";   /* 12/06-29：携帯で位置合わせしたときだけ出す */ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
   const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：${VER}<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
@@ -679,7 +681,30 @@ function layoutFabs(){ const ids=["zIn","zOut","follow","allBtn","menuBtn","tSta
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 $("tStartBtn").onclick=()=>{ openTaco(); $("tSkm").focus(); };
 $("tEndBtn").onclick=()=>{ openTaco(); $("tEkm").focus(); };
-$("mTaco").onclick=openTaco; $("tClose").onclick=closeSheets; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
+$("mTaco").onclick=openTaco;
+// ---- 12/06-32：今日の作業を終える（履歴・地図・位置合わせ・設定は残し、進み具合と稼働記録の入力欄を戻す）----
+// 元に戻す用の控えは ST "endUndo@号車"（終えてから3時間だけ使える）
+function endUndoGet(){ const u=CAR&&ST.get("endUndo@"+CAR,null); return u&&Date.now()-u.at<3*3600e3?u:null; }
+function endDay(){ if(!DATA) return;
+  if(!confirm("⚠ 今日の作業を終えます\n\n・家モードの済 → 全部「未実施」\n・道順モード → ルート1の始まり\n・稼働記録の入力欄 → 空（書きかけは履歴に残します）\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
+  const r=tCurGet(), has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||"").trim()), at=Date.now();
+  if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
+  ST.set("endUndo@"+CAR,{at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, logged:has});
+  doneH=new Set(); done=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
+  ST.set("taco-cur@"+(CAR||"-"),null); tBtnUpd(); closeSheets();
+  following=true; updFollow(); const p=pointAt(0); centerOn(p[0],p[1]); render();
+  endToast("🌙 お疲れさまでした", "家の済を全部「未実施」に<br>道順をルート1に戻しました"+(has?"<br>稼働記録を履歴に残しました":""), "#26324a");
+  say("お疲れさまでした"); }
+function endUndo(){ const u=endUndoGet(); if(!u) return; if(!confirm("作業を終える前の状態（済・道順の位置・稼働記録の入力）に戻します。よろしいですか？")) return;
+  doneH=new Set(u.doneH); done=new Set(u.done); hcur=u.hcur; prog=u.prog; setLock(u.lock); saveProg();
+  if(u.logged){ const L=ST.get("taco-log",[]), i=L.findIndex(x=>x.eid===u.at); if(i>=0){ L.splice(i,1); ST.set("taco-log",L); } }
+  ST.set("taco-cur@"+(CAR||"-"),u.taco); ST.set("endUndo@"+CAR,null); tBtnUpd(); closeSheets(); render();
+  endToast("↩ 元に戻しました", "作業を終える前の状態です", "#1d63c9"); say("元に戻しました"); }
+function endToast(h,sub,bg){ const t=document.createElement("div");
+  t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+bg+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
+  t.innerHTML='<div style="font-size:26px;white-space:nowrap">'+h+'</div><div style="font-size:17px;font-weight:700;margin-top:8px">'+sub+'</div><div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
+  t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },6000); }
+$("mEnd").onclick=endDay; $("mEndUndo").onclick=endUndo; $("tClose").onclick=closeSheets; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
 $("carBtn").onclick=openCars;
 $("cLoad").onclick=()=>$("file").click(); $("cClose").onclick=closeSheets;
 
