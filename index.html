@@ -136,7 +136,6 @@
   <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
   <button class="big" id="mCar">🚜 号車を切り替える</button>
   <button class="big" id="mList">🏠 家の一覧</button>
-  <button class="big" id="mStart">🔢 家を何番から始めるか</button>
   <button class="big" id="mCal">🎯 位置合わせ</button>
   <button class="big" id="mCalPC">💻 PCの位置合わせを使う</button>
   <button class="big" id="mVoice">🔊 声の案内：オン</button>
@@ -194,7 +193,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-24";   // ナビの版（直したら上げる）
+const VER="12/06-25";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -569,12 +568,6 @@ $("mHere").onclick=()=>{ closeSheets(); if(!here){ alert("現在地がまだ分�
 $("mCal").onclick=startCal;
 $("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデータにはパソコンの位置合わせが入っていません。\nパソコンの除雪マップで位置合わせをしてから「📱 携帯ナビ用に書き出す」をやり直し、そのファイルを読み込んでください。"); return; }
   ST.set("cal:"+MK(),[]); refit(); buildPath(); closeSheets(); render(); alert(`パソコンの位置合わせ（${DATA.geo.length}点・ずれ 約${Math.round(fit.err)}m）を使います。`); };
-$("mStart").onclick=()=>{ const v=prompt("何番の家から始めますか？（例：12）",""); if(v==null) return;
-  const z=v.trim().replace(/[０-９Ａ-Ｚａ-ｚ]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/番$/,"");
-  const s=STOPS.find(s=>String(s.n)===z) || STOPS.find(s=>parseInt(s.n,10)===parseInt(z,10));
-  if(!s){ alert(z+" 番の家が見つかりません。"); return; }
-  if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); }
-  if(navMode!=="house") setMode("house"); else closeSheets(); setHouseStart(s); };
 $("mLoad").onclick=()=>$("file").click();
 // 古い画面が残っているときに最新を取り直す（データ・進み具合は携帯の中に残る）
 $("mReload").onclick=()=>{ ST.set("reloadFrom",VER); const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
