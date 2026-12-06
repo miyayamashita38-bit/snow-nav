@@ -194,7 +194,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-32";   // ナビの版（直したら上げる）
+const VER="12/06-33";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -286,7 +286,9 @@ function locate(x,y,global){
 // 声の読み方（Google の声は漢字を音読みしがちなので、読むときだけひらがなに。画面の文字はそのまま）
 const YOMI=[["北東","ほくとう"],["南東","なんとう"],["南西","なんせい"],["北西","ほくせい"],["道順","みちじゅん"],["家モード","いえモード"],["全部の家","ぜんぶのいえ"],["戻す家","もどすいえ"],["済みました","すみました"],["未に戻す","みじっしにもどす"],["未実施","みじっし"],["済","すみ"],["未","みじっし"],["次は","つぎは"],["北を上","きたをうえ"],["向きを上","むきをうえ"],["進む","すすむ"],["北へ","きたへ"],["東へ","ひがしへ"],["南へ","みなみへ"],["西へ","にしへ"],["最後","さいご"],["最初","さいしょ"],["声の案内","こえのあんない"]];
 function yomi(t){ t=String(t); for(const [k,v] of YOMI) t=t.split(k).join(v); return t; }
-function say(t){ if(!voiceOn||!window.speechSynthesis) return; try{ const u=new SpeechSynthesisUtterance(yomi(t)); u.lang="ja-JP"; u.rate=1.05; speechSynthesis.speak(u); }catch(e){} }
+function say(t){ if(!voiceOn||!window.speechSynthesis) return; try{ const u=new SpeechSynthesisUtterance(yomi(t)); u.lang="ja-JP"; u.rate=1.05; try{ speechSynthesis.resume(); }catch(e){} speechSynthesis.speak(u); }catch(e){} }
+// 12/06-33：確認の画面（confirm）を閉じた直後に話すと Android で声が出ないことがあるので、少し待ってから話す
+function sayLater(t,ms){ setTimeout(()=>say(t),ms||700); }
 function sayOnce(key,t){ if(said.has(key)) return; said.add(key); say(t); }
 
 // ---- 画面 ----
@@ -514,7 +516,7 @@ function calRender(){ const P=calPts(), F=geoFit(P);
     if(!fit) alert("位置合わせは2点以上必要です。"); else if(fit.span<120) alert("2点が近すぎます（"+Math.round(fit.span)+"m）。200m 以上離れた場所でもう1点足すと正確になります。"); }; }
 function calTap(x,y){ if(!lastFix){ alert("GPS がまだ受信できていません。空が見える所で少し待ってください。"); return; }
   if(lastFix.accuracy>30 && !confirm(`GPS のずれが ±${Math.round(lastFix.accuracy)}m と大きいです。このまま使いますか？`)) return;
-  const P=calPts().slice(); P.push({x:+x.toFixed(1),y:+y.toFixed(1),lat:lastFix.latitude,lng:lastFix.longitude}); ST.set("cal:"+MK(),P); refit(); calRender(); render(); say("登録しました"); }
+  const P=calPts().slice(); P.push({x:+x.toFixed(1),y:+y.toFixed(1),lat:lastFix.latitude,lng:lastFix.longitude}); ST.set("cal:"+MK(),P); refit(); calRender(); render(); sayLater("登録しました"); }
 function startCal(){ calMode=true; sim=false; $("simBar").style.display="none"; $("calBar").style.display="block"; calRender(); render(); closeSheets(); }
 
 // ---- ボタン ----
@@ -562,7 +564,7 @@ $("lReset").onclick=()=>{ if(navMode!=="house") return;
   if(undoH){ doneH=new Set(undoH.list); hcur=undoH.hcur; undoH=null; saveProg(); render(); $("mList").onclick(); say("元に戻しました"); return; }
   if(!doneH.size){ alert("済の家はありません。"); return; }
   if(!confirm("⚠ 確認\n\n家モードの済（"+doneH.size+"軒）を、全部 未実施に戻します。\n\n本当によろしいですか？\n（間違えたときは、すぐ下の「元に戻す」で戻せます）")) return;
-  undoH={list:[...doneH], hcur}; doneH=new Set(); hcur=null; said.clear(); saveProg(); render(); $("mList").onclick(); say("全部 未実施にしました。間違えたときは、元に戻すを押してください"); };
+  undoH={list:[...doneH], hcur}; doneH=new Set(); hcur=null; said.clear(); saveProg(); render(); $("mList").onclick(); sayLater("全部 未実施にしました。間違えたときは、元に戻すを押してください"); };
 $("warn").onclick=()=>{ if($("warn").textContent.startsWith("道順から")) resumeNear(); };
 // 12/06-27：メニューから外し、赤い帯「道順から ○m 離れています」を押すと近くの道順から再開
 function resumeNear(){ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } setLock(null); const q=locate(here[0],here[1],true); if(q){ prog=q.s; saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
@@ -669,7 +671,7 @@ function openTaco(){ closeSheets(); const r=tCurGet(); $("tCar").textContent=CAR
 $("tSave").onclick=()=>{ const r=tRead(), c=tCalc(r); if(c.km==null&&c.h==null){ alert("開始と終了の走行距離か時間を入れてください。"); return; }
   if(!confirm("この記録を履歴に残して、入力欄を空にします。よろしいですか？")) return;
   const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||""},r)); ST.set("taco-log",L.slice(0,200));
-  ST.set("taco-cur@"+(CAR||"-"),null); openTaco(); say("稼働記録を保存しました"); };
+  ST.set("taco-cur@"+(CAR||"-"),null); openTaco(); sayLater("稼働記録を保存しました"); };
 // 12/06-18：メイン画面のタコ開始・終了ボタン
 function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r.sH||"").trim()), eOk=!!(String(r.eKm||"").trim()||String(r.eH||"").trim()), a=$("tStartBtn"), b=$("tEndBtn");
   a.className="fab tFab "+(sOk?"ok":"st tPulse"); a.innerHTML=sOk?"タコ<br>開始✓":"タコ<br>開始";
@@ -694,12 +696,12 @@ function endDay(){ if(!DATA) return;
   ST.set("taco-cur@"+(CAR||"-"),null); tBtnUpd(); closeSheets();
   following=true; updFollow(); const p=pointAt(0); centerOn(p[0],p[1]); render();
   endToast("🌙 お疲れさまでした", "家の済を全部「未実施」に<br>道順をルート1に戻しました"+(has?"<br>稼働記録を履歴に残しました":""), "#26324a");
-  say("お疲れさまでした"); }
+  sayLater("お疲れさまでした"); }
 function endUndo(){ const u=endUndoGet(); if(!u) return; if(!confirm("作業を終える前の状態（済・道順の位置・稼働記録の入力）に戻します。よろしいですか？")) return;
   doneH=new Set(u.doneH); done=new Set(u.done); hcur=u.hcur; prog=u.prog; setLock(u.lock); saveProg();
   if(u.logged){ const L=ST.get("taco-log",[]), i=L.findIndex(x=>x.eid===u.at); if(i>=0){ L.splice(i,1); ST.set("taco-log",L); } }
   ST.set("taco-cur@"+(CAR||"-"),u.taco); ST.set("endUndo@"+CAR,null); tBtnUpd(); closeSheets(); render();
-  endToast("↩ 元に戻しました", "作業を終える前の状態です", "#1d63c9"); say("元に戻しました"); }
+  endToast("↩ 元に戻しました", "作業を終える前の状態です", "#1d63c9"); sayLater("元に戻しました"); }
 function endToast(h,sub,bg){ const t=document.createElement("div");
   t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+bg+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
   t.innerHTML='<div style="font-size:26px;white-space:nowrap">'+h+'</div><div style="font-size:17px;font-weight:700;margin-top:8px">'+sub+'</div><div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
