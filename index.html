@@ -540,7 +540,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-13<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-14<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -635,7 +635,7 @@ function tCalc(r){ const a=tNum(r.sKm), b=tNum(r.eKm), s=tMin(r.sT), e=tMin(r.eT
   if(a!=null&&b!=null) o.km=Math.round((b-a)*10)/10;
   if(s!=null&&e!=null){ let m=e-s; if(m<0){ m+=1440; o.night=true; } o.min=m; }   // 夜中をまたいだら次の日として数える
   return o; }
-function tHM(m){ return Math.floor(m/60)+"時間"+(m%60)+"分"; }
+function tHM(m){ return (m/60).toFixed(1)+" 時間（"+Math.floor(m/60)+"時間"+(m%60)+"分）"; }   // 12/06-14：十進数（小数1けた）を先に
 function tCurGet(){ return ST.get("taco-cur@"+(CAR||"-"),null)||{date:new Date().toISOString().slice(0,10),sKm:"",sT:"",eKm:"",eT:""}; }
 function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
 function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sT=$("tSt").value; r.eKm=$("tEkm").value; r.eT=$("tEt").value; if(!r.sT&&!r.sKm) r.date=new Date().toISOString().slice(0,10); return r; }
