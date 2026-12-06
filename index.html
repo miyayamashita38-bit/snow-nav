@@ -191,6 +191,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
+const VER="12/06-22";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -543,7 +544,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-21<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：${VER}<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -571,7 +572,7 @@ $("mStart").onclick=()=>{ const v=prompt("何番の家から始めますか？�
   if(navMode!=="house") setMode("house"); else closeSheets(); setHouseStart(s); };
 $("mLoad").onclick=()=>$("file").click();
 // 古い画面が残っているときに最新を取り直す（データ・進み具合は携帯の中に残る）
-$("mReload").onclick=()=>{ const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
+$("mReload").onclick=()=>{ ST.set("reloadFrom",VER); const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
 $("mList").onclick=()=>{ const box=$("listBox"); box.innerHTML=""; $("lReset").style.display=navMode==="house"?"":"none"; resetBtnUI();
   $("listSheet").querySelector("h2").textContent=navMode==="house"?"家の一覧（番号の順）":"家の一覧（道順で通る順）";
   (navMode==="house"?houseOrder():STOPS).forEach(s=>{ const d=document.createElement("div"); d.className="it"+(DS().has(s.id)?" done":"");
@@ -608,6 +609,16 @@ function loadedToast(car,d){ const old=document.getElementById("ldToast"); if(ol
     +'<div style="font-size:17px;font-weight:600;margin-top:6px">道順 '+(d.routes||[]).length+' 本・家 '+(d.stops||[]).length+' 軒'+(when?'<br>書き出し '+when:'')+'</div>'
     +'<div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
   t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },5000); }
+
+// 12/06-22：「ナビを最新版に更新」のあと、画面の真ん中に版を出す（5秒かタップで消える）
+function verToast(){ const rf=ST.get("reloadFrom",null); if(rf==null) return; ST.set("reloadFrom",null);
+  try{ const u=new URL(location.href); if(u.searchParams.has("v")){ u.searchParams.delete("v"); history.replaceState(null,"",u.toString()); } }catch(e){}
+  const up=rf!==VER, t=document.createElement("div"); t.id="verToast";
+  t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+(up?"#1d63c9":"#3a4048")+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
+  t.innerHTML=(up?'<div style="font-size:24px;white-space:nowrap">✔ 最新版に更新しました</div><div style="font-size:21px;margin-top:8px">版 '+esc(rf)+' → <span style="color:#ffd84d">'+esc(VER)+'</span></div>'
+      :'<div style="font-size:24px;white-space:nowrap">✔ 今の版が最新です</div><div style="font-size:21px;margin-top:8px">版 '+esc(VER)+'</div><div style="font-size:15px;font-weight:600;margin-top:8px">直したばかりのときは、10分ほどしてもう一度押してください</div>')
+    +'<div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
+  t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },6000); }
 
 // ---- 号車 ----
 async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} return Array.isArray(a)?a:[]; }
@@ -707,6 +718,7 @@ window.addEventListener("resize",()=>{ if(DATA){ const p=following?(here||pointA
   if(!maps.some(m=>m.car===CAR) && maps.length){ CAR=maps[0].car; ST.set("car",CAR); }
   let d=null; if(CAR){ try{ d=await kvGet("data:"+CAR); }catch(e){} }
   if(d){ loadState(); start(d); } else { carLabel(); welcome(); }
+  verToast();
   if(new URLSearchParams(location.search).has("sim")){ sim=true; $("simBar").style.display="block"; } })();
 </script>
 </body>
