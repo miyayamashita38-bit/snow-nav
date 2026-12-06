@@ -194,7 +194,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-33";   // ナビの版（直したら上げる）
+const VER="12/06-34";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -286,7 +286,16 @@ function locate(x,y,global){
 // 声の読み方（Google の声は漢字を音読みしがちなので、読むときだけひらがなに。画面の文字はそのまま）
 const YOMI=[["北東","ほくとう"],["南東","なんとう"],["南西","なんせい"],["北西","ほくせい"],["道順","みちじゅん"],["家モード","いえモード"],["全部の家","ぜんぶのいえ"],["戻す家","もどすいえ"],["済みました","すみました"],["未に戻す","みじっしにもどす"],["未実施","みじっし"],["済","すみ"],["未","みじっし"],["次は","つぎは"],["北を上","きたをうえ"],["向きを上","むきをうえ"],["進む","すすむ"],["北へ","きたへ"],["東へ","ひがしへ"],["南へ","みなみへ"],["西へ","にしへ"],["最後","さいご"],["最初","さいしょ"],["声の案内","こえのあんない"]];
 function yomi(t){ t=String(t); for(const [k,v] of YOMI) t=t.split(k).join(v); return t; }
-function say(t){ if(!voiceOn||!window.speechSynthesis) return; try{ const u=new SpeechSynthesisUtterance(yomi(t)); u.lang="ja-JP"; u.rate=1.05; try{ speechSynthesis.resume(); }catch(e){} speechSynthesis.speak(u); }catch(e){} }
+// 12/06-34：Android の Chrome は声の順番待ちが止まったまま次の声を出さないことがある → 止まっていたら取り消してから話す。
+// 話す前に作った声を捨てられないよう SAYQ に持っておく。声のエラーは画面の下に小さく出す（原因を調べるため）
+const SAYQ=[];
+function say(t){ if(!voiceOn||!window.speechSynthesis) return;
+  try{ const ss=speechSynthesis; if(ss.paused) ss.resume(); if(ss.pending && !ss.speaking) ss.cancel();
+    const u=new SpeechSynthesisUtterance(yomi(t)); u.lang="ja-JP"; u.rate=1.05; u.volume=1;
+    u.onend=()=>{ const i=SAYQ.indexOf(u); if(i>=0) SAYQ.splice(i,1); };
+    u.onerror=e=>{ const i=SAYQ.indexOf(u); if(i>=0) SAYQ.splice(i,1); if(e.error!=="interrupted"&&e.error!=="canceled") voiceErr(e.error); };
+    SAYQ.push(u); if(SAYQ.length>20) SAYQ.shift(); ss.speak(u); }catch(e){ voiceErr(e.message); } }
+function voiceErr(m){ let b=document.getElementById("vErr"); if(!b){ b=document.createElement("div"); b.id="vErr"; b.style.cssText="position:fixed;left:8px;right:8px;bottom:90px;z-index:99998;background:#ffd84d;color:#111;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:800;text-align:center"; b.onclick=()=>b.remove(); document.body.appendChild(b); } b.textContent="🔇 声が出ませんでした（"+m+"）タップで消す"; }
 // 12/06-33：確認の画面（confirm）を閉じた直後に話すと Android で声が出ないことがあるので、少し待ってから話す
 function sayLater(t,ms){ setTimeout(()=>say(t),ms||700); }
 function sayOnce(key,t){ if(said.has(key)) return; said.add(key); say(t); }
