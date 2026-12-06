@@ -58,6 +58,7 @@
   .sheet h2 { margin:0 0 10px; font-size:22px; }
   .big { display:block; width:100%; height:58px; margin:8px 0; border-radius:12px; border:2px solid #1b1f24; background:#fff; font-size:20px; font-weight:800; }
   .big.pri { background:#1b1f24; color:#fff; }
+  .sheet .box > .big, .sheet .box > div > .big { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 8px; }   /* 12/06-15：メニューなどのボタンは1行 */
   .note { font-size:15px; color:#555; }
   @keyframes blink { 0%,45% { opacity:1; } 55%,95% { opacity:0; } 100% { opacity:1; } }
   .blink { animation:blink 1.2s infinite; }
@@ -120,19 +121,19 @@
   <h2>メニュー</h2>
   <div style="display:flex;gap:8px"><button class="big" id="mModeR" style="flex:1">🛣 道順モード</button><button class="big" id="mModeH" style="flex:1">🏠 家モード</button></div>
   <div class="note">道順モード＝道順（ルート1→2…）の線に沿って、プラウの向きも案内。家モード＝家の番号の順に、次の家の方角と距離を案内。</div>
-  <div style="display:flex;gap:8px"><button class="big" id="mOriN" style="flex:1">⬆ 北が上</button><button class="big" id="mOriH" style="flex:1">🧭 進む向きが上</button></div>
-  <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフの距離・時間）</button>
+  <div style="display:flex;gap:8px"><button class="big" id="mOriN" style="flex:1;font-size:18px">⬆ 北が上</button><button class="big" id="mOriH" style="flex:1;font-size:18px">🧭 進行方向が上</button></div>
+  <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
   <button class="big" id="mCar">🚜 号車を切り替える</button>
-  <button class="big" id="mList">🏠 家の一覧（済・やり直し・ここから）</button>
+  <button class="big" id="mList">🏠 家の一覧</button>
   <button class="big" id="mStart">🔢 家を何番から始めるか</button>
   <button class="big" id="mCal">🎯 位置合わせ</button>
-  <button class="big" id="mCalPC">💻 パソコンの位置合わせを使う</button>
+  <button class="big" id="mCalPC">💻 PCの位置合わせを使う</button>
   <button class="big" id="mVoice">🔊 声の案内：オン</button>
   <button class="big" id="mRestart">↺ 最初からやり直す</button>
-  <button class="big" id="mHere">📍 今いる場所の近くの道順から再開</button>
-  <button class="big" id="mSim">🧪 テスト（地図をタップで現在地）：オフ</button>
-  <button class="big" id="mLoad">📂 データを読み込む（.json）</button>
-  <button class="big" id="mReload">↻ ナビを最新の版に更新</button>
+  <button class="big" id="mHere">📍 近くの道順から再開</button>
+  <button class="big" id="mSim">🧪 テスト：オフ</button>
+  <button class="big" id="mLoad">📂 データを読み込む</button>
+  <button class="big" id="mReload">↻ ナビを最新版に更新</button>
   <div class="note" id="mInfo"></div>
   <button class="big pri" id="mClose">閉じる</button>
 </div></div>
@@ -141,7 +142,7 @@
   <h2>号車を選ぶ</h2>
   <div id="carList"></div>
   <div class="note">号車ごとに、地図・位置合わせ・済の記録・今のルートを別々に覚えています。</div>
-  <button class="big" id="cLoad">📂 別の号車の地図を読み込む（.json）</button>
+  <button class="big" id="cLoad">📂 別の号車を読み込む</button>
   <button class="big pri" id="cClose">閉じる</button>
 </div></div>
 <div class="sheet" id="listSheet"><div class="box" style="padding-top:0;padding-bottom:0">
@@ -161,7 +162,7 @@
     <label>走行距離 <input id="tEkm" class="tIn" inputmode="decimal" placeholder="例 12367.9"> km</label>
     <label class="tm">時刻 <input id="tEt" class="tIn" type="time"></label> <button class="tNow" data-k="tEt">今の時刻</button></div>
   <div id="tRes"></div>
-  <button class="big pri" id="tSave">✔ この記録を履歴に残して、新しく始める</button>
+  <button class="big pri" id="tSave">✔ 履歴に残して新しく始める</button>
   <h2 style="margin-top:16px;font-size:19px">履歴</h2>
   <div id="tLog"></div>
   <button class="big" id="tClose">閉じる</button>
@@ -513,7 +514,7 @@ function startCal(){ calMode=true; sim=false; $("simBar").style.display="none"; 
 // ---- ボタン ----
 function setModeUI(){ const H=navMode==="house";
   $("prevR").textContent=H?"↩ 未実施":"◀ ルート"; $("prevR").style.background=H?"#d62828":""; $("prevR").style.color=H?"#fff":"";   /* 家モード：最後に済にした家を未実施に戻す（赤） */  $("doneBtn").style.display=H?"":"none"; $("bottom").classList.toggle("h",H); /* 道順モードに済ボタンは出さない */ $("nextR").textContent=H?"一覧":"ルート ▶";
-  $("mModeR").className="big"+(H?"":" pri"); $("mModeH").className="big"+(H?" pri":""); $("mRestart").textContent=H?"↺ 全部 未実施にする（家モード）":"↺ 最初からやり直す";
+  $("mModeR").className="big"+(H?"":" pri"); $("mModeH").className="big"+(H?" pri":""); $("mRestart").textContent=H?"↺ 全部 未実施にする":"↺ 最初からやり直す";
   $("nextHouse").style.display=H?"":"none"; $("tModeR").className="r"+(H?"":" on"); $("tModeH").className="h"+(H?" on":""); $("top").className=H?"h":"r";
   $("mOriN").className="big"+(orient==="north"?" pri":""); $("mOriH").className="big"+(orient==="head"?" pri":""); }
 function setOrient(o){ orient=o; ST.set("orient",o); setModeUI(); closeSheets(); following=true; updFollow(); const p=here||pointAt(prog); centerOn(p[0],p[1]); draw();
@@ -539,8 +540,8 @@ $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s
 function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
-$("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト（地図をタップで現在地）："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-14<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+$("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-15<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -549,7 +550,7 @@ $("mVoice").onclick=()=>{ voiceOn=!voiceOn; ST.set("voice",voiceOn); $("mVoice")
 $("mSim").onclick=()=>{ sim=!sim; $("simBar").style.display=sim?"block":"none"; closeSheets(); if(sim) say("テストです。地図をタップしてください"); };
 $("mRestart").onclick=()=>{ if(!confirm(navMode==="house"?"家モードの済を全部元に戻して、始める家からやり直します。よろしいですか？":"最初のルートからやり直します。道順モードの済も全部元に戻します。よろしいですか？")) return; if(navMode==="house"){ undoH=doneH.size?{list:[...doneH], hcur}:null; doneH=new Set(); hcur=null; } else { prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); done=new Set(); } said.clear(); saveProg(); closeSheets(); const p=pointAt(0); following=true; updFollow(); centerOn(p[0],p[1]); render(); };
 let undoH=null;   // 12/06-10：全部 未実施にする前の済（元に戻す用）
-function resetBtnUI(){ const b=$("lReset"); if(undoH){ b.textContent="↩ 元に戻す（さっきの済 "+undoH.list.length+"軒）"; b.style.background="#1d63c9"; b.style.borderColor="#1d63c9"; }
+function resetBtnUI(){ const b=$("lReset"); if(undoH){ b.textContent="↩ 元に戻す（済 "+undoH.list.length+"軒）"; b.style.background="#1d63c9"; b.style.borderColor="#1d63c9"; }
   else { b.textContent="↺ 全部 未実施にする"; b.style.background="#d62828"; b.style.borderColor="#d62828"; } }
 $("lReset").onclick=()=>{ if(navMode!=="house") return;
   if(undoH){ doneH=new Set(undoH.list); hcur=undoH.hcur; undoH=null; saveProg(); render(); $("mList").onclick(); say("元に戻しました"); return; }
@@ -610,7 +611,7 @@ function loadedToast(car,d){ const old=document.getElementById("ldToast"); if(ol
 async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} return Array.isArray(a)?a:[]; }
 function askCarName(def){ let v=prompt("この地図は何号車の地図ですか？（例：23号車）", def||""); if(v==null) return null;
   v=v.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)); if(/^\d+$/.test(v)) v+="号車"; if(!v){ alert("号車を入れてください。"); return null; } return v; }
-function carLabel(){ $("carBtn").textContent=CAR||"-"; $("mCar").textContent="🚜 号車を切り替える（今："+(CAR||"なし")+"）"; }
+function carLabel(){ $("carBtn").textContent=CAR||"-"; $("mCar").textContent="🚜 号車の切替（"+(CAR||"なし")+"）"; }
 async function openCars(){ const maps=await getMaps(); closeSheets();
   const L=$("carList"); L.innerHTML=maps.length?"":'<div class="note">まだ地図が入っていません。</div>';
   maps.forEach(m=>{ const r=document.createElement("div"); r.className="carRow";
