@@ -72,19 +72,22 @@
   .list .no { min-width:40px; height:40px; border-radius:20px; color:#fff; font-weight:900; display:inline-flex; align-items:center; justify-content:center; }
   .list .nm { flex:1; }
   .list button { height:42px; font-size:16px; border-radius:8px; border:1px solid #999; background:#fff; padding:0 10px; }
-  /* 稼働記録（タコグラフ） */
-  .tBlk { border:2px solid #ccc; border-radius:12px; padding:8px 10px; margin:10px 0; }
-  .tHd { display:inline-block; color:#fff; font-weight:900; border-radius:8px; padding:0 12px; margin-bottom:4px; }
-  .tBlk label { display:block; font-weight:800; margin:6px 0; }
-  .tIn { font-size:22px; font-weight:800; height:48px; width:9.5em; border:2px solid #1b1f24; border-radius:10px; padding:0 8px; }
-  input[type=time].tIn { width:7.5em; }
-  .tBlk label.tm { display:inline-block; margin-right:6px; }
-  .tNow { height:44px; font-size:16px; font-weight:800; border-radius:10px; border:2px solid #1b1f24; background:#fff; padding:0 12px; }
-  #tRes { background:#1b1f24; color:#fff; border-radius:12px; padding:10px 12px; font-size:22px; font-weight:900; line-height:1.5; margin:10px 0; }
-  #tRes .er { color:#ffd84d; font-size:17px; }
-  .tRow { display:flex; align-items:center; gap:8px; padding:8px 2px; border-bottom:1px solid #eee; font-size:16px; }
-  .tRow .tx { flex:1; } .tRow b { font-size:18px; }
-  .tRow button { height:40px; border-radius:8px; border:2px solid #d62828; color:#d62828; background:#fff; font-weight:800; padding:0 10px; }
+  /* 稼働記録（タコグラフ）12/06-17：スクロールせず1画面に収める */
+  #tacoSheet .box { height:100vh; height:100dvh; max-height:none; border-radius:0; display:flex; flex-direction:column; padding:10px 12px; padding-bottom:max(10px, env(safe-area-inset-bottom)); overflow:hidden; }
+  .tTop { display:flex; align-items:center; gap:8px; } .tTop h2 { flex:1; margin:0; font-size:21px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #tX { width:44px; height:44px; border-radius:22px; border:2px solid #1b1f24; background:#fff; font-size:20px; font-weight:900; flex:0 0 auto; }
+  .tGrid { display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center; margin:8px 0 6px; }
+  .tHd { color:#fff; font-weight:900; border-radius:8px; text-align:center; font-size:17px; line-height:28px; }
+  .tLb { font-weight:900; font-size:17px; line-height:1.15; text-align:center; } .tLb small { display:block; font-size:12px; color:#555; font-weight:700; }
+  .tIn { font-size:21px; font-weight:800; height:50px; width:100%; min-width:0; box-sizing:border-box; border:2px solid #1b1f24; border-radius:10px; padding:0 8px; }
+  #tRes { background:#1b1f24; color:#fff; border-radius:12px; padding:6px 12px; font-size:21px; font-weight:900; line-height:1.4; margin:4px 0 0; }
+  #tRes .er { color:#ffd84d; font-size:15px; }
+  #tacoSheet .big { height:52px; margin:8px 0; flex:0 0 auto; }
+  .tLogHd { font-weight:900; font-size:17px; margin-top:2px; }
+  #tLog { flex:1; min-height:50px; overflow:auto; border-top:1px solid #ddd; }
+  .tRow { display:flex; align-items:center; gap:8px; padding:5px 2px; border-bottom:1px solid #eee; font-size:15px; line-height:1.3; }
+  .tRow .tx { flex:1; } .tRow b { font-size:17px; }
+  .tRow button { height:36px; border-radius:8px; border:2px solid #d62828; color:#d62828; background:#fff; font-weight:800; padding:0 10px; }
 </style>
 </head>
 <body>
@@ -153,17 +156,15 @@
 </div></div>
 
 <div class="sheet" id="tacoSheet"><div class="box">
-  <h2>🕐 稼働記録（<span id="tCar"></span>）</h2>
-  <div class="note">タコグラフの走行距離（km）と時間（メーターの数字）を、始めと終わりに入れます。入れた分は自動で保存されます。</div>
-  <div class="tBlk"><div class="tHd" style="background:#2e9d4a">開始</div>
-    <label>走行距離 <input id="tSkm" class="tIn" inputmode="decimal" placeholder="例 12345.6"> km</label>
-    <label>時間 <input id="tSt" class="tIn" inputmode="decimal" placeholder="例 1234.5"> 時間</label></div>
-  <div class="tBlk"><div class="tHd" style="background:#d62828">終了</div>
-    <label>走行距離 <input id="tEkm" class="tIn" inputmode="decimal" placeholder="例 12367.9"> km</label>
-    <label>時間 <input id="tEt" class="tIn" inputmode="decimal" placeholder="例 1238.6"> 時間</label></div>
+  <div class="tTop"><h2>🕐 稼働記録（<span id="tCar"></span>）</h2><button id="tX">✕</button></div>
+  <div class="tGrid">
+    <div></div><div class="tHd" style="background:#2e9d4a">開始</div><div class="tHd" style="background:#d62828">終了</div>
+    <div class="tLb">距離<small>km</small></div><input id="tSkm" class="tIn" inputmode="decimal" placeholder="12345.6"><input id="tEkm" class="tIn" inputmode="decimal" placeholder="12367.9">
+    <div class="tLb">時間<small>メーター</small></div><input id="tSt" class="tIn" inputmode="decimal" placeholder="1234.5"><input id="tEt" class="tIn" inputmode="decimal" placeholder="1238.6">
+  </div>
   <div id="tRes"></div>
   <button class="big pri" id="tSave">✔ 履歴に残して新しく始める</button>
-  <h2 style="margin-top:16px;font-size:19px">履歴</h2>
+  <div class="tLogHd">履歴</div>
   <div id="tLog"></div>
   <button class="big" id="tClose">閉じる</button>
 </div></div>
@@ -541,7 +542,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-16<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-17<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
@@ -642,13 +643,13 @@ function tCurGet(){ return ST.get("taco-cur@"+(CAR||"-"),null)||{date:new Date()
 function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
 function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sH=$("tSt").value; r.eKm=$("tEkm").value; r.eH=$("tEt").value; delete r.sT; delete r.eT; if(!r.sH&&!r.sKm) r.date=new Date().toISOString().slice(0,10); return r; }
 function tShow(){ const r=tRead(); tCurSave(r); const c=tCalc(r);
-  let h="走行距離："+(c.km!=null?c.km.toFixed(1)+" km":"－")+"<br>稼働時間："+(c.h!=null?tHM(c.h):"－");
+  let h="走行 "+(c.km!=null?c.km.toFixed(1)+" km":"－")+"　稼働 "+(c.h!=null?tHM(c.h):"－");
   if(c.km!=null&&c.km<0) h+='<div class="er">⚠ 終了の距離が開始より小さくなっています</div>';
   if(c.h!=null&&c.h<0) h+='<div class="er">⚠ 終了の時間が開始より小さくなっています</div>';
   $("tRes").innerHTML=h; }
 function tLogShow(){ const L=ST.get("taco-log",[]), box=$("tLog"); box.innerHTML=L.length?"":'<div class="note">まだありません。</div>';
   L.forEach((r,i)=>{ const c=tCalc(r), d=document.createElement("div"); d.className="tRow";
-    d.innerHTML='<div class="tx">'+esc(r.date.slice(5).replace("-","/"))+' '+esc(r.car||"")+'<br><b>'+(c.km!=null?c.km.toFixed(1)+' km':'－')+'・'+(c.h!=null?tHM(c.h):'－')+'</b><span class="note">（'+esc(r.sKm)+'→'+esc(r.eKm)+' km、'+(r.sH!=null?esc(r.sH)+'→'+esc(r.eH)+' 時間':esc(r.sT||"?")+'〜'+esc(r.eT||"?"))+'）</span></div><button>消す</button>';
+    d.innerHTML='<div class="tx">'+esc(r.date.slice(5).replace("-","/"))+' '+esc(r.car||"")+'　<b>'+(c.km!=null?c.km.toFixed(1)+' km':'－')+'・'+(c.h!=null?tHM(c.h):'－')+'</b><br><span class="note">（'+esc(r.sKm)+'→'+esc(r.eKm)+' km、'+(r.sH!=null?esc(r.sH)+'→'+esc(r.eH)+' 時間':esc(r.sT||"?")+'〜'+esc(r.eT||"?"))+'）</span></div><button>消す</button>';
     d.querySelector("button").onclick=()=>{ if(!confirm("この記録を消しますか？")) return; const a=ST.get("taco-log",[]); a.splice(i,1); ST.set("taco-log",a); tLogShow(); };
     box.appendChild(d); }); }
 function openTaco(){ closeSheets(); const r=tCurGet(); $("tCar").textContent=CAR||"号車なし";
@@ -658,7 +659,7 @@ $("tSave").onclick=()=>{ const r=tRead(), c=tCalc(r); if(c.km==null&&c.h==null){
   if(!confirm("この記録を履歴に残して、入力欄を空にします。よろしいですか？")) return;
   const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||""},r)); ST.set("taco-log",L.slice(0,200));
   ST.set("taco-cur@"+(CAR||"-"),null); openTaco(); say("稼働記録を保存しました"); };
-$("mTaco").onclick=openTaco; $("tClose").onclick=closeSheets; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
+$("mTaco").onclick=openTaco; $("tClose").onclick=closeSheets; $("tX").onclick=closeSheets; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
 $("carBtn").onclick=openCars; $("mCar").onclick=openCars;
 $("cLoad").onclick=()=>$("file").click(); $("cClose").onclick=closeSheets;
 
