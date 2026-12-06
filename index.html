@@ -129,8 +129,6 @@
 
 <div class="sheet" id="menu"><div class="box">
   <div class="mTop"><h2>メニュー</h2><button class="big pri" id="mClose">✕ 閉じる</button></div>
-  <div style="display:flex;gap:8px"><button class="big" id="mModeR" style="flex:1">🛣 道順モード</button><button class="big" id="mModeH" style="flex:1">🏠 家モード</button></div>
-  <div class="note">道順モード＝道順（ルート1→2…）の線に沿って、プラウの向きも案内。家モード＝家の番号の順に、次の家の方角と距離を案内。</div>
   <div style="display:flex;gap:8px"><button class="big" id="mOriN" style="flex:1;font-size:18px">⬆ 北が上</button><button class="big" id="mOriH" style="flex:1;font-size:18px">🧭 進行方向が上</button></div>
   <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
   <button class="big" id="mCar">🚜 号車を切り替える</button>
@@ -518,7 +516,7 @@ function startCal(){ calMode=true; sim=false; $("simBar").style.display="none"; 
 // ---- ボタン ----
 function setModeUI(){ const H=navMode==="house";
   $("prevR").textContent=H?"↩ 未実施":"◀ ルート"; $("prevR").style.background=H?"#d62828":""; $("prevR").style.color=H?"#fff":"";   /* 家モード：最後に済にした家を未実施に戻す（赤） */  $("doneBtn").style.display=H?"":"none"; $("bottom").classList.toggle("h",H); /* 道順モードに済ボタンは出さない */ $("nextR").textContent=H?"一覧":"ルート ▶";
-  $("mModeR").className="big"+(H?"":" pri"); $("mModeH").className="big"+(H?" pri":""); $("mRestart").textContent=H?"↺ 全部 未実施にする":"↺ 最初からやり直す";
+  $("mRestart").textContent=H?"↺ 全部 未実施にする":"↺ 最初からやり直す";
   $("nextHouse").style.display=H?"":"none"; $("tModeR").className="r"+(H?"":" on"); $("tModeH").className="h"+(H?" on":""); $("top").className=H?"h":"r";
   $("mOriN").className="big"+(orient==="north"?" pri":""); $("mOriH").className="big"+(orient==="head"?" pri":""); }
 function setOrient(o){ orient=o; ST.set("orient",o); setModeUI(); closeSheets(); following=true; updFollow(); const p=here||pointAt(prog); centerOn(p[0],p[1]); draw();
@@ -526,7 +524,7 @@ function setOrient(o){ orient=o; ST.set("orient",o); setModeUI(); closeSheets();
 $("mOriN").onclick=()=>setOrient("north"); $("mOriH").onclick=()=>setOrient("head");
 function setMode(m){ navMode=m; ST.set("mode",m); lastPlowKey=null; setModeUI(); closeSheets(); $("warn").style.display="none";
   say(m==="house"?"家モードです":"道順モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
-$("mModeR").onclick=()=>setMode("route"); $("mModeH").onclick=()=>setMode("house");
+
 $("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
 $("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; DS().add(nx.id); if(navMode==="house") setHcur(houseAfter(nx,true)); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); render(); };
 // 12/06-7：家モードの ◀ 戻る・次 ▶（家を1軒ずつ選ぶ、済かどうかは変えない）・未実施（この家を未実施にして次の家へ）・一覧
@@ -545,7 +543,7 @@ function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(
 $("routeNo").onclick=()=>{ if(navMode!=="route") return; const v=prompt("何番のルートにしますか？（1〜"+DATA.routes[DATA.routes.length-1].no+"）", lockRoute!=null?lockRoute:segAt(prog).route); if(v==null) return; const no=parseInt(String(v).replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)),10); if(!DATA.routes.some(r=>r.no===no)){ alert("その番号のルートはありません。"); return; } jumpRoute(no); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
 $("menuBtn").onclick=()=>{ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
-  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-20<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：12/06-21<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("lBack").onclick=closeSheets; $("hClose").onclick=closeSheets;
 $("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
