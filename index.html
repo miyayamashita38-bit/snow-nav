@@ -208,7 +208,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-40";   // ナビの版（直したら上げる）
+const VER="12/06-41";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -340,7 +340,8 @@ function nextStop(){ if(navMode==="house"){ const c=hcur!=null&&STOPS.find(s=>s.
 
 // 道順の線（除雪マップで描いたそのままの線・矢印・番号）。今のルートだけ全体を点滅。ルートが変わったときだけ描き直す
 let rvKey=null;
-function drawRoutes(){ const R=DATA&&DATA.routeSvg; if(!R||!R.length){ /* 古いデータ（版73以前）は家・道順の番号が画像の中なので分けられない */ if(rvKey!=="none"){ rv.innerHTML=""; rvKey="none"; } return; }
+function hasRSvg(){ return !!(DATA&&DATA.routeSvg&&DATA.routeSvg.some(x=>x)); }   // 12/06-41：中身が全部空（除雪マップで道順を隠して書き出した）なら無いのと同じ
+function drawRoutes(){ const R=DATA&&DATA.routeSvg; if(!hasRSvg()){ /* 古いデータ（版73以前）は家・道順の番号が画像の中なので分けられない */ if(rvKey!=="none"){ rv.innerHTML=""; rvKey="none"; } return; }
   const cur=navMode==="route"&&SEGS.length?segAt(prog).route:0, key=navMode+cur; if(rvKey===key) return; rvKey=key;
   // 番号が混ざらないように：道順モードは家の番号を隠す、家モードは道順の番号を隠す（名前はどちらも出す）
   const HS=DATA.houseSvg||{}, HM=navMode==="house";
@@ -352,7 +353,7 @@ function draw(){
   // この先 200m を太く
   // 今のルート（今の位置からルートの終わりまで）をプラウの色で太くして点滅
   drawRoutes();
-  if(!(DATA.routeSvg&&DATA.routeSvg.length) && navMode==="route" && SEGS.length){ const cur=segAt(prog).route, end=routeEnd(cur), P=DATA.plows||{};
+  if(!hasRSvg() && navMode==="route" && SEGS.length){ const cur=segAt(prog).route, end=routeEnd(cur), P=DATA.plows||{};
     const gb=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov);
     for(const g of SEGS){ if(g.route!==cur || g.s0+g.L<prog || g.s0>end) continue; const a=g.s0<prog?pointAt(prog):g.a, b=g.b, pts=a.join(",")+" "+b.join(",");
       el("polyline",{points:pts,fill:"none",stroke:"#000","stroke-width":24*sw,"stroke-linecap":"round"},gb);
