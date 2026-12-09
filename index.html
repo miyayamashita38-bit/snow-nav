@@ -63,6 +63,16 @@
   .tFab.st { background:#2e9d4a; } .tFab.en { background:#d62828; } .tFab.ok { background:#9aa0a6; color:#fff; }
   .sheet { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; z-index:50; }
   .sheet.on { display:flex; }
+  /* 12/10-1：障害物の印 */
+  #obsBtn { background:#ffd400; font-size:15px; line-height:1.05; color:#1b1f24; border:3px solid #1b1f24; }
+  #obsBtn.wait { background:#ff8c00; color:#fff; }
+  #obsBar { position:absolute; left:8px; right:70px; bottom:8px; background:#fff; border:3px solid #ff8c00; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:800; display:none; }
+  #obsBar button { margin-left:8px; height:40px; border-radius:10px; border:2px solid #1b1f24; background:#fff; font-size:16px; font-weight:800; padding:0 12px; }
+  .obsTypes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 10px; }
+  .obsTypes button { height:54px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:18px; font-weight:800; }
+  .obsTypes button.on { border:4px solid #ff8c00; background:#fff3d6; }
+  .obsIn { width:100%; box-sizing:border-box; height:50px; font-size:19px; border:2px solid #9aa3ad; border-radius:10px; padding:0 10px; margin:4px 0 8px; }
+  #obsSync { font-size:14px; color:#555; margin-top:6px; }
   .sheet .box { background:#fff; width:100%; max-height:88vh; overflow:auto; border-radius:16px 16px 0 0; padding:16px; font-size:18px; line-height:1.55; }
   .sheet h2 { margin:0 0 10px; font-size:22px; }
   .big { display:block; width:100%; height:58px; margin:8px 0; border-radius:12px; border:2px solid #1b1f24; background:#fff; font-size:20px; font-weight:800; }
@@ -130,6 +140,8 @@
     <button class="fab" id="menuBtn" style="top:224px">☰</button>
     <button class="fab tFab" id="tStartBtn" style="top:286px">タコ<br>開始</button>
     <button class="fab tFab" id="tEndBtn" style="top:340px">タコ<br>終了</button>
+    <button class="fab" id="obsBtn" style="top:394px"><span style="font-size:20px">⚠</span><br>印</button>
+    <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
     <button id="oriBtn"></button>
     <div id="calBar"></div>
     <div id="simBar">テスト中：地図をタップした所が現在地になります</div>
@@ -153,6 +165,7 @@
   <button class="big" id="mLoad">📂 地図データを読み込む</button>
   <button class="big" id="mCal">🎯 位置合わせ</button>
   <button class="big" id="mCalPC" style="display:none">💻 PCの位置合わせを使う</button>
+  <button class="big" id="mObsSet">⚠️ 障害物の共有設定</button>
   <button class="big" id="mReload">↻ ナビを最新版に更新</button>
   <div class="note" id="mInfo"></div>
 </div></div>
@@ -197,6 +210,36 @@
   <button class="big" id="hStart">▶ この家から始める</button>
 </div></div>
 
+<!-- 12/10-1：障害物の印（付ける・直す・消す） -->
+<div class="sheet" id="obsAdd"><div class="box">
+  <div class="mTop"><h2>⚠️ 障害物の印</h2><button class="big pri" id="oaClose">✕ 閉じる</button></div>
+  <button class="big pri" id="oaHere" style="background:#ff8c00;border-color:#ff8c00">📍 今いる場所に付ける</button>
+  <button class="big" id="oaTap">👆 地図をタップして付ける</button>
+  <div class="note">付けた印は、事務所の除雪区域図と、ほかの運転手の携帯にも出ます。印を押すと、名前・種類を直したり消したりできます。</div>
+  <div id="obsSync"></div>
+</div></div>
+<div class="sheet" id="obsEd"><div class="box">
+  <div class="mTop"><h2 id="oeTitle">障害物</h2><button class="big pri" id="oeClose">✕ 閉じる</button></div>
+  <div style="font-size:16px;font-weight:700">種類</div>
+  <div class="obsTypes" id="oeTypes"></div>
+  <div style="font-size:16px;font-weight:700">名前</div>
+  <input class="obsIn" id="oeName" placeholder="例：マンホール（店の前）">
+  <div style="font-size:16px;font-weight:700">メモ</div>
+  <input class="obsIn" id="oeMemo" placeholder="例：プラウを上げる">
+  <button class="big pri" id="oeSave" style="background:#1d63c9;border-color:#1d63c9">💾 保存する</button>
+  <div style="display:flex;gap:8px"><button class="big" id="oeMove" style="flex:1">📍 ここへ動かす</button><button class="big" id="oeDel" style="flex:1;color:#c62828;border-color:#e58b8b">🗑 消す</button></div>
+  <div class="note" id="oeInfo"></div>
+</div></div>
+<div class="sheet" id="obsSet"><div class="box">
+  <div class="mTop"><h2>⚠️ 障害物の共有設定</h2><button class="big pri" id="osClose">✕ 閉じる</button></div>
+  <div style="font-size:16px;font-weight:700">Apps Script の URL</div>
+  <input class="obsIn" id="osApi" placeholder="https://script.google.com/macros/s/…/exec">
+  <div style="font-size:16px;font-weight:700">合言葉</div>
+  <input class="obsIn" id="osKey" type="password">
+  <button class="big pri" id="osSave" style="background:#1d63c9;border-color:#1d63c9">保存してつなぐ</button>
+  <div class="note" id="osInfo"></div>
+</div></div>
+
 <input type="file" id="file" accept=".json,application/json" style="display:none">
 
 <script>
@@ -210,7 +253,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/06-44";   // ナビの版（直したら上げる）
+const VER="12/10-1";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -244,7 +287,8 @@ function geoFit(P){ if(!P||P.length<2) return null; const n=P.length;
   const f=(lat,lng)=>{ const w=W(lat,lng), u=w[0]-wm[0], v=w[1]-wm[1]; return [zm[0]+ar*u-ai*v, zm[1]+ai*u+ar*v]; };
   let err=0; P.forEach(p=>{ const q=f(p.lat,p.lng); err+=Math.hypot(q[0]-p.x,q[1]-p.y); });
   const pxm=Math.hypot(ar,ai);   // 1m が何 px か
-  return {f, pxm, ar, ai, err:err/n/pxm, span:Math.max(...ws.map(a=>Math.max(...ws.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1])))))}; }
+  const inv=(x,y)=>{ const X=x-zm[0], Y=y-zm[1], d2=ar*ar+ai*ai, u=(ar*X+ai*Y)/d2+wm[0], v=(-ai*X+ar*Y)/d2+wm[1]; return [lat0-v/ky, lng0+u/kx]; };   // 地図 → 緯度経度（障害物の印用）
+  return {f, inv, pxm, ar, ai, err:err/n/pxm, span:Math.max(...ws.map(a=>Math.max(...ws.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1])))))}; }
 // 位置合わせの点：携帯で2点以上合わせてあればそれ、なければパソコンの除雪マップで合わせた点（書き出しに入っている）
 function phoneCal(){ return ST.get("cal:"+MK(), null)||[]; }
 function calPts(){ const p=phoneCal(); if(p.length>=2 || calMode) return p.length||!(DATA&&DATA.geo&&DATA.geo.length)?p:DATA.geo.slice(); return (DATA&&DATA.geo&&DATA.geo.length>=2)?DATA.geo:p; }
@@ -383,12 +427,79 @@ function draw(){
   if(navMode==="route"){ const pp=pointAt(prog); el("circle",{cx:pp[0],cy:pp[1],r:5*sw,fill:"#fff",stroke:"#111","stroke-width":2*sw},ov); }
   // 位置合わせの点
   if(calMode) calPts().forEach(p=>el("circle",{cx:p.x,cy:p.y,r:9*sw,fill:"#8a3fd1",stroke:"#fff","stroke-width":2*sw},ov));
+  obsDraw(sw);   // 12/10-1：障害物の印
   // 現在地（青い丸＋向き）
   if(here){ if(acc&&fit) el("circle",{cx:here[0],cy:here[1],r:Math.max(acc*PXM(),4*sw),fill:"rgba(29,99,201,.15)",stroke:"rgba(29,99,201,.5)","stroke-width":1*sw},ov);
     const g=el("g",{transform:`translate(${here[0]} ${here[1]})`},ov);
     if(herePrev){ const a=Math.atan2(here[1]-herePrev[1],here[0]-herePrev[0])*180/Math.PI+90; el("path",{d:`M0 ${-20*sw} L${10*sw} ${8*sw} L0 ${3*sw} L${-10*sw} ${8*sw} Z`,fill:"#1d63c9",stroke:"#fff","stroke-width":2*sw,transform:`rotate(${a})`},g); }
     else el("circle",{r:9*sw,fill:"#1d63c9",stroke:"#fff","stroke-width":3*sw},g); }
 }
+
+// ==== 12/10-1：障害物の印（マンホール・グレーチングなど）。Apps Script で事務所・ほかの携帯と共有 ====
+// 種類と見た目（デザインは後で SAB が決める。ここを書き換えれば全部変わる）
+const OBS_TYPES=[
+  {k:"manhole", t:"マンホール", icon:"M", c:"#1d63c9"},
+  {k:"grating", t:"グレーチング", icon:"G", c:"#c62828"},
+  {k:"curb",    t:"縁石・段差", icon:"段", c:"#7b3fc4"},
+  {k:"other",   t:"その他",     icon:"!", c:"#ff8c00"} ];
+const obsType=k=>OBS_TYPES.find(t=>t.k===k)||OBS_TYPES[OBS_TYPES.length-1];
+let OBS=ST.get("obs",[]);            // 印の一覧（緯度経度で持つ＝どの号車の地図にも出る）
+let OBSQ=ST.get("obsQ",[]);          // まだ送れていない変更（電波が無い所でも付けられる）
+let obsTapMode=false, obsCur=null, obsSyncAt=ST.get("obsSyncAt",0), obsErr="";
+const obsApi=()=>ST.get("obsApi",""), obsKey=()=>ST.get("obsKey","");
+// リンクの #obs=URL&ok=合言葉 で設定（事務所から配る）
+(()=>{ try{ const q=new URLSearchParams(location.hash.slice(1)); if(q.get("obs")){ ST.set("obsApi",q.get("obs")); if(q.get("ok")) ST.set("obsKey",q.get("ok")); history.replaceState(null,"",location.pathname+location.search); } }catch(e){} })();
+function obsSave(){ ST.set("obs",OBS); ST.set("obsQ",OBSQ); }
+function obsXY(o){ if(!fit||!isFinite(o.lat)||!isFinite(o.lng)) return null; return fit.f(o.lat,o.lng); }
+function obsDraw(sw){ if(!DATA||!OBS.length) return; const g=el("g",{},ov);
+  OBS.forEach(o=>{ const p=obsXY(o); if(!p||p[0]<-50||p[1]<-50||p[0]>DATA.w+50||p[1]>DATA.h+50) return; const T=obsType(o.type), s=sw*1.25;
+    const m=el("g",{transform:`translate(${p[0]} ${p[1]})`},g);
+    el("path",{d:`M0 ${-17*s} L${15*s} ${9*s} L${-15*s} ${9*s} Z`,fill:"#ffd400",stroke:"#1b1f24","stroke-width":2.5*s,"stroke-linejoin":"round"},m);
+    const tx=el("text",{y:6*s,"text-anchor":"middle","font-size":(T.icon.length>1?10:13)*s,"font-weight":900,fill:T.c},m); tx.textContent=T.icon;
+    if(o.name){ const nt=el("text",{y:24*s,"text-anchor":"middle","font-size":11*s,"font-weight":800,fill:"#1b1f24",stroke:"#fff","stroke-width":3.5*s,"paint-order":"stroke"},m); nt.textContent=o.name; } }); }
+function obsAt(e){ if(!fit||!OBS.length) return null; const r=vp.getBoundingClientRect(), mt=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=32;
+  OBS.forEach(o=>{ const p=obsXY(o); if(!p) return; const q=mt.transformPoint(new DOMPoint(p[0],p[1])); const d=Math.hypot(q.x-(e.clientX-r.left), q.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=o; } }); return best; }
+function obsBarShow(){ $("obsBar").style.display=obsTapMode?"block":"none"; $("obsBtn").classList.toggle("wait",obsTapMode); }
+function obsNewAt(x,y){ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } const [lat,lng]=fit.inv(x,y);
+  obsEdit({id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), car:CAR||"", type:"manhole", name:"", lat, lng, memo:"", by:CAR||"", isNew:true}); }
+function obsEdit(o){ obsCur=Object.assign({},o); closeSheets();
+  $("oeTitle").textContent=o.isNew?"⚠️ 新しい障害物":"⚠️ 障害物を直す";
+  const box=$("oeTypes"); box.innerHTML=""; OBS_TYPES.forEach(T=>{ const b=document.createElement("button"); b.textContent=T.t; b.className=T.k===obsCur.type?"on":""; b.onclick=()=>{ obsCur.type=T.k; [...box.children].forEach(c=>c.classList.toggle("on",c===b)); }; box.appendChild(b); });
+  $("oeName").value=o.name||""; $("oeMemo").value=o.memo||"";
+  $("oeDel").style.display=o.isNew?"none":""; $("oeMove").style.display=o.isNew?"none":"";
+  $("oeInfo").textContent=o.isNew?"":(o.by?"付けた人："+o.by+"　":"")+(o.at?new Date(o.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"");
+  $("obsEd").classList.add("on"); }
+function obsPut(op,o){ const it={id:o.id,car:o.car,type:o.type,name:o.name,lat:o.lat,lng:o.lng,memo:o.memo,by:o.by,at:o.at||Date.now()};
+  OBS=OBS.filter(x=>x.id!==o.id); if(op==="save") OBS.push(it);
+  OBSQ=OBSQ.filter(q=>q.item.id!==o.id); OBSQ.push({op,item:it}); obsSave(); render(); obsPush(); }
+$("oeSave").onclick=()=>{ const o=obsCur; if(!o) return; o.name=$("oeName").value.trim()||obsType(o.type).t; o.memo=$("oeMemo").value.trim(); obsPut("save",o); closeSheets(); sayLater("障害物を保存しました"); };
+$("oeMove").onclick=()=>{ const o=obsCur; if(!o) return; if(!here||!fit){ alert("現在地がまだ分かりません"); return; } if(!confirm("この印を今いる場所へ動かしますか？")) return; [o.lat,o.lng]=lastFix?[lastFix.latitude,lastFix.longitude]:fit.inv(here[0],here[1]); o.name=$("oeName").value.trim()||obsType(o.type).t; o.memo=$("oeMemo").value.trim(); obsPut("save",o); closeSheets(); };
+$("oeDel").onclick=()=>{ const o=obsCur; if(!o) return; if(!confirm("「"+(o.name||"障害物")+"」の印を消しますか？（ほかの携帯・事務所からも消えます）")) return; obsPut("del",o); closeSheets(); };
+$("oeClose").onclick=closeSheets; $("obsEd").addEventListener("click",e=>{ if(e.target.id==="obsEd") closeSheets(); });
+$("obsBtn").onclick=()=>{ if(obsTapMode){ obsTapMode=false; obsBarShow(); return; } obsSyncInfo(); closeSheets(); $("obsAdd").classList.add("on"); };
+$("oaClose").onclick=closeSheets; $("obsAdd").addEventListener("click",e=>{ if(e.target.id==="obsAdd") closeSheets(); });
+$("oaHere").onclick=()=>{ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } if(!lastFix&&!here){ alert("GPS で現在地がまだ分かりません"); return; }
+  const ll=lastFix?[lastFix.latitude,lastFix.longitude]:fit.inv(here[0],here[1]); const p=fit.f(ll[0],ll[1]); obsNewAt(p[0],p[1]); };
+$("oaTap").onclick=()=>{ closeSheets(); obsTapMode=true; obsBarShow(); };
+$("obsBarX").onclick=()=>{ obsTapMode=false; obsBarShow(); };
+function obsSyncInfo(){ const n=OBSQ.length; $("obsSync").textContent=!obsApi()?"共有はまだ設定されていません（メニューの「⚠️ 障害物の共有設定」）。印はこの携帯に残ります。":
+  (obsErr?"⚠ "+obsErr+"　":"")+(n?`まだ送れていない印：${n}件（電波が戻ったら自動で送ります）`:"共有：OK")+(obsSyncAt?"　最終 "+new Date(obsSyncAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):""); }
+// サーバーと同期（送る→最新を受け取る）
+let obsBusy=false;
+async function obsPush(){ if(!obsApi()||obsBusy) return; obsBusy=true;
+  try{ while(OBSQ.length){ const q=OBSQ[0]; const r=await fetch(obsApi(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:obsKey(),op:q.op,item:q.item})}); const j=await r.json();
+      if(!j.ok){ obsErr=j.err||"送れませんでした"; break; } OBSQ.shift(); obsErr=""; obsMerge(j.items); }
+  }catch(e){ obsErr="電波がないため送れていません"; }
+  obsBusy=false; obsSave(); obsSyncInfo(); render(); }
+function obsMerge(items){ if(!Array.isArray(items)) return; const pend=new Map(OBSQ.map(q=>[q.item.id,q]));
+  OBS=items.filter(it=>!pend.has(it.id)).concat([...pend.values()].filter(q=>q.op==="save").map(q=>q.item)); obsSyncAt=Date.now(); ST.set("obsSyncAt",obsSyncAt); }
+async function obsPull(){ if(!obsApi()||obsBusy) return; if(OBSQ.length){ obsPush(); return; }
+  try{ const r=await fetch(obsApi()+(obsApi().includes("?")?"&":"?")+"k="+encodeURIComponent(obsKey())+"&t="+Date.now()); const j=await r.json(); if(j.ok){ obsErr=""; obsMerge(j.items); obsSave(); if(DATA) render(); } else obsErr=j.err||"読めませんでした"; }catch(e){ obsErr="電波がないため最新を受け取れていません"; } obsSyncInfo(); }
+setTimeout(obsPull,1500); setInterval(obsPull,60000); window.addEventListener("online",obsPull);
+$("mObsSet").onclick=()=>{ closeSheets(); $("osApi").value=obsApi(); $("osKey").value=obsKey(); $("osInfo").textContent=obsApi()?"今の設定でつながっています。直すときだけ書き換えてください。":"事務所からもらった URL と合言葉を入れてください。"; $("obsSet").classList.add("on"); };
+$("osClose").onclick=closeSheets;
+$("osSave").onclick=async()=>{ const a=$("osApi").value.trim(), k=$("osKey").value.trim(); if(a&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(a)){ alert("Apps Script の URL（https://script.google.com/…）を入れてください"); return; }
+  ST.set("obsApi",a); ST.set("obsKey",k); $("osInfo").textContent="つないでいます…"; obsErr=""; await obsPull(); $("osInfo").textContent=obsErr?"⚠ "+obsErr:"✓ つながりました（障害物 "+OBS.length+"件）"; };
 
 let lastPlowKey=null;
 function updateTopHouse(){
@@ -507,6 +618,8 @@ function screenToMap(e){ const r=vp.getBoundingClientRect(); const m=new DOMMatr
 function unrotate(){ if(!rotated()) return; following=false; centerOn(here[0],here[1]); updFollow(); draw(); }
 function onTap(e){ if(!DATA) return; const [x,y]=screenToMap(e);
   if(calMode){ calTap(x,y); return; }
+  if(obsTapMode){ obsTapMode=false; obsBarShow(); obsNewAt(x,y); return; }   // 12/10-1：障害物の印を付ける
+  { const ob=obsAt(e); if(ob){ obsEdit(ob); return; } }
   const hs=navMode==="house"?stopAt(e):null; if(hs){ openHouse(hs); return; }
   const rb=navMode==="route"?badgeAt(e):null; if(rb!=null){ jumpRoute(rb); return; }   // 道順モード：道順の番号を押すとそのルートを選ぶ
   if(sim){ following=true; onPos(x,y,5); return; } }
