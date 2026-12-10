@@ -256,7 +256,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/11-4";   // ナビの版（直したら上げる）
+const VER="12/11-5";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -468,10 +468,16 @@ const OBS_NEAR=30, OBS_REARM=60, OBS_PASS=12;   // 知らせる距離／ここ�
 const OBN=new Map();   // 印ごとの状態 id → {at:声を出した時刻, min:いちばん近づいた距離, max:通り過ぎてからの最大, passed}
 function obsTalk(o){ const t=obsType(o.type), n=obsNm(o.name,o.type), w=t.t.replace("・","、"); if(n===t.t) return t.k==="other"?"障害物":w;
   return t.k==="other"||t.t.split("・").some(x=>n.includes(x))?n:w+"、"+n; }
-function obsNear(){ if(!here||!DATA||!fit) return; const talk=[], now=Date.now();
+// 12/11-5：進む方向にある印だけ知らせる。6m 動くごとに進む向きを出す（ゆっくりでも効く、バックなら後ろが進む方向）。向きがまだ分からない間は全部知らせる
+const OBS_ANG=45, OBS_STEP=6; let obsA=null;   // 進む向きから左右何度まで／向きを出す間隔（m）／{data,x,y,dir}
+function obsDir(){ if(!obsA||obsA.data!==DATA){ obsA={data:DATA,x:here[0],y:here[1],dir:null}; return; }
+  const dx=here[0]-obsA.x, dy=here[1]-obsA.y, m=toM(Math.hypot(dx,dy)); if(m<OBS_STEP) return;
+  obsA={data:DATA,x:here[0],y:here[1],dir:m>150?null:Math.atan2(dy,dx)}; }
+function obsAhead(p,d){ if(!obsA||obsA.dir==null) return true; let a=Math.abs(Math.atan2(p[1]-here[1],p[0]-here[0])-obsA.dir)*180/Math.PI; if(a>180) a=360-a; return a<=(d<=10?100:OBS_ANG); }   // 10m 以内は角度がぶれるので横まで
+function obsNear(){ if(!here||!DATA||!fit) return; obsDir(); const talk=[], now=Date.now();
   OBS.forEach(o=>{ const p=obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); let n=OBN.get(o.id);
     if(n&&d>OBS_REARM&&now-n.at>60000){ OBN.delete(o.id); n=null; }   // 十分離れて1分たったら、次に近づいたときまた知らせる
-    if(!n){ if(d<=OBS_NEAR){ OBN.set(o.id,{at:now,min:d,max:d,passed:false,d}); talk.push([d,obsTalk(o)]); } return; }
+    if(!n){ if(d<=OBS_NEAR&&obsAhead(p,d)){ OBN.set(o.id,{at:now,min:d,max:d,passed:false,d}); talk.push([d,obsTalk(o)]); } return; }
     n.d=d;
     if(!n.passed){ n.min=Math.min(n.min,d); if(d>n.min+OBS_PASS){ n.passed=true; n.max=d; } }
     else { n.max=Math.max(n.max,d); if(d<n.max-OBS_PASS){ n.passed=false; n.min=d; } } });   // 引き返してきたら、声なしで点滅だけ
