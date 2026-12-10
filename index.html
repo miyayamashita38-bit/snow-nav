@@ -256,7 +256,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/11-5";   // ナビの版（直したら上げる）
+const VER="12/11-6";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -445,6 +445,12 @@ const OBS_TYPES=[
   {k:"grating", t:"グレーチング", icon:"G", c:"#c62828"},
   {k:"curb",    t:"縁石・段差", icon:"段", c:"#7b3fc4"},
   {k:"other",   t:"その他",     icon:"!", c:"#ff8c00"} ];
+// 12/11-6：印のデザイン（SAB 決定 2026-12-11：マンホール＝青い丸、グレーチング＝赤い四角の格子、縁石・段差＝紫の三角、その他＝オレンジのひし形）。除雪マップにも同じものがある
+const OBS_ICON=(()=>{ const t=(x,y,f)=>'<text y="'+y+'" text-anchor="middle" font-size="'+f+'" font-weight="900" fill="#fff">'+x+'</text>'; return {
+  manhole:'<circle r="18" fill="#fff"/><circle r="15" fill="#1d63c9" stroke="#0b2f6b" stroke-width="2"/>'+t("M",6.5,18),
+  grating:'<rect x="-18" y="-18" width="36" height="36" rx="4" fill="#fff"/><rect x="-15" y="-15" width="30" height="30" rx="2" fill="#d62828" stroke="#7d0f0f" stroke-width="2"/><path d="M-5 -13V13M5 -13V13M-13 -5H13M-13 5H13" fill="none" stroke="#fff" stroke-width="3"/>',
+  curb:'<path d="M0 -20L20 15H-20Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M0 -18L18 13H-18Z" fill="#7b3fc4" stroke="#43207a" stroke-width="2" stroke-linejoin="round"/>'+t("段",10,15),
+  other:'<path d="M0 -21L21 0L0 21L-21 0Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M0 -18L18 0L0 18L-18 0Z" fill="#ff8c00" stroke="#8a4b00" stroke-width="2" stroke-linejoin="round"/>'+t("!",8,23) }; })();
 const obsType=k=>OBS_TYPES.find(t=>t.k===k)||OBS_TYPES[OBS_TYPES.length-1];
 // 12/11-4：名前が別の種類の決まった名前のまま（種類だけ変えた）なら、今の種類の名前にする
 const obsNm=(name,k)=>{ const n=String(name||"").trim(), T=obsType(k); return !n||OBS_TYPES.some(x=>x.t===n)?T.t:n; };
@@ -460,9 +466,8 @@ function obsDraw(sw){ if(!DATA||!OBS.length) return; const g=el("g",{},ov);
   OBS.forEach(o=>{ const p=obsXY(o); if(!p||p[0]<-50||p[1]<-50||p[0]>DATA.w+50||p[1]>DATA.h+50) return; const T=obsType(o.type), s=sw*1.25;
     const bl=obsBlink(o), m=el("g",{transform:`translate(${p[0]} ${p[1]})`},g);
     if(bl){ m.setAttribute("class","obsBl"); m.style.animationDelay=-(Date.now()%800)+"ms"; el("circle",{r:27*s,fill:"rgba(214,40,40,.28)",stroke:"#d62828","stroke-width":5*s},m); }
-    el("path",{d:`M0 ${-17*s} L${15*s} ${9*s} L${-15*s} ${9*s} Z`,fill:"#ffd400",stroke:"#1b1f24","stroke-width":2.5*s,"stroke-linejoin":"round"},m);
-    const tx=el("text",{y:6*s,"text-anchor":"middle","font-size":(T.icon.length>1?10:13)*s,"font-weight":900,fill:T.c},m); tx.textContent=T.icon;
-    if(o.name){ const nt=el("text",{y:24*s,"text-anchor":"middle","font-size":11*s,"font-weight":800,fill:"#1b1f24",stroke:"#fff","stroke-width":3.5*s,"paint-order":"stroke"},m); nt.textContent=obsNm(o.name,o.type); } }); }
+    { const ic=el("g",{transform:`scale(${sw})`},m); ic.innerHTML=OBS_ICON[T.k]; }
+    if(o.name){ const nt=el("text",{y:29*s,"text-anchor":"middle","font-size":11*s,"font-weight":800,fill:"#1b1f24",stroke:"#fff","stroke-width":3.5*s,"paint-order":"stroke"},m); nt.textContent=obsNm(o.name,o.type); } }); }
 // ---- 12/11-4：障害物に近づいたら知らせる（30m 手前で声「この先、マンホール」＋印を点滅。通り過ぎたら点滅を止める）----
 const OBS_NEAR=30, OBS_REARM=60, OBS_PASS=12;   // 知らせる距離／ここまで離れたら次にまた知らせる／最も近づいてからこれだけ離れたら通り過ぎた（m）
 const OBN=new Map();   // 印ごとの状態 id → {at:声を出した時刻, min:いちばん近づいた距離, max:通り過ぎてからの最大, passed}
@@ -491,7 +496,7 @@ function obsNewAt(x,y){ if(!fit){ alert("先に位置合わせをしてくださ
   obsEdit({id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), car:CAR||"", type:"manhole", name:"", lat, lng, memo:"", by:CAR||"", isNew:true}); }
 function obsEdit(o){ obsCur=Object.assign({},o); closeSheets();
   $("oeTitle").textContent=o.isNew?"⚠️ 新しい障害物":"⚠️ 障害物を直す";
-  const box=$("oeTypes"); box.innerHTML=""; OBS_TYPES.forEach(T=>{ const b=document.createElement("button"); b.textContent=T.t; b.className=T.k===obsCur.type?"on":""; b.onclick=()=>{ obsCur.type=T.k; if($("oeName").value.trim()) $("oeName").value=obsNm($("oeName").value,T.k); [...box.children].forEach(c=>c.classList.toggle("on",c===b)); }; box.appendChild(b); });
+  const box=$("oeTypes"); box.innerHTML=""; OBS_TYPES.forEach(T=>{ const b=document.createElement("button"); b.innerHTML=`<svg width="34" height="34" viewBox="-23 -23 46 46" style="vertical-align:middle;margin-right:6px">${OBS_ICON[T.k]}</svg>${T.t}`; b.style.whiteSpace="nowrap"; b.style.padding="0 2px"; b.className=T.k===obsCur.type?"on":""; b.onclick=()=>{ obsCur.type=T.k; if($("oeName").value.trim()) $("oeName").value=obsNm($("oeName").value,T.k); [...box.children].forEach(c=>c.classList.toggle("on",c===b)); }; box.appendChild(b); });
   $("oeName").value=o.name||""; $("oeMemo").value=o.memo||"";
   $("oeDel").style.display=o.isNew?"none":""; $("oeMove").style.display=o.isNew?"none":"";
   $("oeInfo").textContent=o.isNew?"":(o.by?"付けた人："+o.by+"　":"")+(o.at?new Date(o.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"");
