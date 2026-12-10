@@ -42,7 +42,7 @@
   #world { position:absolute; left:0; top:0; transform-origin:0 0; }
   #world img, #world svg { position:absolute; left:0; top:0; display:block; }
   #gps { position:absolute; left:8px; top:8px; background:rgba(255,255,255,.92); border-radius:8px; padding:3px 8px; font-size:14px; font-weight:700; }
-  #noRoute { position:absolute; left:8px; right:70px; bottom:82px; background:rgba(38,50,74,.92); color:#fff; border-radius:10px; padding:8px 10px; font-size:16px; font-weight:800; display:none; text-align:center; pointer-events:none; line-height:1.35; } #noRoute small { font-size:13px; font-weight:700; }
+  #noRoute { position:absolute; left:8px; right:70px; bottom:68px; background:rgba(38,50,74,.92); color:#fff; border-radius:10px; padding:8px 10px; font-size:16px; font-weight:800; display:none; text-align:center; pointer-events:none; line-height:1.35; } #noRoute small { font-size:13px; font-weight:700; }
   #warn { position:absolute; left:8px; right:70px; top:40px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
   .fab { position:absolute; right:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
   #bottom { flex:0 0 auto; display:flex; gap:8px; padding:6px 8px; background:#1b1f24; padding-bottom:max(6px, env(safe-area-inset-bottom)); }
@@ -65,9 +65,9 @@
   .sheet.on { display:flex; }
   /* 12/10-1：障害物の印 */
   /* 12/11-2：方位磁石（北が上）の右隣に。右の列の下だと道順モードで隠れていた */
-  #obsBtn { left:82px; right:auto; bottom:10px; width:64px; height:64px; border-radius:32px; padding:0; background:#ffd400; font-size:16px; line-height:1.05; color:#1b1f24; border:3px solid #1b1f24; }
+  #obsBtn { left:70px; right:auto; bottom:10px; width:52px; height:48px; border-radius:24px; padding:0; background:#ffd400; font-size:14px; line-height:1; color:#1b1f24; border:3px solid #1b1f24; }
   #obsBtn.wait { background:#ff8c00; color:#fff; }
-  #obsBar { position:absolute; left:8px; right:70px; bottom:82px; background:#fff; border:3px solid #ff8c00; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:800; display:none; }
+  #obsBar { position:absolute; left:8px; right:70px; bottom:68px; background:#fff; border:3px solid #ff8c00; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:800; display:none; }
   #obsBar button { margin-left:8px; height:40px; border-radius:10px; border:2px solid #1b1f24; background:#fff; font-size:16px; font-weight:800; padding:0 12px; }
   .obsTypes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 10px; }
   .obsTypes button { height:54px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:18px; font-weight:800; }
@@ -86,8 +86,8 @@
   #calBar { position:absolute; left:8px; right:8px; bottom:8px; background:#fff; border:3px solid #8a3fd1; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:700; display:none; }
   #calBar button { height:48px; font-size:18px; font-weight:800; border-radius:10px; border:2px solid #1b1f24; background:#fff; margin-top:6px; padding:0 12px; }
   /* 12/06-24：地図の向きの切替（左下）。今の向きを絵で出す：北が上＝赤い針のコンパス、進行方向が上＝青い矢印 */
-  #oriBtn { position:absolute; left:10px; bottom:10px; width:64px; height:64px; border-radius:32px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
-  #oriBtn svg { width:40px; height:40px; display:block; } #oriBtn span { font-size:10px; font-weight:900; line-height:1; margin-top:1px; color:#111; white-space:nowrap; }
+  #oriBtn { position:absolute; left:10px; bottom:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #oriBtn svg { width:var(--ori,30px); height:var(--ori,30px); display:block; } #oriBtn span { font-size:10px; font-weight:900; line-height:1; margin-top:1px; color:#111; white-space:nowrap; }
   #warn .wTap { font-size:16px; margin-top:4px; background:rgba(255,255,255,.22); border-radius:8px; padding:3px 6px; }
   /* 12/06-38：ルートを一覧から選ぶ */
   #rGrid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0 4px; }
@@ -141,7 +141,7 @@
     <button class="fab" id="menuBtn" style="top:8px">☰</button>
     <button class="fab tFab" id="tStartBtn" style="top:286px">タコ<br>開始</button>
     <button class="fab tFab" id="tEndBtn" style="top:340px">タコ<br>終了</button>
-    <button class="fab" id="obsBtn"><span style="font-size:24px">⚠</span><br>印</button>
+    <button class="fab" id="obsBtn"><span id="obsIc" style="font-size:20px">⚠</span><br>印</button>
     <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
     <button id="oriBtn"></button>
     <div id="calBar"></div>
@@ -254,7 +254,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/11-2";   // ナビの版（直したら上げる）
+const VER="12/11-3";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -841,7 +841,9 @@ function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r
 // 右の列（＋・－・現在地・全体図・☰・タコ開始・タコ終了）は地図の高さに合わせて間隔を詰める
 function layoutFabs(){ const ids=["menuBtn","zIn","zOut","follow","allBtn","tStartBtn","tEndBtn"], H=$("vp").clientHeight; if(!H) return;
   const two=(H-12)/ids.length<34, step=Math.max(34,Math.min(54,(H-12)/(two?5:ids.length))), h=Math.round(step-6);
-  ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=5?i-5:i; b.style.right=two&&i>=5?"68px":""; b.style.top=Math.round(8+j*step+(!two&&i>=5?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; }); }
+  ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=5?i-5:i; b.style.right=two&&i>=5?"68px":""; b.style.top=Math.round(8+j*step+(!two&&i>=5?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; });
+  ["oriBtn","obsBtn"].forEach(k=>{ $(k).style.height=h+"px"; $(k).style.borderRadius=h/2+"px"; });   // 12/11-3：左下の2つも＋－と同じ大きさ
+  const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 $("tStartBtn").onclick=()=>{ openTaco(); $("tSkm").focus(); };
 $("tEndBtn").onclick=()=>{ openTaco(); $("tEkm").focus(); };
