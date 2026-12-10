@@ -12,8 +12,8 @@
   #app { position:fixed; inset:0; display:flex; flex-direction:column; }
   #top { background:#1b1f24; color:#fff; padding:6px 10px 8px; flex:0 0 auto; }
   #modeBar { display:flex; gap:5px; margin-bottom:6px; }
-  /* 12/06-37：手袋で押せるようにモードのボタンを大きく（高さ64）、ほかの上の帯を少し小さく */
-  #modeBar button.r, #modeBar button.h { flex:1 1 0; height:64px; min-width:0; padding:0 2px; font-size:clamp(16px,5.4vw,24px) !important; border-width:4px; }
+  /* 12/06-37：手袋で押せるようにモードのボタンを大きく（12/11-2：高さは号車ボタンと同じ52）、ほかの上の帯を少し小さく */
+  #modeBar button.r, #modeBar button.h { flex:1 1 0; height:52px; min-width:0; padding:0 2px; font-size:clamp(16px,5.4vw,24px) !important; border-width:4px; }
   #modeBar button { flex:1; height:52px; border-radius:12px; border:3px solid #555; background:#2b3038; color:#9aa0a8; font-size:22px; font-weight:900; }
   #modeBar button.on.r { background:#f08c00; border-color:#fff; color:#fff; }
   #modeBar button.on.h { background:#1d63c9; border-color:#fff; color:#fff; }
@@ -42,11 +42,11 @@
   #world { position:absolute; left:0; top:0; transform-origin:0 0; }
   #world img, #world svg { position:absolute; left:0; top:0; display:block; }
   #gps { position:absolute; left:8px; top:8px; background:rgba(255,255,255,.92); border-radius:8px; padding:3px 8px; font-size:14px; font-weight:700; }
-  #noRoute { position:absolute; left:8px; right:70px; bottom:70px; background:rgba(38,50,74,.92); color:#fff; border-radius:10px; padding:8px 10px; font-size:16px; font-weight:800; display:none; text-align:center; pointer-events:none; line-height:1.35; } #noRoute small { font-size:13px; font-weight:700; }
+  #noRoute { position:absolute; left:8px; right:70px; bottom:82px; background:rgba(38,50,74,.92); color:#fff; border-radius:10px; padding:8px 10px; font-size:16px; font-weight:800; display:none; text-align:center; pointer-events:none; line-height:1.35; } #noRoute small { font-size:13px; font-weight:700; }
   #warn { position:absolute; left:8px; right:70px; top:40px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
   .fab { position:absolute; right:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
-  #bottom { flex:0 0 auto; display:flex; gap:8px; padding:8px; background:#1b1f24; padding-bottom:max(8px, env(safe-area-inset-bottom)); }
-  #bottom button { flex:1; height:64px; border:0; border-radius:12px; font-size:18px; white-space:nowrap; font-weight:900; background:#fff; color:#111; }
+  #bottom { flex:0 0 auto; display:flex; gap:8px; padding:6px 8px; background:#1b1f24; padding-bottom:max(6px, env(safe-area-inset-bottom)); }
+  #bottom button { flex:1; height:46px; border:0; border-radius:12px; font-size:18px; white-space:nowrap; font-weight:900; background:#fff; color:#111; }
   #bottom button.main { flex:2; background:#2e9d4a; color:#fff; font-size:24px; }
   /* 12/06-7：家モードは2段＝上「◀ 戻る・一覧・次 ▶」、下「未実施・✓ 済」 */
   #bottom.h { display:grid; grid-template-columns:1fr 1fr 1fr; }
@@ -64,9 +64,10 @@
   .sheet { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; z-index:50; }
   .sheet.on { display:flex; }
   /* 12/10-1：障害物の印 */
-  #obsBtn { background:#ffd400; font-size:15px; line-height:1.05; color:#1b1f24; border:3px solid #1b1f24; }
+  /* 12/11-2：方位磁石（北が上）の右隣に。右の列の下だと道順モードで隠れていた */
+  #obsBtn { left:82px; right:auto; bottom:10px; width:64px; height:64px; border-radius:32px; padding:0; background:#ffd400; font-size:16px; line-height:1.05; color:#1b1f24; border:3px solid #1b1f24; }
   #obsBtn.wait { background:#ff8c00; color:#fff; }
-  #obsBar { position:absolute; left:8px; right:70px; bottom:8px; background:#fff; border:3px solid #ff8c00; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:800; display:none; }
+  #obsBar { position:absolute; left:8px; right:70px; bottom:82px; background:#fff; border:3px solid #ff8c00; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:800; display:none; }
   #obsBar button { margin-left:8px; height:40px; border-radius:10px; border:2px solid #1b1f24; background:#fff; font-size:16px; font-weight:800; padding:0 12px; }
   .obsTypes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 10px; }
   .obsTypes button { height:54px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:18px; font-weight:800; }
@@ -133,14 +134,14 @@
     <div id="north" style="position:absolute;left:10px;top:42px;width:46px;height:46px;border-radius:23px;background:rgba(255,255,255,.92);box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center"><div style="font-size:15px;font-weight:900;line-height:1;text-align:center;color:#d62828">▲<br><span style="color:#111">北</span></div></div>
     <div id="warn"></div>
     <div id="noRoute">このデータには道順がありません<br><small>除雪マップで「📱 携帯ナビ用に書き出す」をし直して読み込んでください</small></div>
-    <button class="fab" id="zIn" style="top:8px">＋</button>
-    <button class="fab" id="zOut" style="top:62px">－</button>
-    <button class="fab" id="follow" style="top:116px;font-size:15px;line-height:1.05">現在<br>地</button>
-    <button class="fab" id="allBtn" style="top:170px;font-size:15px;line-height:1.05">全体<br>図</button>
-    <button class="fab" id="menuBtn" style="top:224px">☰</button>
+    <button class="fab" id="zIn" style="top:62px">＋</button>
+    <button class="fab" id="zOut" style="top:116px">－</button>
+    <button class="fab" id="follow" style="top:170px;font-size:15px;line-height:1.05">現在<br>地</button>
+    <button class="fab" id="allBtn" style="top:224px;font-size:15px;line-height:1.05">全体<br>図</button>
+    <button class="fab" id="menuBtn" style="top:8px">☰</button>
     <button class="fab tFab" id="tStartBtn" style="top:286px">タコ<br>開始</button>
     <button class="fab tFab" id="tEndBtn" style="top:340px">タコ<br>終了</button>
-    <button class="fab" id="obsBtn" style="top:394px"><span style="font-size:20px">⚠</span><br>印</button>
+    <button class="fab" id="obsBtn"><span style="font-size:24px">⚠</span><br>印</button>
     <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
     <button id="oriBtn"></button>
     <div id="calBar"></div>
@@ -253,7 +254,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/11-1";   // ナビの版（直したら上げる）
+const VER="12/11-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -838,9 +839,9 @@ function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r
   a.className="fab tFab "+(sOk?"ok":"st tPulse"); a.innerHTML=sOk?"タコ<br>開始✓":"タコ<br>開始";
   b.className="fab tFab "+(eOk?"ok":"en"); b.innerHTML=eOk?"タコ<br>終了✓":"タコ<br>終了"; }
 // 右の列（＋・－・現在地・全体図・☰・タコ開始・タコ終了）は地図の高さに合わせて間隔を詰める
-function layoutFabs(){ const ids=["zIn","zOut","follow","allBtn","menuBtn","tStartBtn","tEndBtn"], H=$("vp").clientHeight; if(!H) return;
-  const step=Math.max(38,Math.min(54,(H-12)/ids.length)), h=Math.round(step-6);
-  ids.forEach((k,i)=>{ const b=$(k); b.style.top=Math.round(8+i*step+(i>=5?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; }); }
+function layoutFabs(){ const ids=["menuBtn","zIn","zOut","follow","allBtn","tStartBtn","tEndBtn"], H=$("vp").clientHeight; if(!H) return;
+  const two=(H-12)/ids.length<34, step=Math.max(34,Math.min(54,(H-12)/(two?5:ids.length))), h=Math.round(step-6);
+  ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=5?i-5:i; b.style.right=two&&i>=5?"68px":""; b.style.top=Math.round(8+j*step+(!two&&i>=5?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; }); }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 $("tStartBtn").onclick=()=>{ openTaco(); $("tSkm").focus(); };
 $("tEndBtn").onclick=()=>{ openTaco(); $("tEkm").focus(); };
