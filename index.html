@@ -253,7 +253,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/10-1";   // ナビの版（直したら上げる）
+const VER="12/11-1";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -802,9 +802,11 @@ function tCalc(r){ const a=tNum(r.sKm), b=tNum(r.eKm), hs=tNum(r.sH), he=tNum(r.
   else { const s=tMin(r.sT), e=tMin(r.eT); if(s!=null&&e!=null){ let m=e-s; if(m<0) m+=1440; o.h=Math.round(m/6)/10; } }   // 古い履歴（時刻）
   return o; }
 function tHM(h){ return h.toFixed(1)+" 時間"; }   // 十進数（小数1けた）だけ
-function tCurGet(){ return ST.get("taco-cur@"+(CAR||"-"),null)||{date:new Date().toISOString().slice(0,10),sKm:"",sH:"",eKm:"",eH:""}; }
+// 12/11-1：今日の日付（携帯の時計＝日本時間。toISOString は世界標準時で、朝9時前が前の日になる）
+function tToday(){ const d=new Date(), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+function tCurGet(){ return ST.get("taco-cur@"+(CAR||"-"),null)||{date:tToday(),sKm:"",sH:"",eKm:"",eH:""}; }
 function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
-function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sH=$("tSt").value; r.eKm=$("tEkm").value; r.eH=$("tEt").value; delete r.sT; delete r.eT; if(!r.sH&&!r.sKm) r.date=new Date().toISOString().slice(0,10); return r; }
+function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sH=$("tSt").value; r.eKm=$("tEkm").value; r.eH=$("tEt").value; delete r.sT; delete r.eT; if(!r.sH&&!r.sKm) r.date=tToday(); return r; }
 function tShow(){ const r=tRead(); tCurSave(r); tBtnUpd(); const c=tCalc(r);
   let h="走行 "+(c.km!=null?c.km.toFixed(1)+" km":"－")+"　稼働 "+(c.h!=null?tHM(c.h):"－");
   if(c.km!=null&&c.km<0) h+='<div class="er">⚠ 終了の距離が開始より小さくなっています</div>';
@@ -812,9 +814,13 @@ function tShow(){ const r=tRead(); tCurSave(r); tBtnUpd(); const c=tCalc(r);
   const sOk=tNum(r.sKm)!=null||tNum(r.sH)!=null, eOk=tNum(r.eKm)!=null||tNum(r.eH)!=null;   // 12/06-40
   if(sOk&&!eOk) h+='<div class="nt">終了を入れると稼働時間が出ます</div>';
   if(eOk&&!sOk){ const m=tMorning(); h+='<div class="er">⚠ 開始が入っていません</div>'+(m?'<button id="tBack" class="tBack">↩ 履歴に入った今日の開始（'+esc(m.sKm||'－')+' km・'+esc(m.sH||'－')+'）を戻す</button>':''); }
+  // 12/11-1：片方だけ抜けているときは、何が抜けているかを出す
+  if(sOk&&eOk){ const a=x=>tNum(x)!=null, miss=[];
+    if(!a(r.sH)) miss.push('開始の時間'); if(!a(r.eH)) miss.push('終了の時間'); if(a(r.sKm)!==a(r.eKm)) miss.push(a(r.sKm)?'終了の距離':'開始の距離');   // 距離は両方空ならよい
+    if(miss.length) h+='<div class="er">⚠ '+miss.join('・')+'が入っていません</div>'; }
   $("tRes").innerHTML=h; const bb=$("tBack"); if(bb) bb.onclick=tMorningBack; }
 // 12/06-40：今日この号車で開始だけ入って履歴に入った記録（閉じるが効かず作業終了で出た場合など）を入力欄に戻す
-function tMorningIdx(){ const d=new Date().toISOString().slice(0,10), L=ST.get("taco-log",[]);
+function tMorningIdx(){ const d=tToday(), L=ST.get("taco-log",[]);
   return L.findIndex(x=>x.date===d&&(x.car||"")===(CAR||"")&&(tNum(x.sKm)!=null||tNum(x.sH)!=null)&&tNum(x.eKm)==null&&tNum(x.eH)==null); }
 function tMorning(){ const i=tMorningIdx(); return i>=0?ST.get("taco-log",[])[i]:null; }
 function tMorningBack(){ const i=tMorningIdx(); if(i<0) return; const L=ST.get("taco-log",[]), m=L[i]; L.splice(i,1); ST.set("taco-log",L);
