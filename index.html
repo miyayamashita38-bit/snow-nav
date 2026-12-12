@@ -303,7 +303,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-1";   // ナビの版（直したら上げる）
+const VER="12/13-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -896,7 +896,7 @@ $("file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!
   let d; try{ d=JSON.parse(await f.text()); }catch(err){ alert("このファイルは読み込めませんでした。"); return; }
   if(!d.navVer){ alert(d.routes&&!d.img ? "これは「データを書き出す」のファイルです。除雪マップの「📱 携帯ナビ用に書き出す」で作ったファイルを選んでください。" : "除雪ナビのデータではありません。"); return; }
   // 何号車の地図か（除雪マップ版77以降の書き出しには入っている。古い書き出しは聞く）
-  let car=d.car; if(!car){ car=askCarName(CAR||"23号車"); if(!car) return; d.car=car; }
+  let car=carNorm(d.car); if(!car){ car=askCarName(CAR||"23号車"); if(!car) return; } d.car=car;   /* 12/13-2 */
   const maps=await getMaps(), same=maps.filter(m=>m.car===car); let ex=same.find(m=>(m.name||"")===(d.name||""));
   if(!ex && same.length){ const nm=same.map(m=>"「"+m.name+"」").join("・"), add=confirm(`${car} には地図 ${nm} が入っています。\n\n「OK」＝この地図「${d.name}」を${car}の地図として足す（${same.length+1}枚になる）\n「キャンセル」＝入れ替えるかどうか次で聞きます`);
     if(!add){ if(same.length===1 && confirm(`${car} の地図「${same[0].name}」を、この新しい地図「${d.name}」に入れ替えますか？`)) ex=same[0]; else if(same.length!==1) return; else return; } }
@@ -931,10 +931,18 @@ function verToast(){ const rf=ST.get("reloadFrom",null); if(rf==null) return; ST
 
 // ---- 号車 ----
 let MAPS_C=[];
-async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} MAPS_C=Array.isArray(a)?a:[]; return MAPS_C; }
+/* 12/13-2：除雪マップの号車が「3号車・湯の里会」のように地図の名前付きで登録されていた → 頭の「3号車」だけを号車にする（上の号車ボタンが長くなり、モードのボタンが字切れした、SAB）。
+   地図の名札（key）は前のまま残すので、済・位置合わせなどの記録はそのまま。タコの書きかけは新しい号車の名前へ移す */
+function carNorm(v){ const s=String(v==null?"":v).trim(), m=/^(\d+号車)/.exec(s); return m?m[1]:s; }
+async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} MAPS_C=Array.isArray(a)?a:[];
+  let ch=false; MAPS_C.forEach(m=>{ const n=carNorm(m.car); if(n!==m.car){ if(!m.key) m.key=m.car;
+      const o=localStorage.getItem("snownav-taco-cur@"+m.car); if(o!=null&&localStorage.getItem("snownav-taco-cur@"+n)==null) localStorage.setItem("snownav-taco-cur@"+n,o);
+      m.car=n; ch=true; } });
+  if(ch) try{ await kvSet("maps",MAPS_C); }catch(e){}
+  return MAPS_C; }
 function askCarName(def){ let v=prompt("この地図は何号車の地図ですか？（例：23号車）", def||""); if(v==null) return null;
   v=v.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)); if(/^\d+$/.test(v)) v+="号車"; if(!v){ alert("号車を入れてください。"); return null; } return v; }
-function carLabel(){ tBtnUpd(); $("carBtn").textContent=CAR||"-"; }   /* 12/13-1：上は号車だけ（地図の名前は号車を選ぶ画面で分かればよい、SAB） */
+function carLabel(){ tBtnUpd(); $("carBtn").textContent=carNorm(CAR)||"-"; }   /* 12/13-1：上は号車だけ（地図の名前は号車を選ぶ画面で分かればよい、SAB） */
 async function openCars(){ const maps=await getMaps(); closeSheets();
   const L=$("carList"); L.innerHTML=maps.length?"":'<div class="note">まだ地図が入っていません。</div>';
   maps.forEach(m=>{ const r=document.createElement("div"); r.className="carRow";
