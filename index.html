@@ -287,16 +287,19 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/12-17";   // ナビの版（直したら上げる）
+const VER="12/12-18";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
 let SEGS=[], TOTAL=0;     // 道順をつないだ線（区間ごと、s0＝始まりまでの長さ px）
 let STOPS=[];            // 家（道順で通る順、s＝道順の上の位置）
 // 号車ごとに地図を切り替える：地図は IndexedDB の "data:号車"、一覧は "maps"、今の号車は ST "car"。進み具合は「名前@号車」で号車ごとに覚える
-let CAR=ST.get("car",null);
-function CK(k){ return k+"@"+CAR; }
-function MK(){ return CAR||(DATA&&DATA.name); }   // 位置合わせ・始める家の記録の名前
+/* 12/12-18：1つの号車に地図を2枚以上入れられるように（3号車＝湯の里会・湯の里ビレッジ、SAB）。
+   MAPK＝今の地図の名札（前からの地図は号車のまま、同じ号車の2枚目からは「号車｜地図の名前」）、CAR＝号車（障害物・タコの記録に使う） */
+let MAPK=ST.get("car",null), CAR=null;
+const keyOf=m=>m.key||m.car;
+function CK(k){ return k+"@"+MAPK; }
+function MK(){ return MAPK||(DATA&&DATA.name); }   // 位置合わせ・始める家の記録の名前
 let prog=0;              // 道順の上の今の位置（px）
 let done=new Set();      // 道順モードの済（家の前を通ると自動）
 let doneH=new Set();     // 家モードの済（自分で押したときだけ）
@@ -646,7 +649,7 @@ function updateTop(){
 }
 function render(){ draw(); updateTop(); updDoneBtn(); hBarUpd(); }   /* 12/12-15：選んでいる家の段 */
 function updDoneBtn(){ const nx=DATA&&STOPS.length?nextStop():null; $("doneBtn").textContent="✓ 済"; }   // 12/06-7：番号は出さない
-function saveProg(){ if(!CAR) return; ST.set(CK("prog"),prog); ST.set(CK("done"),[...done]); ST.set(CK("doneH"),[...doneH]); ST.set(CK("hcur"),hcur); }
+function saveProg(){ if(!MAPK) return; ST.set(CK("prog"),prog); ST.set(CK("done"),[...done]); ST.set(CK("doneH"),[...doneH]); ST.set(CK("hcur"),hcur); }
 
 // 家を過ぎたら自動で済に
 function autoDone(){ STOPS.forEach(s=>{ if(!DS().has(s.id) && !s.far && prog>s.s+20*PXM()){ DS().add(s.id); } }); }
@@ -841,12 +844,14 @@ $("file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!
   if(!d.navVer){ alert(d.routes&&!d.img ? "これは「データを書き出す」のファイルです。除雪マップの「📱 携帯ナビ用に書き出す」で作ったファイルを選んでください。" : "除雪ナビのデータではありません。"); return; }
   // 何号車の地図か（除雪マップ版77以降の書き出しには入っている。古い書き出しは聞く）
   let car=d.car; if(!car){ car=askCarName(CAR||"23号車"); if(!car) return; d.car=car; }
-  const maps=await getMaps(), ex=maps.find(m=>m.car===car);
-  if(ex && ex.name!==d.name && !confirm(`${car} には地図「${ex.name}」が入っています。この新しい地図「${d.name}」に入れ替えますか？`)) return;
-  saveProg(); CAR=car; ST.set("car",car); loadState();
+  const maps=await getMaps(), same=maps.filter(m=>m.car===car); let ex=same.find(m=>(m.name||"")===(d.name||""));
+  if(!ex && same.length){ const nm=same.map(m=>"「"+m.name+"」").join("・"), add=confirm(`${car} には地図 ${nm} が入っています。\n\n「OK」＝この地図「${d.name}」を${car}の地図として足す（${same.length+1}枚になる）\n「キャンセル」＝入れ替えるかどうか次で聞きます`);
+    if(!add){ if(same.length===1 && confirm(`${car} の地図「${same[0].name}」を、この新しい地図「${d.name}」に入れ替えますか？`)) ex=same[0]; else if(same.length!==1) return; else return; } }
+  const key=ex?keyOf(ex):(maps.some(m=>keyOf(m)===car)?car+"｜"+(d.name||Date.now()):car);
+  saveProg(); MAPK=key; CAR=car; ST.set("car",key); loadState();
   // パソコンで位置合わせしたデータを読み込んだら、そちらを使う（携帯で前に合わせた点は消す）
-  let calMsg=""; if(d.geo && d.geo.length>=2){ const old=ST.get("cal:"+car,null); if(old && old.length) calMsg="（携帯で合わせた位置合わせは消して、パソコンの位置合わせを使います）"; ST.set("cal:"+car,[]); }
-  await kvSet("data:"+car,d); const ent={car,name:d.name,made:d.made}; if(ex) Object.assign(ex,ent); else maps.push(ent); await kvSet("maps",maps);
+  let calMsg=""; if(d.geo && d.geo.length>=2){ const old=ST.get("cal:"+key,null); if(old && old.length) calMsg="（携帯で合わせた位置合わせは消して、パソコンの位置合わせを使います）"; ST.set("cal:"+key,[]); }
+  await kvSet("data:"+key,d); const ent={key,car,name:d.name,made:d.made}; if(ex) Object.assign(ex,ent); else maps.push(ent); await kvSet("maps",maps);
   closeSheets(); if(calMsg) alert("パソコンで位置合わせしたデータです。"+calMsg);
   if(!ex || ex.name!==d.name || confirm(`${car} の地図を新しくしました。進み具合（今のルート・済の家）を最初に戻しますか？\nOK＝最初から／キャンセル＝そのまま続ける`)){ prog=0; done=new Set(); doneH=new Set(); hcur=null; setLock(null); saveProg(); }
   said.clear(); here=null; start(d); say(ex?"データを読み込みました":car+" の地図を入れました");
@@ -872,24 +877,26 @@ function verToast(){ const rf=ST.get("reloadFrom",null); if(rf==null) return; ST
   t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },6000); }
 
 // ---- 号車 ----
-async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} return Array.isArray(a)?a:[]; }
+let MAPS_C=[];
+async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} MAPS_C=Array.isArray(a)?a:[]; return MAPS_C; }
 function askCarName(def){ let v=prompt("この地図は何号車の地図ですか？（例：23号車）", def||""); if(v==null) return null;
   v=v.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)); if(/^\d+$/.test(v)) v+="号車"; if(!v){ alert("号車を入れてください。"); return null; } return v; }
-function carLabel(){ tBtnUpd(); $("carBtn").textContent=CAR||"-"; }
+function carLabel(){ tBtnUpd(); const same=CAR?MAPS_C.filter(m=>m.car===CAR).map(m=>String(m.name||"")):[], two=same.length>1; let nm=""; if(two&&DATA&&DATA.name){ let p=0; const a0=same[0]; while(p<a0.length&&same.every(x=>x[p]===a0[p])) p++; nm=String(DATA.name).slice(p).slice(0,4)||String(DATA.name).slice(0,4); } $("carBtn").textContent=(CAR||"-")+(nm?"・"+nm:""); }   /* 12/12-18：同じ号車に地図が2枚あるときは地図の名前も */
 async function openCars(){ const maps=await getMaps(); closeSheets();
   const L=$("carList"); L.innerHTML=maps.length?"":'<div class="note">まだ地図が入っていません。</div>';
   maps.forEach(m=>{ const r=document.createElement("div"); r.className="carRow";
-    r.innerHTML=`<button class="big${m.car===CAR?" cur":""}">${m.car===CAR?"✓ ":""}${esc(m.car)}<br><span style="font-size:15px;font-weight:600">${esc(m.name||"")}（${m.made?new Date(m.made).toLocaleDateString("ja-JP"):"-"} 書き出し）</span></button><button class="del">消す</button>`;
-    r.querySelector(".big").onclick=()=>{ closeSheets(); if(m.car!==CAR) switchCar(m.car); };
-    r.querySelector(".del").onclick=()=>deleteCar(m.car);
+    const k=keyOf(m), on=k===MAPK; r.innerHTML=`<button class="big${on?" cur":""}">${on?"✓ ":""}${esc(m.car)}<br><span style="font-size:15px;font-weight:600">${esc(m.name||"")}（${m.made?new Date(m.made).toLocaleDateString("ja-JP"):"-"} 書き出し）</span></button><button class="del">消す</button>`;
+    r.querySelector(".big").onclick=()=>{ closeSheets(); if(k!==MAPK) switchCar(k); };
+    r.querySelector(".del").onclick=()=>deleteCar(k);
     L.appendChild(r); });
   $("carSheet").classList.add("on"); }
-async function switchCar(car){ let d=null; try{ d=await kvGet("data:"+car); }catch(e){} if(!d){ alert(car+" の地図が見つかりません。読み込み直してください。"); return; }
-  saveProg(); CAR=car; ST.set("car",car); loadState(); said.clear(); here=null; start(d); say(car+" に切り替えました"); }
-async function deleteCar(car){ if(!confirm(`${car} の地図と、済の記録・位置合わせを、この携帯から消します。よろしいですか？\n（パソコンの除雪マップから書き出せば、また入れられます）`)) return;
-  const maps=(await getMaps()).filter(m=>m.car!==car); await kvSet("maps",maps); await kvSet("data:"+car,null);
-  ["prog","done","doneH","hcur","lock"].forEach(k=>localStorage.removeItem("snownav-"+k+"@"+car)); ["cal:","hstart:"].forEach(k=>localStorage.removeItem("snownav-"+k+car));
-  if(car===CAR){ CAR=null; ST.set("car",null); if(maps.length){ closeSheets(); switchCar(maps[0].car); return; } DATA=null; closeSheets(); carLabel(); welcome(); return; }
+async function switchCar(key){ let d=null; try{ d=await kvGet("data:"+key); }catch(e){} if(!d){ alert(key+" の地図が見つかりません。読み込み直してください。"); return; }
+  const m=(await getMaps()).find(x=>keyOf(x)===key); saveProg(); MAPK=key; CAR=(m&&m.car)||d.car||key; ST.set("car",key); loadState(); said.clear(); here=null; start(d);
+  const two=(await getMaps()).filter(x=>x.car===CAR).length>1; say(CAR+(two?" "+(d.name||""):"")+" に切り替えました"); }
+async function deleteCar(key){ const mm=(await getMaps()).find(x=>keyOf(x)===key), car=mm?mm.car+(mm.name?"「"+mm.name+"」":""):key; if(!confirm(`${car} の地図と、済の記録・位置合わせを、この携帯から消します。よろしいですか？\n（パソコンの除雪マップから書き出せば、また入れられます）`)) return;
+  const maps=(await getMaps()).filter(m=>keyOf(m)!==key); await kvSet("maps",maps); await kvSet("data:"+key,null);
+  ["prog","done","doneH","hcur","lock"].forEach(k=>localStorage.removeItem("snownav-"+k+"@"+key)); ["cal:","hstart:"].forEach(k=>localStorage.removeItem("snownav-"+k+key));
+  if(key===MAPK){ MAPK=null; CAR=null; ST.set("car",null); if(maps.length){ closeSheets(); switchCar(keyOf(maps[0])); return; } DATA=null; closeSheets(); carLabel(); welcome(); return; }
   openCars(); }
 // ---- 稼働記録（タコグラフの始めと終わりの走行距離・時間メーター → 走行距離と稼働時間）----
 // 12/06-16：時刻（sT/eT）をやめてメーターの時間（sH/eH、十進数）に。古い履歴の時刻は差を時間にして表示
@@ -949,13 +956,13 @@ $("tEndBtn").onclick=()=>{ openTaco(); $("tEkm").focus(); };
 $("mTaco").onclick=openTaco;
 // ---- 12/06-32：今日の作業を終える（履歴・地図・位置合わせ・設定は残し、進み具合と稼働記録の入力欄を戻す）----
 // 元に戻す用の控えは ST "endUndo@号車"（終えてから3時間だけ使える）
-function endUndoGet(){ const u=CAR&&ST.get("endUndo@"+CAR,null); return u&&Date.now()-u.at<3*3600e3?u:null; }
+function endUndoGet(){ const u=MAPK&&ST.get("endUndo@"+MAPK,null); return u&&Date.now()-u.at<3*3600e3?u:null; }
 function endDay(){ if(!DATA) return;
   if(!confirm("⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道順モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
   { const c=tCurGet(); if((tNum(c.sKm)!=null||tNum(c.sH)!=null)&&tNum(c.eKm)==null&&tNum(c.eH)==null&&!confirm("⚠ 稼働記録の「終了」がまだ入っていません。\n\nこのまま作業終了すると、開始だけが履歴に入ります。\n（閉じたいだけなら右上の「✕ 閉じる」）\n\n作業終了しますか？")) return; }   // 12/06-40
   const r=tCurGet(), has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||"").trim()), at=Date.now();
   if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
-  ST.set("endUndo@"+CAR,{at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, logged:has});
+  ST.set("endUndo@"+MAPK,{at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, logged:has});
   doneH=new Set(); done=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
   ST.set("taco-cur@"+(CAR||"-"),null); tBtnUpd(); closeSheets();
   following=true; updFollow(); const p=pointAt(0); centerOn(p[0],p[1]); render();
@@ -964,7 +971,7 @@ function endDay(){ if(!DATA) return;
 function endUndo(){ const u=endUndoGet(); if(!u) return; if(!confirm("作業を終える前の状態（済・道順の位置・稼働記録の入力）に戻します。よろしいですか？")) return;
   doneH=new Set(u.doneH); done=new Set(u.done); hcur=u.hcur; prog=u.prog; setLock(u.lock); saveProg();
   if(u.logged){ const L=ST.get("taco-log",[]), i=L.findIndex(x=>x.eid===u.at); if(i>=0){ L.splice(i,1); ST.set("taco-log",L); } }
-  ST.set("taco-cur@"+(CAR||"-"),u.taco); ST.set("endUndo@"+CAR,null); tBtnUpd(); closeSheets(); render();
+  ST.set("taco-cur@"+(CAR||"-"),u.taco); ST.set("endUndo@"+MAPK,null); tBtnUpd(); closeSheets(); render();
   endToast("↩ 元に戻しました", "作業を終える前の状態です", "#1d63c9"); sayLater("元に戻しました"); }
 function endToast(h,sub,bg){ const t=document.createElement("div");
   t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+bg+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
@@ -1005,9 +1012,10 @@ window.addEventListener("resize",()=>{ if(DATA){ const p=following?(here||pointA
     if(old){ const car=old.car||"23号車"; old.car=car;   // 前の版で入れた地図（SAB の 23号車）
       ["prog","done","doneH","lock"].forEach(k=>{ const v=localStorage.getItem("snownav-"+k); if(v!=null) localStorage.setItem("snownav-"+k+"@"+car,v); });
       ["cal:","hstart:"].forEach(k=>{ const v=localStorage.getItem("snownav-"+k+old.name); if(v!=null) localStorage.setItem("snownav-"+k+car,v); });
-      await kvSet("data:"+car,old); maps=[{car,name:old.name,made:old.made}]; await kvSet("maps",maps); ST.set("car",car); CAR=car; } }
-  if(!maps.some(m=>m.car===CAR) && maps.length){ CAR=maps[0].car; ST.set("car",CAR); }
-  let d=null; if(CAR){ try{ d=await kvGet("data:"+CAR); }catch(e){} }
+      await kvSet("data:"+car,old); maps=[{car,name:old.name,made:old.made}]; await kvSet("maps",maps); ST.set("car",car); MAPK=car; } }
+  if(!maps.some(m=>keyOf(m)===MAPK) && maps.length){ MAPK=keyOf(maps[0]); ST.set("car",MAPK); }
+  { const m=maps.find(x=>keyOf(x)===MAPK); CAR=m?m.car:null; }
+  let d=null; if(MAPK){ try{ d=await kvGet("data:"+MAPK); }catch(e){} }
   if(d){ loadState(); start(d); } else { carLabel(); welcome(); }
   verToast();
   if(new URLSearchParams(location.search).has("sim")){ sim=true; $("simBar").style.display="block"; } })();
