@@ -256,7 +256,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/12-1";   // ナビの版（直したら上げる）
+const VER="12/12-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -324,7 +324,8 @@ function buildPath(){
 }
 function proj(g,x,y){ const dx=g.b[0]-g.a[0], dy=g.b[1]-g.a[1]; let t=((x-g.a[0])*dx+(y-g.a[1])*dy)/(g.L*g.L); t=Math.max(0,Math.min(1,t));
   const px=g.a[0]+dx*t, py=g.a[1]+dy*t; return {d:Math.hypot(x-px,y-py), s:g.s0+g.L*t, x:px, y:py}; }
-function segAt(s){ let lo=0, hi=SEGS.length-1; while(lo<hi){ const m=(lo+hi+1)>>1; if(SEGS[m].s0<=s) lo=m; else hi=m-1; } return SEGS[lo]; }
+function segAt(s){ if(!SEGS.length){ const c=DATA?[DATA.w/2,DATA.h/2]:[0,0]; return {a:c,b:c,s0:0,L:1,route:0,plow:null,move:true}; }   // 12/12-2：道順0本（家だけのデータ）でも止まらない
+  let lo=0, hi=SEGS.length-1; while(lo<hi){ const m=(lo+hi+1)>>1; if(SEGS[m].s0<=s) lo=m; else hi=m-1; } return SEGS[lo]; }
 function pointAt(s){ const g=segAt(Math.max(0,Math.min(TOTAL,s))); const t=Math.max(0,Math.min(1,(s-g.s0)/g.L)); return [g.a[0]+(g.b[0]-g.a[0])*t, g.a[1]+(g.b[1]-g.a[1])*t]; }
 function routeStart(no){ const g=SEGS.find(g=>g.route===no && !g.move); return g?g.s0:0; }
 function routeTalk(no){ const q=(DATA.plows||{})[firstPlow(no)]; return "ルート"+no+(q?"、プラウ "+(q.say||q.nm):""); }
@@ -703,7 +704,8 @@ const ORI_H='<svg viewBox="0 0 40 40"><path d="M20 3 L34 36 L20 28 L6 36 Z" fill
 function setOrient(o){ orient=o; ST.set("orient",o); setModeUI(); closeSheets(); following=true; updFollow(); const p=here||pointAt(prog); centerOn(p[0],p[1]); draw();
   say(o==="head"?"進む向きを上にします":"北を上にします"); }
 $("oriBtn").onclick=()=>setOrient(orient==="north"?"head":"north");
-function setMode(m){ navMode=m; ST.set("mode",m); lastPlowKey=null; setModeUI(); closeSheets(); $("warn").style.display="none";
+const noRoutes=()=>!!DATA&&!(DATA.routes&&DATA.routes.length);   // 12/12-2：道順が無いデータ（家だけ）
+function setMode(m){ if(m==="route"&&noRoutes()){ alert("この号車のデータには道順がありません。\n家モードだけ使えます。"); m="house"; } navMode=m; ST.set("mode",m); lastPlowKey=null; setModeUI(); closeSheets(); $("warn").style.display="none";
   say(m==="house"?"家モードです":"道順モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
 
 $("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
@@ -926,6 +928,7 @@ function start(d){ if(d.plows) for(const k in d.plows){ if(PLOW_SHOW[k]) d.plows
   img.src=d.img; img.style.width=d.w+"px"; img.style.height=d.h+"px";
   ov.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("width",d.w); rv.setAttribute("height",d.h); rvKey=null; ov.setAttribute("width",d.w); ov.setAttribute("height",d.h);
   refit(); buildPath(); prog=Math.min(prog,TOTAL);
+  if(noRoutes()) navMode="house"; else navMode=ST.get("mode","route");   // 12/12-2：道順が無いデータは家モードで開く（保存している好みは変えない）
   const r=vp.getBoundingClientRect(); view.z=Math.max(Math.min(r.width/d.w, r.height/d.h)*2.2, 1.2); const p=pointAt(prog); centerOn(p[0],p[1]); following=true; updFollow();
   setModeUI(); render(); startGPS(); keepAwake();
   if(!fit) setTimeout(()=>{ if(confirm("位置合わせがまだです。今、現地で位置合わせをしますか？\n（交差点など分かりやすい場所に立って、地図のその場所をタップします）")) startCal(); }, 400);
