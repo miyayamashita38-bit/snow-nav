@@ -320,7 +320,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-15";   // ナビの版（直したら上げる）
+const VER="12/13-16";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -754,7 +754,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 
 // ---- 地図の操作（ドラッグ・ピンチ・タップ） ----
 const ptrs=new Map(); let pinch=null, dragStart=null, moved=false;
-vp.addEventListener("pointerdown",e=>{ if(e.target.closest("button")||e.target.closest("#warn")||e.target.closest("#calBar")||e.target.closest("#welcome")) return; vp.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved=false; downRot=rotated();
+vp.addEventListener("pointerdown",e=>{ if(e.target.closest("button")||e.target.closest("#warn")||e.target.closest("#calBar")||e.target.closest("#welcome")) return; if(e.isPrimary){ ptrs.clear(); pinch=null; }   /* 12/13-16：前の指が残ったまま（離した知らせが来なかった）だと2本指と見なされタップが効かなかった → 最初の指のときは前の指を捨てる */ try{ vp.setPointerCapture(e.pointerId); }catch(er){} ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved=false; downRot=rotated();
   if(ptrs.size===1) dragStart={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty};
   if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:view.z, cx:(a[0]+b[0])/2, cy:(a[1]+b[1])/2, tx:view.tx, ty:view.ty}; } });
 let downRot=false;
@@ -768,11 +768,12 @@ vp.addEventListener("pointermove",e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.s
   else if(ptrs.size===1 && dragStart){ const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y; if(Math.hypot(dx,dy)>14){   /* 12/13-13：8→14px（揺れる車内で指が少し動くと「動かした」扱いになりタップが効かなかった） */ moved=true; following=false; allOn=false; view.tx=dragStart.tx+dx; view.ty=dragStart.ty+dy; applyView(); } } });
 function endPtr(e){ if(!ptrs.has(e.pointerId)) return; const wasTap=!moved && ptrs.size===1; ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) dragStart=null;
   updFollow(); if(wasTap) onTap(e); }
-vp.addEventListener("pointerup",endPtr); vp.addEventListener("pointercancel",e=>{ ptrs.delete(e.pointerId); pinch=null; dragStart=null; });
+vp.addEventListener("pointerup",endPtr); vp.addEventListener("lostpointercapture",e=>{ if(ptrs.has(e.pointerId)) setTimeout(()=>{ if(ptrs.has(e.pointerId)){ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) dragStart=null; } },0); }); vp.addEventListener("pointercancel",e=>{ ptrs.delete(e.pointerId); pinch=null; dragStart=null; });
 function screenToMap(e){ const r=vp.getBoundingClientRect(); const m=new DOMMatrix(getComputedStyle(world).transform).inverse(); const q=m.transformPoint(new DOMPoint(e.clientX-r.left, e.clientY-r.top)); return [q.x,q.y]; }
 // 回っている地図をさわったら、北が上に戻してから動かす（📍で元に戻る）
 function unrotate(){ if(!rotated()) return; following=false; centerOn(here[0],here[1]); updFollow(); draw(); }
-function onTap(e){ if(!DATA) return; const [x,y]=screenToMap(e);
+function onTap(e){ try{ onTap0(e); }catch(er){ tapMsg(e,"⚠ "+(er&&er.message||er)); } }   /* 12/13-16：途中で止まったら理由を出す（何も出ない原因を調べるため） */
+function onTap0(e){ if(!DATA) return; const [x,y]=screenToMap(e);
   if(calMode){ calTap(x,y); return; }
   if(obsTapMode){ obsTapMode=false; obsBarShow(); obsNewAt(x,y); return; }   // 12/10-1：障害物の印を付ける
   /* 12/12-11：障害物・道順の番号・家のうち、押した所にいちばん近い物（前は番号の丸が先で、近くの家（3番 池田さん）が押せなかった） */
