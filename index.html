@@ -149,6 +149,9 @@
   .tGrid { display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center; margin:8px 0 6px; }
   .tHd { color:#fff; font-weight:900; border-radius:8px; text-align:center; font-size:17px; line-height:28px; }
   .tGrid { grid-template-columns:auto 1fr 1fr !important; gap:0 6px !important; align-items:stretch !important; }
+  /* 12/13-12：数字を打っている間（キーボードが出ている間）は、作業終了を入力欄のすぐ下に移し、戻すは隠す（携帯では上が画面の外に押し出され、戻すだけ見えていた、SAB） */
+  #tacoSheet.typing .tGrid { order:1; } #tacoSheet.typing #tSave { order:2; margin-top:4px; } #tacoSheet.typing #tRes { order:3; }
+  #tacoSheet.typing .tLogHd, #tacoSheet.typing #tLog { order:4; } #tacoSheet.typing #tUndo { display:none !important; }
   .tCol { display:flex; flex-direction:column; gap:6px; padding:5px 5px 6px; border:4px solid transparent; border-radius:14px; }
   .tCol.tLbs { padding:0 0 6px; } .tLbs .tLb { height:50px; display:flex; flex-direction:column; justify-content:center; }
   .tTag { height:24px; line-height:24px; font-size:14px; font-weight:900; text-align:center; border-radius:8px; visibility:hidden; }
@@ -315,7 +318,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-11";   // ナビの版（直したら上げる）
+const VER="12/13-12";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1041,6 +1044,10 @@ function layoutFabs(){ const ids=["menuBtn","zIn","zOut","follow","allBtn","tSta
   const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
+/* 12/13-12：入力欄を押している間は .typing（離れたら少し待って戻す＝作業終了ボタンを押した瞬間に並びが変わって押し外さないように） */
+let tTypT=null;
+["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).addEventListener("focus",()=>{ clearTimeout(tTypT); $("tacoSheet").classList.add("typing"); });
+  $(k).addEventListener("blur",()=>{ clearTimeout(tTypT); tTypT=setTimeout(()=>{ if(!/^t(Skm|St|Ekm|Et)$/.test((document.activeElement||{}).id||"")) $("tacoSheet").classList.remove("typing"); },600); }); });
 function tAct(c){ $("tColS").classList.toggle("act",c==="s"); $("tColE").classList.toggle("act",c==="e"); }
 ["tSkm","tSt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("s"))); ["tEkm","tEt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("e")));
 $("tStartBtn").onclick=()=>{ openTaco(); tAct("s"); $("tSkm").focus(); };
