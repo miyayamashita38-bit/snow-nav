@@ -262,7 +262,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/12-8";   // ナビの版（直したら上げる）
+const VER="12/12-9";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -424,7 +424,7 @@ function draw(){
       STOPS.forEach(s=>{ if(DS().has(s.id)) return; [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:11*sw,fill:"rgba(255,140,0,.25)",stroke:"#ff8c00","stroke-width":4*sw},gu)); }); } }
   // 済んだ家に灰色の×
   // 道順モードでは家の印（済の灰色・次の家の輪）は出さない
-  if(navMode==="house") STOPS.forEach(s=>{ if(DS().has(s.id)){ [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:7*sw*1.6,fill:"rgba(80,80,80,.55)",stroke:"#fff","stroke-width":1.5*sw},ov)); } });
+  /* 12/12-9：道順モードでも済の家に灰色（済は家モードと共通の doneH） */ STOPS.forEach(s=>{ if(doneH.has(s.id)){ [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:7*sw*1.6,fill:"rgba(80,80,80,.55)",stroke:"#fff","stroke-width":1.5*sw},ov)); } });
   // 次の家：輪（家モード＝次に行く家、道順モード＝道順で次に通る家。どちらも点滅）
   const nx=navMode==="house"?nextStop():houseOrder().find(s=>!doneH.has(s.id));   // 道順モードも番号順：家モードで済にしていない家のうち、いちばん若い番号（家モードの次の家と同じ）
   if(nx && navMode==="house" && here){ el("line",{x1:here[0],y1:here[1],x2:nx.x,y2:nx.y,stroke:"#ff2d55","stroke-width":4*sw,"stroke-dasharray":`${10*sw} ${7*sw}`,"stroke-linecap":"round"},ov); }
@@ -685,8 +685,8 @@ function onTap(e){ if(!DATA) return; const [x,y]=screenToMap(e);
   if(calMode){ calTap(x,y); return; }
   if(obsTapMode){ obsTapMode=false; obsBarShow(); obsNewAt(x,y); return; }   // 12/10-1：障害物の印を付ける
   { const ob=obsAt(e); if(ob){ obsEdit(ob); return; } }
-  const hs=navMode==="house"?stopAt(e):null; if(hs){ openHouse(hs); return; }
   const rb=navMode==="route"?badgeAt(e):null; if(rb!=null){ jumpRoute(rb); return; }   // 道順モード：道順の番号を押すとそのルートを選ぶ
+  const hs=stopAt(e); if(hs){ openHouse(hs); return; }   /* 12/12-9：道順モードでも家をタップすると 済／未実施（家モードと同じ）。道順の番号の丸が先 */
   if(sim){ following=true; onPos(x,y,5); return; } }
 // 画面でタップした所に近い道順の番号（丸の中心から指の幅ぶん）。番号は書き出しの routeSvg の badge から読む
 let BADGES=null;
@@ -697,12 +697,12 @@ function badgeAt(e){ const R=DATA&&DATA.routeSvg; if(!R||!R.length) return null;
 // 画面でタップした所に近い家（指の幅ぶん）
 function stopAt(e){ const r=vp.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=34;
   STOPS.forEach(s=>{ const p=m.transformPoint(new DOMPoint(s.x,s.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); return best; }
-function openHouse(s){ const H=navMode==="house", dn=DS().has(s.id);
+function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12-9：どちらのモードでも家モードの済（doneH）を使う */
   $("hTitle").innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span> ${esc(s.t||"（名前なし）")}`;
-  $("hState").textContent=(H?"家モード":"道順モード")+"：今は "+(dn?"済":"未実施")+"　→ 押して選ぶ";
+  $("hState").textContent="今は "+(dn?"済":"未実施")+"　→ 押して選ぶ（家モードと共通）";
   // 済／未（まだ）を選ぶ。今の方を緑・青で塗る。済にした家もいつでも未に戻せる
   $("hDone").style.cssText="flex:1"+(dn?";background:#2e9d4a;color:#fff;border-color:#2e9d4a":""); $("hUndo").style.cssText="flex:1"+(!dn?";background:#1d63c9;color:#fff;border-color:#1d63c9":"");
-  const setSt=v=>{ if(v) DS().add(s.id); else DS().delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); render(); };
+  const setSt=v=>{ if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); render(); };
   $("hDone").onclick=()=>setSt(true); $("hUndo").onclick=()=>setSt(false);
   $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
   closeSheets(); $("hSheet").classList.add("on"); }
