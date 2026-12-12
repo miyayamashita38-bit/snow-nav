@@ -12,6 +12,13 @@
   #app { position:fixed; inset:0; display:flex; flex-direction:column; }
   #top { background:#1b1f24; color:#fff; padding:6px 10px 8px; flex:0 0 auto; }
   #modeBar { display:flex; gap:5px; margin-bottom:6px; }
+  /* 12/12-14：号車・道順モード・家モードの厚みを下の「◀ ルート N ▼ ▶」と同じ 40px に（SAB「薄く」） */
+  #modeBar button, #modeBar button.r, #modeBar button.h { height:40px !important; border-width:3px !important; }
+  #modeBar button.r, #modeBar button.h { font-size:clamp(15px,4.8vw,21px) !important; }
+  /* 12/12-14：ボタンの厚さは全部 40px に統一（上の号車・モード、ルートの ◀ ルート N ▼ ▶、下の家の操作） */
+  #top.r #routeNo { height:40px; box-sizing:border-box; display:flex; align-items:center; }
+  #top.r #plowBox { height:40px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; }
+  #bottom.rh button { height:40px !important; }
   /* 12/06-37：手袋で押せるようにモードのボタンを大きく（12/11-2：高さは号車ボタンと同じ52）、ほかの上の帯を少し小さく */
   #modeBar button.r, #modeBar button.h { flex:1 1 0; height:52px; min-width:0; padding:0 2px; font-size:clamp(16px,5.4vw,24px) !important; border-width:4px; }
   #modeBar button { flex:1; height:52px; border-radius:12px; border:3px solid #555; background:#2b3038; color:#9aa0a8; font-size:22px; font-weight:900; }
@@ -273,7 +280,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/12-13";   // ナビの版（直したら上げる）
+const VER="12/12-14";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
