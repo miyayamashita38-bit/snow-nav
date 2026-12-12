@@ -315,7 +315,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-10";   // ナビの版（直したら上げる）
+const VER="12/13-11";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1019,7 +1019,7 @@ function tMorningBack(){ const i=tMorningIdx(); if(i<0) return; const L=ST.get("
   $("tSkm").value=m.sKm||""; $("tSt").value=m.sH||""; if(m.sAt){ const c=tCurGet(); c.sAt=m.sAt; tCurSave(c); } tShow(); tLogShow(); }
 function tLogShow(){ const L=ST.get("taco-log",[]), box=$("tLog"); box.innerHTML=L.length?"":'<div class="note">まだありません。</div>';
   L.forEach((r,i)=>{ const c=tCalc(r), d=document.createElement("div"); d.className="tRow";
-    d.innerHTML='<div class="tx">'+esc(r.date.slice(5).replace("-","/"))+' '+esc(r.car||"")+'　<b>'+(c.km!=null?c.km.toFixed(1)+' km':'－')+'・'+(c.h!=null?tHM(c.h):'－')+'</b><br><span class="note">（'+esc(r.sKm)+'→'+esc(r.eKm)+' km、'+(r.sH!=null?esc(r.sH)+'→'+esc(r.eH)+' 時間':esc(r.sT||"?")+'〜'+esc(r.eT||"?"))+'）</span>'+((r.sAt||r.eAt)?'<br><span class="tAt">🕐 開始 '+tClock(r.sAt)+' 〜 終了 '+tClock(r.eAt)+'</span>':'')+'</div><button>消す</button>';
+    d.innerHTML='<div class="tx">'+esc(r.date.slice(5).replace("-","/"))+' '+esc(r.car||"")+'　<b>'+(c.km!=null?c.km.toFixed(1)+' km':'－')+'・'+(c.h!=null?tHM(c.h):'－')+'</b><br><span class="note">（'+esc(r.sKm)+'→'+esc(r.eKm)+' km、'+(r.sH!=null?esc(r.sH)+'→'+esc(r.eH)+' 時間':esc(r.sT||"?")+'〜'+esc(r.eT||"?"))+'）</span>'+'<br><span class="tAt">🕐 開始 '+tClock(r.sAt)+' 〜 終了 '+tClock(r.eAt||r.eid)+'</span>'+'</div><button>消す</button>';
     d.querySelector("button").onclick=()=>{ if(!confirm("この記録を消しますか？")) return; const a=ST.get("taco-log",[]); a.splice(i,1); ST.set("taco-log",a); tLogShow(); };
     box.appendChild(d); }); }
 function openTaco(){ closeSheets(); const r=tCurGet(); $("tCar").textContent=CAR||"号車なし";
