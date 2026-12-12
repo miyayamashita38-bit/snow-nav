@@ -320,7 +320,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-16";   // ナビの版（直したら上げる）
+const VER="12/13-17";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -457,7 +457,7 @@ let hcurPick=null;
 function nextStop(){ const c=hcur!=null&&STOPS.find(s=>s.id===hcur); if(c&&(!doneH.has(c.id)||hcurPick===c.id)) return c; if(c) return houseAfter(c,true); return houseOrder().find(s=>!doneH.has(s.id)); }   /* 12/12-10：道順モードも家モードと同じ次の家 */
 function skipDoneHcur(s){ if(hcur===s.id){ hcurPick=null; setHcur(houseAfter(s,true)); } }
 /* 12/13-1：一覧で押した家を地図の真ん中に */
-function goHouse(s){ closeSheets(); following=false; updFollow(); const z=stdZoom(); if(view.z<z) view.z=z; centerOn(s.x,s.y); render(); hFlash(""); }
+function goHouse(s){ closeSheets(); setHcur(s); hcurPick=s.id; say((s.n?s.n+"番 ":"")+(s.t||"")+(doneH.has(s.id)?" 済":""));   /* 12/13-17：一覧で押した家を「向かう家」にもする（SAB） */ following=false; updFollow(); const z=stdZoom(); if(view.z<z) view.z=z; centerOn(s.x,s.y); render(); hFlash(""); }
 
 // 道順の線（除雪マップで描いたそのままの線・矢印・番号）。今のルートだけ全体を点滅。ルートが変わったときだけ描き直す
 let rvKey=null;
