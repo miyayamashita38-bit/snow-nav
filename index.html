@@ -268,7 +268,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/12-10";   // ナビの版（直したら上げる）
+const VER="12/12-11";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -523,7 +523,7 @@ function obsNear(){ if(!here||!DATA||!fit) return; obsDir(); const talk=[], now=
 const obsBlink=o=>{ const n=OBN.get(o.id); return !!n&&!n.passed&&n.d<=OBS_NEAR; };
 function obsQuiet(o){ const p=here&&obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); if(d<=OBS_NEAR) OBN.set(o.id,{at:Date.now(),min:d,max:d,passed:true,d}); }   // 今付けた・動かした印は、その場では知らせない
 function obsAt(e){ if(!fit||!OBS.length) return null; const r=vp.getBoundingClientRect(), mt=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=32;
-  obsShown().forEach(o=>{ /* 12/12-5：見えている印だけ押せる */ const p=obsXY(o); if(!p) return; const q=mt.transformPoint(new DOMPoint(p[0],p[1])); const d=Math.hypot(q.x-(e.clientX-r.left), q.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=o; } }); return best; }
+  obsShown().forEach(o=>{ /* 12/12-5：見えている印だけ押せる */ const p=obsXY(o); if(!p) return; const q=mt.transformPoint(new DOMPoint(p[0],p[1])); const d=Math.hypot(q.x-(e.clientX-r.left), q.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=o; } }); hitD=bd; return best; }
 function obsBarShow(){ $("obsBar").style.display=obsTapMode?"block":"none"; $("obsBtn").classList.toggle("wait",obsTapMode); if(DATA) render(); }   /* 12/12-5：タップで付ける間は印を全部出すので描き直す */
 function obsNewAt(x,y){ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } const [lat,lng]=fit.inv(x,y);
   obsEdit({id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), car:CAR||"", type:"manhole", name:"", lat, lng, memo:"", by:CAR||"", isNew:true}); }
@@ -689,19 +689,22 @@ function unrotate(){ if(!rotated()) return; following=false; centerOn(here[0],he
 function onTap(e){ if(!DATA) return; const [x,y]=screenToMap(e);
   if(calMode){ calTap(x,y); return; }
   if(obsTapMode){ obsTapMode=false; obsBarShow(); obsNewAt(x,y); return; }   // 12/10-1：障害物の印を付ける
-  { const ob=obsAt(e); if(ob){ obsEdit(ob); return; } }
-  const rb=navMode==="route"?badgeAt(e):null; if(rb!=null){ jumpRoute(rb); return; }   // 道順モード：道順の番号を押すとそのルートを選ぶ
-  const hs=stopAt(e); if(hs){ openHouse(hs); return; }   /* 12/12-9：道順モードでも家をタップすると 済／未実施（家モードと同じ）。道順の番号の丸が先 */
+  /* 12/12-11：障害物・道順の番号・家のうち、押した所にいちばん近い物（前は番号の丸が先で、近くの家（3番 池田さん）が押せなかった） */
+  const C=[]; { const ob=obsAt(e); if(ob) C.push([hitD,()=>obsEdit(ob)]); }
+  { const rb=navMode==="route"?badgeAt(e):null; if(rb!=null) C.push([hitD,()=>jumpRoute(rb)]); }
+  { const hs=stopAt(e); if(hs) C.push([hitD,()=>openHouse(hs)]); }
+  if(C.length){ C.sort((a,b)=>a[0]-b[0])[0][1](); return; }
   if(sim){ following=true; onPos(x,y,5); return; } }
 // 画面でタップした所に近い道順の番号（丸の中心から指の幅ぶん）。番号は書き出しの routeSvg の badge から読む
 let BADGES=null;
 function badgeAt(e){ const R=DATA&&DATA.routeSvg; if(!R||!R.length) return null;
   if(!BADGES){ BADGES=[]; R.forEach((r,i)=>{ if(!r||!r.badge) return; for(const m of r.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)"[^>]*\/>\s*<text[^>]*>(\d+)<\/text>/g)){ const no=+m[3]; if(DATA.routes.some(q=>q.no===no)) BADGES.push({x:+m[1],y:+m[2],no}); } }); }
   const r=vp.getBoundingClientRect(), mt=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=30;
-  BADGES.forEach(b=>{ const p=mt.transformPoint(new DOMPoint(b.x,b.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=b.no; } }); return best; }
+  BADGES.forEach(b=>{ const p=mt.transformPoint(new DOMPoint(b.x,b.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=b.no; } }); hitD=bd; return best; }
 // 画面でタップした所に近い家（指の幅ぶん）
+let hitD=1e9;   /* 12/12-11：いちばん近い物を選ぶための距離 */
 function stopAt(e){ const r=vp.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=34;
-  STOPS.forEach(s=>{ const p=m.transformPoint(new DOMPoint(s.x,s.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); return best; }
+  STOPS.forEach(s=>{ [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>{ const p=m.transformPoint(new DOMPoint(x,y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); }); hitD=bd; return best; }   /* 12/12-11：グループの家のほかの建物も当たり */
 function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12-9：どちらのモードでも家モードの済（doneH）を使う */
   $("hTitle").innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span> ${esc(s.t||"（名前なし）")}`;
   $("hState").textContent="今は "+(dn?"済":"未実施")+"　→ 押して選ぶ（家モードと共通）";
