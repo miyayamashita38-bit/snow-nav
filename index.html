@@ -215,10 +215,11 @@
 
 <!-- 12/10-1：障害物の印（付ける・直す・消す） -->
 <div class="sheet" id="obsAdd"><div class="box">
-  <div class="mTop"><h2>⚠️ 障害物の印</h2><button class="big pri" id="oaClose">✕ 閉じる</button></div>
+  <div class="mTop"><h2>⚠️ 障害物・ポールの印</h2><button class="big pri" id="oaClose">✕ 閉じる</button></div>
   <button class="big pri" id="oaHere" style="background:#ff8c00;border-color:#ff8c00">📍 今いる場所に付ける</button>
   <button class="big" id="oaTap">👆 地図をタップして付ける</button>
-  <div class="note">付けた印は、事務所の除雪区域図と、ほかの運転手の携帯にも出ます。付けた印を押すと、種類（マンホール・グレーチングなど）や名前を直したり、消したりできます。</div>
+  <button class="big" id="oaPoles"></button>
+  <div class="note">付けた印は、事務所の除雪区域図と、ほかの運転手の携帯にも出ます。付けた印を押すと、種類（マンホール・グレーチング・金属製ポール・竹製ポールなど）や名前を直したり、消したりできます。ポールは声で知らせません。</div>
   <div id="obsSync"></div>
 </div></div>
 <div class="sheet" id="obsEd"><div class="box">
@@ -256,7 +257,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/12-6";   // ナビの版（直したら上げる）
+const VER="12/12-7";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -445,20 +446,27 @@ const OBS_TYPES=[
   {k:"manhole", t:"マンホール", icon:"M", c:"#1d63c9"},
   {k:"grating", t:"グレーチング", icon:"G", c:"#c62828"},
   {k:"curb",    t:"縁石・段差", icon:"段", c:"#7b3fc4"},
-  {k:"other",   t:"その他",     icon:"!", c:"#ff8c00"} ];
+  {k:"other",   t:"その他",     icon:"!", c:"#ff8c00"},
+  {k:"pole_m",  t:"金属製ポール", icon:"", c:"#e02020"},   /* 12/12-7：目印ポールも同じ仕組みで付ける（SAB）。赤い丸＝金属製、オレンジの丸＝竹製。知らせ（声・点滅）はしない、地図にはいつも全部出す */
+  {k:"pole_b",  t:"竹製ポール",   icon:"", c:"#ff8c00"} ];
+const isPole=k=>k==="pole_m"||k==="pole_b";
 // 12/11-6：印のデザイン（SAB 決定 2026-12-11：マンホール＝青い丸、グレーチング＝赤い四角の格子、縁石・段差＝紫の三角、その他＝オレンジのひし形）。除雪マップにも同じものがある
 const OBS_ICON=(()=>{ const t=(x,y,f)=>'<text y="'+y+'" text-anchor="middle" font-size="'+f+'" font-weight="900" fill="#fff">'+x+'</text>'; return {
   manhole:'<circle r="18" fill="#fff"/><circle r="15" fill="#1d63c9" stroke="#0b2f6b" stroke-width="2"/>'+t("M",6.5,18),
   grating:'<rect x="-18" y="-18" width="36" height="36" rx="4" fill="#fff"/><rect x="-15" y="-15" width="30" height="30" rx="2" fill="#d62828" stroke="#7d0f0f" stroke-width="2"/><path d="M-5 -13V13M5 -13V13M-13 -5H13M-13 5H13" fill="none" stroke="#fff" stroke-width="3"/>',
   curb:'<path d="M0 -20L20 15H-20Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M0 -18L18 13H-18Z" fill="#7b3fc4" stroke="#43207a" stroke-width="2" stroke-linejoin="round"/>'+t("段",10,15),
-  other:'<path d="M0 -21L21 0L0 21L-21 0Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M0 -18L18 0L0 18L-18 0Z" fill="#ff8c00" stroke="#8a4b00" stroke-width="2" stroke-linejoin="round"/>'+t("!",8,23) }; })();
+  other:'<path d="M0 -21L21 0L0 21L-21 0Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M0 -18L18 0L0 18L-18 0Z" fill="#ff8c00" stroke="#8a4b00" stroke-width="2" stroke-linejoin="round"/>'+t("!",8,23),
+  pole_m:'<circle r="16" fill="#fff"/><circle r="13" fill="#e02020" stroke="#7d0f0f" stroke-width="2"/>',
+  pole_b:'<circle r="16" fill="#fff"/><circle r="13" fill="#ff8c00" stroke="#8a4b00" stroke-width="2"/>' }; })();
 /* 12/12-6：地図に出す印は、ルートの線と同じくらいの大きさ（地図と一緒に拡大・縮小）のシンプルな形（SAB）。色は種類ごと：マンホール＝青い丸、グレーチング＝赤い四角、縁石・段差＝紫の三角、その他＝オレンジのひし形。白いふちで地図から浮かせる。種類を選ぶボタンは上の大きい絵のまま */
 const OBS_ICON_S={
   manhole:'<circle r="4.6" fill="#1d63c9" stroke="#fff" stroke-width="1.3"/>',
   grating:'<rect x="-4.2" y="-4.2" width="8.4" height="8.4" fill="#d62828" stroke="#fff" stroke-width="1.3"/>',
   curb:'<path d="M0 -5.4L5 3.8H-5Z" fill="#7b3fc4" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>',
-  other:'<path d="M0 -5.6L5.6 0L0 5.6L-5.6 0Z" fill="#ff8c00" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>' };
-const obsType=k=>OBS_TYPES.find(t=>t.k===k)||OBS_TYPES[OBS_TYPES.length-1];
+  other:'<path d="M0 -5.6L5.6 0L0 5.6L-5.6 0Z" fill="#ff8c00" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>',
+  pole_m:'<circle r="4.6" fill="#e02020" stroke="#fff" stroke-width="1.3"/>',
+  pole_b:'<circle r="4.6" fill="#ff8c00" stroke="#fff" stroke-width="1.3"/>' };
+const obsType=k=>OBS_TYPES.find(t=>t.k===k)||OBS_TYPES.find(t=>t.k==="other");   /* 12/12-7：知らない種類は「その他」 */
 // 12/11-4：名前が別の種類の決まった名前のまま（種類だけ変えた）なら、今の種類の名前にする
 const obsNm=(name,k)=>{ const n=String(name||"").trim(), T=obsType(k); return !n||OBS_TYPES.some(x=>x.t===n)?T.t:n; };
 let OBS=ST.get("obs",[]);            // 印の一覧（緯度経度で持つ＝どの号車の地図にも出る）
@@ -471,9 +479,9 @@ function obsSave(){ ST.set("obs",OBS); ST.set("obsQ",OBSQ); }
 function obsXY(o){ if(!fit||!isFinite(o.lat)||!isFinite(o.lng)) return null; return fit.f(o.lat,o.lng); }
 // 12/12-5：地図が見づらいので、出すのは「進む方向でいちばん近い印」1つ＋点滅中の印だけ（SAB）。
 // 向きがまだ分からないときはいちばん近い印。「地図をタップして付ける」の間は全部出す（同じ所に二重に付けないため）
-function obsShown(){ if(obsTapMode) return OBS; if(!here||!fit) return OBS.filter(obsBlink);
-  let best=null, bd=1e18; OBS.forEach(o=>{ const p=obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); const n=OBN.get(o.id); if(n&&n.passed) return; if(!obsAhead(p,d)) return; if(d<bd){ bd=d; best=o; } });
-  const out=OBS.filter(obsBlink); if(best&&!out.includes(best)) out.push(best); return out; }
+function obsShown(){ if(obsTapMode) return OBS; const poles=ST.get("showPoles",true)?OBS.filter(o=>isPole(o.type)):[];   /* 12/12-7：ポールは「⚠ 印」の画面で表示・非表示を選べる */ if(!here||!fit) return OBS.filter(obsBlink).concat(poles);
+  let best=null, bd=1e18; OBS.forEach(o=>{ if(isPole(o.type)) return; const p=obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); const n=OBN.get(o.id); if(n&&n.passed) return; if(!obsAhead(p,d)) return; if(d<bd){ bd=d; best=o; } });
+  const out=OBS.filter(obsBlink); if(best&&!out.includes(best)) out.push(best); return out.concat(poles); }
 function obsDraw(sw){ if(!DATA||!OBS.length) return; const g=el("g",{},ov);
   obsShown().forEach(o=>{ const p=obsXY(o); if(!p||p[0]<-50||p[1]<-50||p[0]>DATA.w+50||p[1]>DATA.h+50) return; const T=obsType(o.type), s=sw*1.25;
     const bl=obsBlink(o), m=el("g",{transform:`translate(${p[0]} ${p[1]})`},g);
@@ -492,7 +500,7 @@ function obsDir(){ if(!obsA||obsA.data!==DATA){ obsA={data:DATA,x:here[0],y:here
   obsA={data:DATA,x:here[0],y:here[1],dir:m>150?null:Math.atan2(dy,dx)}; }
 function obsAhead(p,d){ if(!obsA||obsA.dir==null) return true; let a=Math.abs(Math.atan2(p[1]-here[1],p[0]-here[0])-obsA.dir)*180/Math.PI; if(a>180) a=360-a; return a<=(d<=10?100:OBS_ANG); }   // 10m 以内は角度がぶれるので横まで
 function obsNear(){ if(!here||!DATA||!fit) return; obsDir(); const talk=[], now=Date.now();
-  OBS.forEach(o=>{ const p=obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); let n=OBN.get(o.id);
+  OBS.forEach(o=>{ if(isPole(o.type)) return; const p=obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); let n=OBN.get(o.id);
     if(n&&d>OBS_REARM&&now-n.at>60000){ OBN.delete(o.id); n=null; }   // 十分離れて1分たったら、次に近づいたときまた知らせる
     if(!n){ if(d<=OBS_NEAR&&obsAhead(p,d)){ OBN.set(o.id,{at:now,min:d,max:d,passed:false,d}); talk.push([d,obsTalk(o)]); } return; }
     n.d=d;
@@ -507,7 +515,7 @@ function obsBarShow(){ $("obsBar").style.display=obsTapMode?"block":"none"; $("o
 function obsNewAt(x,y){ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } const [lat,lng]=fit.inv(x,y);
   obsEdit({id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), car:CAR||"", type:"manhole", name:"", lat, lng, memo:"", by:CAR||"", isNew:true}); }
 function obsEdit(o){ obsCur=Object.assign({},o); closeSheets();
-  $("oeTitle").textContent=o.isNew?"⚠️ 新しい障害物":"⚠️ 障害物を直す";
+  $("oeTitle").textContent=o.isNew?"⚠️ 新しい印":"⚠️ 印を直す";
   const box=$("oeTypes"); box.innerHTML=""; OBS_TYPES.forEach(T=>{ const b=document.createElement("button"); b.innerHTML=`<svg width="34" height="34" viewBox="-23 -23 46 46" style="vertical-align:middle;margin-right:6px">${OBS_ICON[T.k]}</svg>${T.t}`; b.style.whiteSpace="nowrap"; b.style.padding="0 2px"; b.className=T.k===obsCur.type?"on":""; b.onclick=()=>{ obsCur.type=T.k; if($("oeName").value.trim()) $("oeName").value=obsNm($("oeName").value,T.k); [...box.children].forEach(c=>c.classList.toggle("on",c===b)); }; box.appendChild(b); });
   $("oeName").value=o.name||""; $("oeMemo").value=o.memo||"";
   $("oeDel").style.display=o.isNew?"none":""; $("oeMove").style.display=o.isNew?"none":"";
@@ -516,7 +524,7 @@ function obsEdit(o){ obsCur=Object.assign({},o); closeSheets();
 function obsPut(op,o){ const it={id:o.id,car:o.car,type:o.type,name:o.name,lat:o.lat,lng:o.lng,memo:o.memo,by:o.by,at:o.at||Date.now()};
   OBS=OBS.filter(x=>x.id!==o.id); if(op==="save") OBS.push(it);
   OBSQ=OBSQ.filter(q=>q.item.id!==o.id); OBSQ.push({op,item:it}); if(op==="save") obsQuiet(it); else OBN.delete(o.id); obsSave(); render(); obsPush(); }
-$("oeSave").onclick=()=>{ const o=obsCur; if(!o) return; o.name=obsNm($("oeName").value,o.type); o.memo=$("oeMemo").value.trim(); obsPut("save",o); closeSheets(); sayLater("障害物を保存しました"); };
+$("oeSave").onclick=()=>{ const o=obsCur; if(!o) return; o.name=obsNm($("oeName").value,o.type); o.memo=$("oeMemo").value.trim(); obsPut("save",o); closeSheets(); sayLater(isPole(o.type)?"ポールを保存しました":"障害物を保存しました"); };
 $("oeMove").onclick=()=>{ const o=obsCur; if(!o) return; if(!here||!fit){ alert("現在地がまだ分かりません"); return; } if(!confirm("この印を今いる場所へ動かしますか？")) return; [o.lat,o.lng]=lastFix?[lastFix.latitude,lastFix.longitude]:fit.inv(here[0],here[1]); o.name=obsNm($("oeName").value,o.type); o.memo=$("oeMemo").value.trim(); obsPut("save",o); closeSheets(); };
 $("oeDel").onclick=()=>{ const o=obsCur; if(!o) return; if(!confirm("「"+(o.name||"障害物")+"」の印を消しますか？（ほかの携帯・事務所からも消えます）")) return; obsPut("del",o); closeSheets(); };
 $("oeClose").onclick=closeSheets; $("obsEd").addEventListener("click",e=>{ if(e.target.id==="obsEd") closeSheets(); });
@@ -525,6 +533,9 @@ $("oaClose").onclick=closeSheets; $("obsAdd").addEventListener("click",e=>{ if(e
 $("oaHere").onclick=()=>{ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } if(!lastFix&&!here){ alert("GPS で現在地がまだ分かりません"); return; }
   const ll=lastFix?[lastFix.latitude,lastFix.longitude]:fit.inv(here[0],here[1]); const p=fit.f(ll[0],ll[1]); obsNewAt(p[0],p[1]); };
 $("oaTap").onclick=()=>{ closeSheets(); obsTapMode=true; obsBarShow(); };
+function poleBtnUI(){ const on=ST.get("showPoles",true), b=$("oaPoles"); b.innerHTML=`<svg width="22" height="22" viewBox="-12 -12 24 24" style="vertical-align:-4px;margin-right:4px"><circle cx="-4" r="5" fill="#e02020" stroke="#fff" stroke-width="1.3"/><circle cx="5" r="5" fill="#ff8c00" stroke="#fff" stroke-width="1.3"/></svg>ポール：${on?"表示中（押すと隠す）":"非表示（押すと出す）"}`; b.style.background=on?"#fff":"#e7e9ec"; }
+$("oaPoles").onclick=()=>{ ST.set("showPoles",!ST.get("showPoles",true)); poleBtnUI(); if(DATA) render(); };
+poleBtnUI();
 $("obsBarX").onclick=()=>{ obsTapMode=false; obsBarShow(); };
 function obsSyncInfo(){ const n=OBSQ.length; $("obsSync").textContent=!obsApi()?"共有はまだ設定されていません（メニューの「⚠️ 障害物の共有設定」）。印はこの携帯に残ります。":
   (obsErr?"⚠ "+obsErr+"　":"")+(n?`まだ送れていない印：${n}件（電波が戻ったら自動で送ります）`:"共有：OK")+(obsSyncAt?"　最終 "+new Date(obsSyncAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):""); }
