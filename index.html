@@ -149,10 +149,10 @@
   .tGrid { display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center; margin:8px 0 6px; }
   .tHd { color:#fff; font-weight:900; border-radius:8px; text-align:center; font-size:17px; line-height:28px; }
   .tGrid { grid-template-columns:auto 1fr 1fr !important; gap:0 6px !important; align-items:stretch !important; }
-  .tCol { display:flex; flex-direction:column; gap:6px; padding:0 5px 6px; border:4px solid transparent; border-radius:14px; }
+  .tCol { display:flex; flex-direction:column; gap:6px; padding:5px 5px 6px; border:4px solid transparent; border-radius:14px; }
   .tCol.tLbs { padding:0 0 6px; } .tLbs .tLb { height:50px; display:flex; flex-direction:column; justify-content:center; }
   .tTag { height:24px; line-height:24px; font-size:14px; font-weight:900; text-align:center; border-radius:8px; visibility:hidden; }
-  .tCol.act .tTag { visibility:visible; }
+  .tTag { display:none !important; }   /* 12/13-8：「ここに記入」の表示はいらない（枠だけ残す、SAB） */
   .tLbs .tTag { visibility:hidden; }
   #tColS.act { border-color:#2e9d4a; background:#e8f6ec; box-shadow:0 0 0 3px rgba(46,157,74,.25); } #tColS.act .tTag { background:#2e9d4a; color:#fff; }
   #tColE.act { border-color:#d62828; background:#fdecec; box-shadow:0 0 0 3px rgba(214,40,40,.22); } #tColE.act .tTag { background:#d62828; color:#fff; }
@@ -314,7 +314,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-7";   // ナビの版（直したら上げる）
+const VER="12/13-8";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
