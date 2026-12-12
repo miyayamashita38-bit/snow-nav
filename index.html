@@ -318,7 +318,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-12";   // ナビの版（直したら上げる）
+const VER="12/13-13";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -523,8 +523,10 @@ function drawDoneGray(){ const H=navMode==="house", g=el("g",{},ov); let h="";
     if(H){ pts.forEach(([x,y])=>{ let c=null, bd=3; numCircles().forEach(q=>{ const d=Math.hypot(q.x-x,q.y-y); if(d<bd){ bd=d; c=q; } }); const r=c?c.r*1.06:13;
         h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#8a8f96" stroke="#fff" stroke-width="${r*0.09}"/>`;
         if(s.n) h+=`<text x="${x}" y="${y+r*0.36}" font-size="${r}" font-weight="900" text-anchor="middle" fill="#fff">${esc(s.n)}</text>`; }); }
-    else if(s.sh&&s.sh.length) h+=shapeSvg(s.sh,'fill="rgba(110,115,122,.92)" stroke="#fff" stroke-width="0.8"');
-    else pts.forEach(([x,y])=>{ h+=`<circle cx="${x}" cy="${y}" r="9" fill="rgba(110,115,122,.85)" stroke="#fff" stroke-width="1"/>`; }); });   // 古いデータ（形が無い）は大きめの丸
+    /* 12/13-13：道順モードの済（SAB「灰色ではなく消えてしまう」＝薄い灰色が地図のふつうの建物と同じに見えた）→ 濃い灰色＋白い ✓ の丸（画面で見える大きさ） */
+    else { const sw=1/view.z, r=Math.max(8,13*sw);
+      if(s.sh&&s.sh.length) h+=shapeSvg(s.sh,'fill="#4f555c" fill-opacity=".82" stroke="#1b1f24" stroke-width="'+(1.5*sw)+'"');
+      pts.forEach(([x,y])=>{ h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#4f555c" stroke="#fff" stroke-width="${2.5*sw}"/><path d="M${x-r*.45} ${y+r*.02} L${x-r*.1} ${y+r*.38} L${x+r*.5} ${y-r*.35}" fill="none" stroke="#fff" stroke-width="${r*.26}" stroke-linecap="round" stroke-linejoin="round"/>`; }); } });
   g.innerHTML=h; }
 // 押した所（地図の座標）が家の形の中か
 function inShape(sh,x,y){ return (sh||[]).some(o=>{ if(o.r){ const [cx,cy,w,hh,a]=o.r, t=-(a||0)*Math.PI/180, dx=x-cx, dy=y-cy, u=dx*Math.cos(t)-dy*Math.sin(t), v=dx*Math.sin(t)+dy*Math.cos(t); return Math.abs(u)<=w/2&&Math.abs(v)<=hh/2; }
@@ -755,13 +757,13 @@ vp.addEventListener("pointerdown",e=>{ if(e.target.closest("button")||e.target.c
   if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:view.z, cx:(a[0]+b[0])/2, cy:(a[1]+b[1])/2, tx:view.tx, ty:view.ty}; } });
 let downRot=false;
 vp.addEventListener("pointermove",e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-  if(downRot){ const s=dragStart; const far=ptrs.size===2 || (s && Math.hypot(e.clientX-s.x,e.clientY-s.y)>8);
+  if(downRot){ const s=dragStart; const far=ptrs.size===2 || (s && Math.hypot(e.clientX-s.x,e.clientY-s.y)>14);
     if(far){ downRot=false; unrotate(); dragStart={x:e.clientX,y:e.clientY,tx:view.tx,ty:view.ty};
       if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:view.z, cx:(a[0]+b[0])/2, cy:(a[1]+b[1])/2, tx:view.tx, ty:view.ty}; } return; } }
   if(ptrs.size===2 && pinch){ const [a,b]=[...ptrs.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); const r=vp.getBoundingClientRect();
     const z=Math.max(0.2,Math.min(12,pinch.z*d/pinch.d)); const cx=pinch.cx-r.left, cy=pinch.cy-r.top;
     view.tx=cx-(cx-pinch.tx)*z/pinch.z; view.ty=cy-(cy-pinch.ty)*z/pinch.z; view.z=z; following=false; allOn=false; moved=true; applyView(); draw(); }
-  else if(ptrs.size===1 && dragStart){ const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y; if(Math.hypot(dx,dy)>8){ moved=true; following=false; allOn=false; view.tx=dragStart.tx+dx; view.ty=dragStart.ty+dy; applyView(); } } });
+  else if(ptrs.size===1 && dragStart){ const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y; if(Math.hypot(dx,dy)>14){   /* 12/13-13：8→14px（揺れる車内で指が少し動くと「動かした」扱いになりタップが効かなかった） */ moved=true; following=false; allOn=false; view.tx=dragStart.tx+dx; view.ty=dragStart.ty+dy; applyView(); } } });
 function endPtr(e){ if(!ptrs.has(e.pointerId)) return; const wasTap=!moved && ptrs.size===1; ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) dragStart=null;
   updFollow(); if(wasTap) onTap(e); }
 vp.addEventListener("pointerup",endPtr); vp.addEventListener("pointercancel",e=>{ ptrs.delete(e.pointerId); pinch=null; dragStart=null; });
@@ -785,10 +787,24 @@ function badgeAt(e){ const R=DATA&&DATA.routeSvg; if(!R||!R.length) return null;
   BADGES.forEach(b=>{ const p=mt.transformPoint(new DOMPoint(b.x,b.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=b.no; } }); hitD=bd; return best; }
 // 画面でタップした所に近い家（指の幅ぶん）
 let hitD=1e9;   /* 12/12-11：いちばん近い物を選ぶための距離 */
-function stopAt(e){ const r=vp.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=34;
-  STOPS.forEach(s=>{ [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>{ const p=m.transformPoint(new DOMPoint(x,y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); }); /* 12/12-11：グループの家のほかの建物も当たり */
+/* 12/13-13：家の名前の文字（引き出し線の先）を押しても家が開くように。houseSvg.lab の線 x1,y1（家）→ x2,y2（名前） */
+let LABP=null;
+function labPts(s){ if(!LABP){ LABP=[]; const L=DATA&&DATA.houseSvg&&DATA.houseSvg.lab||""; for(const m of L.matchAll(/<line[^>]*x1="([-\d.]+)"[^>]*y1="([-\d.]+)"[^>]*x2="([-\d.]+)"[^>]*y2="([-\d.]+)"/g)) LABP.push([+m[1],+m[2],+m[3],+m[4]]); }
+  const out=[]; [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>LABP.forEach(l=>{ if(Math.hypot(l[0]-x,l[1]-y)<3) out.push([l[2],l[3]]); })); return out; }
+// 名前の文字の四角（地図の座標）。文字が家の名前と同じ家に当てる
+let LABR=null;
+function labRects(){ if(LABR) return LABR; LABR=[]; const L=DATA&&DATA.houseSvg&&DATA.houseSvg.lab||"";
+  for(const m of L.matchAll(/<g[^>]*?transform="translate\(([-\d.]+)[ ,]([-\d.]+)\)(?:\s*scale\(([-\d.]+)\))?[^"]*"[^>]*>\s*<text([^>]*)>([^<]*)<\/text>/g)){
+    const x=+m[1], y=+m[2], sc=+(m[3]||1), at=m[4], t=m[5].replace(/&amp;/g,"&").trim(); if(!t) continue;
+    const fs=+((/font-size="([-\d.]+)"/.exec(at)||[])[1]||6.5)*sc, w=[...t].length*fs*0.95, an=(/text-anchor="(\w+)"/.exec(at)||[])[1]||"start";
+    const x0=an==="middle"?x-w/2:an==="end"?x-w:x; LABR.push({x0:x0-2,x1:x0+w+2,y0:y-fs-2,y1:y+fs*0.5+2,t}); }
+  return LABR; }
+function stopAt(e){ const r=vp.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=40;   /* 12/13-13：34→40px（手袋） */
+  STOPS.forEach(s=>{ [[s.x,s.y],...(s.more||[]),...labPts(s)].forEach(([x,y])=>{ const p=m.transformPoint(new DOMPoint(x,y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); }); /* 12/12-11：グループの家のほかの建物も当たり */
   /* 12/13-1：家の形の中を押したら当たり（道順モードは番号が出ないので、家そのものを押す） */
-  if(!best||bd>8){ const [mx,my]=screenToMap(e); for(const s of STOPS){ if(inShape(s.sh,mx,my)){ best=s; bd=8; break; } } }
+  if(!best||bd>8){ const [mx,my]=screenToMap(e); for(const s of STOPS){ if(inShape(s.sh,mx,my)){ best=s; bd=8; break; } }
+    /* 12/13-13：家の名前の文字を押しても開く */
+    if(!best||bd>8){ const lr=labRects().find(q=>mx>=q.x0&&mx<=q.x1&&my>=q.y0&&my<=q.y1); if(lr){ const s=STOPS.find(s=>String(s.t||"")===lr.t||String(s.t||"").split("・").includes(lr.t)); if(s){ best=s; bd=8; } } } }
   hitD=bd; return best; }
 function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12-9：どちらのモードでも家モードの済（doneH）を使う */
   $("hTitle").innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span> ${esc(s.t||"（名前なし）")}`;
@@ -1096,7 +1112,7 @@ function welcome(){ const w=$("welcome"); w.style.display="block";
 // プラウの呼び方：画面は H・L・R（大文字）、声は ヘッド・レフト・ライト
 const PLOW_SHOW={front:"H",left:"L",right:"R"}, PLOW_SAY={front:"ヘッド",left:"レフト",right:"ライト",v:"ブイ",rv:"エー"};
 function start(d){ if(d.plows) for(const k in d.plows){ if(PLOW_SHOW[k]) d.plows[k].nm=PLOW_SHOW[k]; if(PLOW_SAY[k]) d.plows[k].say=PLOW_SAY[k]; }
-  DATA=d; BADGES=null; NUMC=null; $("welcome").style.display="none"; carLabel();
+  DATA=d; BADGES=null; NUMC=null; LABP=null; LABR=null; $("welcome").style.display="none"; carLabel();
   img.src=d.img; img.style.width=d.w+"px"; img.style.height=d.h+"px";
   ov.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("width",d.w); rv.setAttribute("height",d.h); rvKey=null; ov.setAttribute("width",d.w); ov.setAttribute("height",d.h);
   refit(); buildPath(); prog=Math.min(prog,TOTAL);
