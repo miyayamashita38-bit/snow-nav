@@ -148,6 +148,15 @@
   #tacoSheet .mTop h2 { font-size:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tacoSheet .mTop .big { margin:0; }
   .tGrid { display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center; margin:8px 0 6px; }
   .tHd { color:#fff; font-weight:900; border-radius:8px; text-align:center; font-size:17px; line-height:28px; }
+  .tGrid { grid-template-columns:auto 1fr 1fr !important; gap:0 6px !important; align-items:stretch !important; }
+  .tCol { display:flex; flex-direction:column; gap:6px; padding:0 5px 6px; border:4px solid transparent; border-radius:14px; }
+  .tCol.tLbs { padding:0 0 6px; } .tLbs .tLb { height:50px; display:flex; flex-direction:column; justify-content:center; }
+  .tTag { height:24px; line-height:24px; font-size:14px; font-weight:900; text-align:center; border-radius:8px; visibility:hidden; }
+  .tCol.act .tTag { visibility:visible; }
+  .tLbs .tTag { visibility:hidden; }
+  #tColS.act { border-color:#2e9d4a; background:#e8f6ec; box-shadow:0 0 0 3px rgba(46,157,74,.25); } #tColS.act .tTag { background:#2e9d4a; color:#fff; }
+  #tColE.act { border-color:#d62828; background:#fdecec; box-shadow:0 0 0 3px rgba(214,40,40,.22); } #tColE.act .tTag { background:#d62828; color:#fff; }
+  .tCol:not(.act):not(.tLbs) { opacity:.55; }
   .tLb { font-weight:900; font-size:17px; line-height:1.15; text-align:center; } .tLb small { display:block; font-size:12px; color:#555; font-weight:700; }
   .tIn { font-size:21px; font-weight:800; height:50px; width:100%; min-width:0; box-sizing:border-box; border:2px solid #1b1f24; border-radius:10px; padding:0 8px; }
   /* 12/13-1：押した入力欄がはっきり分かるように（SAB「選択しても表示が変わらない」）：黄色の地・青の太い枠・外に青い光 */
@@ -238,10 +247,11 @@
 
 <div class="sheet" id="tacoSheet"><div class="box">
   <div class="mTop"><h2>🕐 稼働記録（<span id="tCar"></span>）</h2><button class="big pri" id="tClose">✕ 閉じる</button></div>
+  <!-- 12/13-4：開始・終了を列ごとの枠に。今書く方の列を太い枠で囲み「ここに記入」（SAB） -->
   <div class="tGrid">
-    <div></div><div class="tHd" style="background:#2e9d4a">開始</div><div class="tHd" style="background:#d62828">終了</div>
-    <div class="tLb">距離<small>km</small></div><input id="tSkm" class="tIn" inputmode="decimal" placeholder="例 12345.6"><input id="tEkm" class="tIn" inputmode="decimal" placeholder="例 12367.9">
-    <div class="tLb">時間<small>メーター</small></div><input id="tSt" class="tIn" inputmode="decimal" placeholder="例 1234.5"><input id="tEt" class="tIn" inputmode="decimal" placeholder="例 1238.6">
+    <div class="tCol tLbs"><div class="tTag">&nbsp;</div><div class="tHd" style="visibility:hidden">-</div><div class="tLb">距離<small>km</small></div><div class="tLb">時間<small>メーター</small></div></div>
+    <div class="tCol" id="tColS" data-c="s"><div class="tTag">✎ ここに記入</div><div class="tHd" style="background:#2e9d4a">開始</div><input id="tSkm" class="tIn" inputmode="decimal" placeholder="例 12345.6"><input id="tSt" class="tIn" inputmode="decimal" placeholder="例 1234.5"></div>
+    <div class="tCol" id="tColE" data-c="e"><div class="tTag">✎ ここに記入</div><div class="tHd" style="background:#d62828">終了</div><input id="tEkm" class="tIn" inputmode="decimal" placeholder="例 12367.9"><input id="tEt" class="tIn" inputmode="decimal" placeholder="例 1238.6"></div>
   </div>
   <div id="tRes"></div>
   <button class="big pri" id="tSave" style="background:#26324a;border-color:#26324a">🌙 履歴に残して作業終了</button>
@@ -303,7 +313,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/13-3";   // ナビの版（直したら上げる）
+const VER="12/13-4";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1003,7 +1013,8 @@ function tLogShow(){ const L=ST.get("taco-log",[]), box=$("tLog"); box.innerHTML
     d.querySelector("button").onclick=()=>{ if(!confirm("この記録を消しますか？")) return; const a=ST.get("taco-log",[]); a.splice(i,1); ST.set("taco-log",a); tLogShow(); };
     box.appendChild(d); }); }
 function openTaco(){ closeSheets(); const r=tCurGet(); $("tCar").textContent=CAR||"号車なし";
-  $("tSkm").value=r.sKm; $("tSt").value=r.sH||""; $("tEkm").value=r.eKm; $("tEt").value=r.eH||""; tShow(); tLogShow(); $("tUndo").style.display=endUndoGet()?"":"none"; $("tacoSheet").classList.add("on"); }
+  $("tSkm").value=r.sKm; $("tSt").value=r.sH||""; $("tEkm").value=r.eKm; $("tEt").value=r.eH||""; tShow(); tLogShow(); $("tUndo").style.display=endUndoGet()?"":"none"; $("tacoSheet").classList.add("on");
+  tAct(String(r.sKm||"").trim()||String(r.sH||"").trim()?"e":"s"); }
 ["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).oninput=tShow; $(k).onchange=tShow; });
 // 12/06-18：メイン画面のタコ開始・終了ボタン
 function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r.sH||"").trim()), eOk=!!(String(r.eKm||"").trim()||String(r.eH||"").trim()), a=$("tStartBtn"), b=$("tEndBtn");
@@ -1019,8 +1030,11 @@ function layoutFabs(){ const ids=["menuBtn","zIn","zOut","follow","allBtn","tSta
   ["oriBtn","obsBtn"].forEach(k=>{ $(k).style.height=h+"px"; $(k).style.borderRadius=h/2+"px"; });   // 12/11-3：左下の2つも＋－と同じ大きさ
   const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
-$("tStartBtn").onclick=()=>{ openTaco(); $("tSkm").focus(); };
-$("tEndBtn").onclick=()=>{ openTaco(); $("tEkm").focus(); };
+/* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
+function tAct(c){ $("tColS").classList.toggle("act",c==="s"); $("tColE").classList.toggle("act",c==="e"); }
+["tSkm","tSt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("s"))); ["tEkm","tEt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("e")));
+$("tStartBtn").onclick=()=>{ openTaco(); tAct("s"); $("tSkm").focus(); };
+$("tEndBtn").onclick=()=>{ openTaco(); tAct("e"); $("tEkm").focus(); };
 $("mTaco").onclick=openTaco;
 // ---- 12/06-32：今日の作業を終える（履歴・地図・位置合わせ・設定は残し、進み具合と稼働記録の入力欄を戻す）----
 // 元に戻す用の控えは ST "endUndo@号車"（終えてから3時間だけ使える）
