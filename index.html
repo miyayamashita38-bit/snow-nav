@@ -116,6 +116,10 @@
   .obsView button { height:50px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:15px; font-weight:800; line-height:1.15; padding:0 2px; }
   .obsView button.on { border-color:#1d63c9; background:#1d63c9; color:#fff; }
   .obsIn { width:100%; box-sizing:border-box; height:50px; font-size:19px; border:2px solid #9aa3ad; border-radius:10px; padding:0 10px; margin:4px 0 8px; }
+  #obsCnt { border:2px solid #1b1f24; border-radius:12px; background:#fff8d6; padding:8px 12px; margin:4px 0 10px; font-weight:800; }
+  #obsCnt .tot { font-size:20px; } #obsCnt .tot b { font-size:30px; margin:0 3px 0 8px; }
+  #obsCnt .kd { display:flex; flex-wrap:wrap; gap:2px 14px; font-size:15px; } #obsCnt .kd span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  #obsCnt .pl { font-size:15px; margin-top:6px; padding-top:6px; border-top:1px solid #cdbf7a; } #obsCnt .sub { font-size:13px; font-weight:700; color:#555; margin-top:2px; }
   #obsSync { font-size:14px; color:#555; margin-top:6px; }
   .sheet .box { background:#fff; width:100%; max-height:88vh; max-height:88dvh; overflow:auto; border-radius:16px 16px 0 0; padding:16px; font-size:18px; line-height:1.55; }
   .sheet h2 { margin:0 0 10px; font-size:22px; }
@@ -277,6 +281,7 @@
 <!-- 12/10-1：障害物の印（付ける・直す・消す） -->
 <div class="sheet" id="obsAdd"><div class="box">
   <div class="mTop"><h2>⚠️ 障害物・ポールの印</h2><button class="big pri" id="oaClose">✕ 閉じる</button></div>
+  <div id="obsCnt"></div><!-- 12/17-2：この地図の障害物の総数（SAB） -->
   <button class="big pri" id="oaHere" style="background:#ff8c00;border-color:#ff8c00">📍 今いる場所に付ける</button>
   <button class="big" id="oaTap">👆 地図をタップして付ける</button>
   <div style="font-weight:800;margin:10px 0 4px">障害物の出し方</div>
@@ -320,7 +325,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/17-1";   // ナビの版（直したら上げる）
+const VER="12/17-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -636,7 +641,13 @@ poleBtnUI();
 function obsViewUI(){ const box=$("oaView"), cur=ST.get("obsView","near1"); box.innerHTML=""; OBS_VIEWS.forEach(([k,t])=>{ const b=document.createElement("button"); b.textContent=t; b.className=k===cur?"on":""; b.onclick=()=>{ ST.set("obsView",k); obsViewUI(); if(DATA) render(); }; box.appendChild(b); }); }
 obsViewUI();
 $("obsBarX").onclick=()=>{ obsTapMode=false; obsBarShow(); };
-function obsSyncInfo(){ const n=OBSQ.length; $("obsSync").textContent=!obsApi()?"共有はまだ設定されていません（メニューの「⚠️ 障害物の共有設定」）。印はこの携帯に残ります。":
+/* 12/17-2：今の地図の中にある障害物の総数と種類ごとの数（SAB）。ポールは別に数える（除雪マップの障害物レイヤーと同じ）。出し方（全部／1つ／近づいた時）に関係なく全部数える */
+function obsCntUI(){ const box=$("obsCnt"); if(!box) return; const inMap=DATA&&fit?OBS.filter(o=>{ const p=obsXY(o); return p&&p[0]>=-20&&p[1]>=-20&&p[0]<=DATA.w+20&&p[1]<=DATA.h+20; }):null, L=inMap||OBS;
+  const ob=L.filter(o=>!isPole(obsType(o.type).k)), pl=L.length-ob.length, all=OBS.filter(o=>!isPole(obsType(o.type).k)).length;
+  const kd=OBS_TYPES.map(T=>[T,L.filter(o=>obsType(o.type).k===T.k).length]).filter(x=>x[1]), row=(a,u)=>a.length?`<div class="kd">${a.map(([T,n])=>`<span><svg width="16" height="16" viewBox="-7 -7 14 14">${OBS_ICON_S[T.k]}</svg>${T.t} ${n}${u}</span>`).join("")}</div>`:"";
+  box.innerHTML=`<div class="tot">${inMap?"この地図の障害物":"障害物（全部の地図）"}<b>${ob.length}</b>個</div>`+row(kd.filter(([T])=>!isPole(T.k)),"個")
+    +(inMap?`<div class="sub">全部の地図の合計 ${all}個</div>`:"")+(pl?`<div class="pl">ポール（別に数えています）${pl}本</div>`+row(kd.filter(([T])=>isPole(T.k)),"本"):""); }
+function obsSyncInfo(){ obsCntUI(); const n=OBSQ.length; $("obsSync").textContent=!obsApi()?"共有はまだ設定されていません（メニューの「⚠️ 障害物の共有設定」）。印はこの携帯に残ります。":
   (obsErr?"⚠ "+obsErr+"　":"")+(n?`まだ送れていない印：${n}件（電波が戻ったら自動で送ります）`:"共有：OK")+(obsSyncAt?"　最終 "+new Date(obsSyncAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):""); }
 // サーバーと同期（送る→最新を受け取る）
 let obsBusy=false;
