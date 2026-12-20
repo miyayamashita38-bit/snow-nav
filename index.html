@@ -103,7 +103,7 @@
   .sheet.on { display:flex; }
   /* 12/10-1：障害物の印 */
   /* 12/11-2：方位磁石（北が上）の右隣に。右の列の下だと道順モードで隠れていた */
-  #allBtn { background:#26324a; color:#fff; border:3px solid #fff; }   /* 12/20-12：開いた直後から紺地（前は押すまで白地だった） */
+  #allBtn, #follow { background:#26324a; color:#fff; border:3px solid #fff; }   /* 12/20-13：現在地も全体図と同じ色に（SAB） */   /* 12/20-12：開いた直後から紺地（前は押すまで白地だった） */
   #obsBtn { left:70px; right:auto; bottom:10px; width:52px; height:48px; border-radius:24px; padding:0; background:#ffd400; font-size:14px; line-height:1; color:#1b1f24; border:3px solid #1b1f24; }
   @keyframes obsBl { 0%,100% { opacity:1; } 50% { opacity:.25; } }
   .obsBl { animation:obsBl .8s infinite; }   /* 12/11-4：近づいた障害物の点滅 */
@@ -327,7 +327,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/20-12";   // ナビの版（直したら上げる）
+const VER="12/20-13";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -852,7 +852,7 @@ $("zIn").onclick=()=>zoomBy(1.4); $("zOut").onclick=()=>zoomBy(1/1.4);
 /* 12/13-3：「現在地」「全体図」のどちらを選んでいるか分かるように（SAB）。選んでいる方＝青地・白字・黄色の枠、地図を動かすと両方とも白に戻る */
 let allOn=false;
 function updFollow(){ if(following) allOn=false;
-  [["follow",following],["allBtn",allOn]].forEach(([k,on])=>{ const b=$(k); const dk=k==="allBtn";   /* 12/20-11：全体図は白地だと見にくいので、選んでいない時も濃い紺に白字（SAB） */ b.style.background=on?"#1d63c9":dk?"#26324a":"#fff"; b.style.color=on||dk?"#fff":"#111"; b.style.border=dk&&!on?"3px solid #fff":"0"; b.style.boxShadow=on?"0 0 0 4px #ffd400, 0 2px 8px rgba(0,0,0,.35)":""; }); }
+  [["follow",following],["allBtn",allOn]].forEach(([k,on])=>{ const b=$(k); const dk=true;   /* 12/20-13：現在地も同じ（選んでいない＝紺地・白字・白い縁、選んだ＝青地・黄色の枠） */   /* 12/20-11：全体図は白地だと見にくいので、選んでいない時も濃い紺に白字（SAB） */ b.style.background=on?"#1d63c9":dk?"#26324a":"#fff"; b.style.color=on||dk?"#fff":"#111"; b.style.border=dk&&!on?"3px solid #fff":"0"; b.style.boxShadow=on?"0 0 0 4px #ffd400, 0 2px 8px rgba(0,0,0,.35)":""; }); }
 /* 12/13-1：現在地ボタンの縮尺を広めに（SAB「拡大しすぎ」）。前は最大4倍まで寄っていた → 全体図の3.5倍（携帯の幅で前の約半分の寄り方＝2倍広く見える）にそろえる */
 function stdZoom(){ const r=vp.getBoundingClientRect(); return Math.min(r.width/DATA.w, r.height/DATA.h)*3.5; }
 $("follow").onclick=()=>{ following=true; updFollow(); const p=here||pointAt(prog); view.z=stdZoom(); centerOn(p[0],p[1]); draw(); };
