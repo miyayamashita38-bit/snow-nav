@@ -68,6 +68,8 @@
   #world { position:absolute; left:0; top:0; transform-origin:0 0; }
   #world img, #world svg { position:absolute; left:0; top:0; display:block; }
   #gps { position:absolute; left:8px; top:8px; background:rgba(255,255,255,.92); border-radius:8px; padding:3px 8px; font-size:14px; font-weight:700; }
+  /* 12/21-3：GPS の誤差は一番左の列（向きのボタンの下）に縦書きで小さく（SAB「ウィンドウが広すぎる」） */
+  #gps { writing-mode:vertical-rl; text-orientation:upright; padding:5px 2px; font-size:12px; line-height:1; letter-spacing:-1px; border-radius:6px; box-shadow:0 1px 4px rgba(0,0,0,.3); }
   #noRoute { position:absolute; left:8px; right:70px; bottom:68px; background:rgba(38,50,74,.92); color:#fff; border-radius:10px; padding:8px 10px; font-size:16px; font-weight:800; display:none; text-align:center; pointer-events:none; line-height:1.35; } #noRoute small { font-size:13px; font-weight:700; }
   #warn { position:absolute; left:8px; right:70px; top:40px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
   .fab { position:absolute; right:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
@@ -213,7 +215,7 @@
   </div>
   <div id="vp">
     <div id="world"><img id="mapImg" alt=""><svg id="rv" xmlns="http://www.w3.org/2000/svg"></svg><svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
-    <div id="gps">GPS 待ち…</div>
+    <div id="gps">GPS待ち</div>
     <div id="north" style="position:absolute;left:10px;top:42px;width:46px;height:46px;border-radius:23px;background:rgba(255,255,255,.92);box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center"><div style="font-size:15px;font-weight:900;line-height:1;text-align:center;color:#d62828">▲<br><span style="color:#111">北</span></div></div>
     <div id="warn"></div>
     <div id="noRoute">このデータには道順がありません<br><small>除雪マップで「📱 携帯ナビ用に書き出す」をし直して読み込んでください</small></div>
@@ -346,7 +348,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-2";   // ナビの版（直したら上げる）
+const VER="12/21-3";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -464,9 +466,10 @@ const vp=$("vp"), world=$("world"), rv=$("rv"), ov=$("ov"), img=$("mapImg");
 // 地図の向き：north＝北が上／head＝進む向きが上（現在地を中心に地図を回す）
 let orient=ST.get("orient","north"), headAng=0;
 function rotated(){ return orient==="head" && following && here && !calMode; }
+function placeNorth(){ const G=$("gps"); $("north").style.top=(G.offsetTop+G.offsetHeight+8)+"px"; }
 function applyView(){ const r=vp.getBoundingClientRect(), nb=$("north");
   if(rotated()){ world.style.transform=`translate(${r.width/2}px,${r.height*0.68}px) rotate(${-headAng}deg) scale(${view.z}) translate(${-here[0]}px,${-here[1]}px)`;
-    nb.style.display="flex"; nb.firstChild.style.transform=`rotate(${-headAng - northOffset()}deg)`; }
+    nb.style.display="flex"; placeNorth(); nb.firstChild.style.transform=`rotate(${-headAng - northOffset()}deg)`; }
   else { world.style.transform=`translate(${view.tx}px,${view.ty}px) scale(${view.z})`; nb.style.display="none"; } }
 // 地図の上が真北からどれだけ回っているか（位置合わせから）
 function northOffset(){ if(!fit) return 0; return Math.atan2(-fit.ai, fit.ar)*180/Math.PI; }
@@ -773,15 +776,15 @@ function onPos(x,y,accuracy){
 }
 let watchId=null;
 function startGPS(){
-  if(!navigator.geolocation){ $("gps").textContent="この携帯では GPS が使えません"; return; }
+  if(!navigator.geolocation){ $("gps").textContent="GPSなし"; return; }
   if(watchId!=null) navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(p=>{
     lastFix=p.coords; const a=Math.round(p.coords.accuracy);
-    $("gps").textContent=`GPS ±${a}m`+(fit?"":"（位置合わせ前）"); $("gps").style.background=a<=12?"rgba(220,255,220,.95)":a<=30?"rgba(255,245,200,.95)":"rgba(255,220,220,.95)";
+    $("gps").textContent=`GPS±${a}m`+(fit?"":" 未合わせ"); $("gps").style.background=a<=12?"rgba(220,255,220,.95)":a<=30?"rgba(255,245,200,.95)":"rgba(255,220,220,.95)";
     if(sim) return;
     if(calMode) { render(); return; }
     if(fit){ const q=fit.f(p.coords.latitude,p.coords.longitude); onPos(q[0],q[1],p.coords.accuracy); }
-  }, e=>{ $("gps").textContent = e.code===1 ? "位置情報が許可されていません（設定で許可）" : "GPS を受信できません"; }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
+  }, e=>{ $("gps").textContent = e.code===1 ? "位置情報未許可" : "GPS受信なし"; }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
 }
 let lastFix=null;
 
@@ -1132,7 +1135,7 @@ function layoutFabs(){ const ids=["menuBtn","zIn","zOut","tStartBtn","tEndBtn"],
   const one=(H-22)/(ids.length+1), two=one<34, step=Math.max(34,Math.min(54,two?(H-22)/4:one)), h=Math.round(step-6);   /* 下の列の1つ分をあけて右の列を並べる。低すぎるときは右の列を2列に */
   ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=3?i-3:i; b.style.right=two&&i>=3?"68px":""; b.style.top=Math.round(8+j*step+(!two&&i>=3?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; });
   [["allBtn","10px",""],["obsBtn","70px",""],["follow","","10px"],["oriBtn","10px","",1]].forEach(([k,l,r,up])=>{ const b=$(k); b.style.top=up?"8px":"auto"; b.style.bottom=up?"auto":"10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; b.style.borderRadius=h/2+"px"; });   /* 12/11-3：下の列も＋－と同じ大きさ */
-  $("gps").style.left="70px"; $("gps").style.right="70px"; $("gps").style.whiteSpace="nowrap"; $("gps").style.overflow="hidden"; $("gps").style.textOverflow="ellipsis"; $("warn").style.left="70px"; $("north").style.top=(16+h)+"px";
+  const G=$("gps"); G.style.top=(16+h)+"px"; G.style.left=(36-G.offsetWidth/2)+"px"; G.style.right="auto"; $("warn").style.left="70px"; placeNorth();   /* 12/21-3：GPS は向きのボタンの下の真ん中、北の印はその下 */
   const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
