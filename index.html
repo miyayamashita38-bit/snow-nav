@@ -326,7 +326,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/20-6";   // ナビの版（直したら上げる）
+const VER="12/20-7";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -920,7 +920,7 @@ function openRoutes(){ const g=$("rGrid"), P=DATA.plows||{}, cur=lockRoute!=null
   closeSheets(); $("routeSheet").classList.add("on"); const c=g.querySelector(".cur"); if(c) c.scrollIntoView({block:"center"}); }
 $("rClose").onclick=closeSheets; $("routeSheet").onclick=e=>{ if(e.target.id==="routeSheet") closeSheets(); };
 function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
-$("menuBtn").onclick=()=>{ $("mEndUndo").style.display=endUndoGet()?"":"none"; $("mCalPC").style.display=(DATA&&phoneCal().length>=2&&DATA.geo&&DATA.geo.length>=2)?"":"none";   /* 12/06-29：携帯で位置合わせしたときだけ出す */ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
+$("menuBtn").onclick=()=>{ $("mCal").style.display=(DATA&&!(DATA.geo&&DATA.geo.length>=2))?"":"none";   /* 12/20-7：位置合わせはふだん隠す。パソコンの位置合わせが入っていない地図のときだけ出す（SAB） */ $("mEndUndo").style.display=endUndoGet()?"":"none"; $("mCalPC").style.display=(DATA&&phoneCal().length>=2&&DATA.geo&&DATA.geo.length>=2)?"":"none";   /* 12/06-29：携帯で位置合わせしたときだけ出す */ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); $("mSim").textContent="🧪 テスト："+(sim?"オン":"オフ");
   const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：${VER}<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済：道順 ${done.size}・家 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
   $("menu").classList.add("on"); };
 $("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("hClose").onclick=closeSheets;
