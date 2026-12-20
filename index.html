@@ -325,7 +325,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/20-1";   // ナビの版（直したら上げる）
+const VER="12/20-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -460,6 +460,8 @@ function setHouseStart(s){ ST.set("hstart:"+MK(),s.id); hcur=s.id; saveProg(); [
 /* 12/13-1：向かう家が済なら、その次の未実施の家（◀ 戻る・次 ▶ で済の家をわざと選んだときだけ、その家のまま）。前は済にした6番に赤い点滅・点線が残り続けた */
 let hcurPick=null;
 function nextStop(){ const c=hcur!=null&&STOPS.find(s=>s.id===hcur); if(c&&(!doneH.has(c.id)||hcurPick===c.id)) return c; if(c) return houseAfter(c,true); return houseOrder().find(s=>!doneH.has(s.id)); }   /* 12/12-10：道順モードも家モードと同じ次の家 */
+/* 12/20-2：済で次の家へ移ったら、地図をその家が真ん中に来るように（SAB）。現在地ボタンで GPS について行くのに戻る */
+function focusNext(){ const t=nextStop(); if(!t) return; following=false; updFollow(); const z=stdZoom(); if(view.z<z) view.z=z; centerOn(t.x,t.y); }
 function skipDoneHcur(s){ if(hcur===s.id){ hcurPick=null; setHcur(houseAfter(s,true)); } }
 /* 12/13-1：一覧で押した家を地図の真ん中に */
 function goHouse(s){ closeSheets(); setHcur(s); hcurPick=s.id; say((s.n?s.n+"番 ":"")+(s.t||"")+(doneH.has(s.id)?" 済":""));   /* 12/13-17：一覧で押した家を「向かう家」にもする（SAB） */ following=false; updFollow(); const z=stdZoom(); if(view.z<z) view.z=z; centerOn(s.x,s.y); render(); hFlash(""); }
@@ -834,7 +836,7 @@ function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12
   $("hState").textContent="今は "+(dn?"済":"未実施")+"　→ 押して選ぶ（家モードと共通）";
   // 済／未（まだ）を選ぶ。今の方を緑・青で塗る。済にした家もいつでも未に戻せる
   $("hDone").style.cssText="flex:1"+(dn?";background:#2e9d4a;color:#fff;border-color:#2e9d4a":""); $("hNot").style.cssText="flex:1"+(!dn?";background:#1d63c9;color:#fff;border-color:#1d63c9":"");   /* 12/12-10：id の重なりを直した */
-  const setSt=v=>{ if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); if(v) skipDoneHcur(s); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); render(); };
+  const setSt=v=>{ if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); const h0=hcur; if(v) skipDoneHcur(s); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); if(hcur!==h0) focusNext(); render(); };
   $("hDone").onclick=()=>setSt(true); $("hNot").onclick=()=>setSt(false);
   $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
   closeSheets(); $("hSheet").classList.add("on"); }
@@ -878,7 +880,7 @@ function setMode(m){ if(m==="route"&&noRoutes()){ alert("この号車のデー�
   say(m==="house"?"家モードです":"道順モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
 
 $("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
-$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; doneH.add(nx.id); setHcur(houseAfter(nx,true)); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); render(); hFlash((nx.n?nx.n+"番 ":"")+"済 →"); };
+$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; doneH.add(nx.id); setHcur(houseAfter(nx,true)); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"済 →"); };
 /* 12/12-15：道順モードは、選んでいる（向かう）家を下のボタンのすぐ上の段にいつも出す（SAB「どの家が選択中か分かりやすく」）。押すとその家を地図の真ん中に */
 let hFlashPre="", hFlashT=null;
 /* 12/13-1：家の段を押すと家の一覧（前は地図の真ん中へ。一覧で家を押すと地図がその家へ飛ぶ） */
@@ -892,7 +894,7 @@ function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop
 $("hPrev").onclick=()=>hStep(-1);
 $("hNext").onclick=()=>hStep(1);
 $("hList").onclick=()=>$("mList").onclick();
-$("hUndo").onclick=()=>{ const nx=nextStop(); if(!nx){ say("向かっている家がありません"); return; } doneH.delete(nx.id); setHcur(houseAfter(nx,false)); say((nx.n?nx.n+"番 ":"")+"未実施"); render(); hFlash((nx.n?nx.n+"番 ":"")+"未実施 →"); };
+$("hUndo").onclick=()=>{ const nx=nextStop(); if(!nx){ say("向かっている家がありません"); return; } doneH.delete(nx.id); setHcur(houseAfter(nx,false)); say((nx.n?nx.n+"番 ":"")+"未実施"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"未実施 →"); };
 // ルートを選んだら、その始まりを画面に出す。選んだルートの上に来たら自動で現在地について行く
 let autoFollow=false;
 function showJump(){ saveProg(); following=false; autoFollow=true; updFollow(); const p=pointAt(prog); centerOn(p[0],p[1]); render(); }
