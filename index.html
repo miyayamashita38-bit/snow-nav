@@ -348,7 +348,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-7";   // ナビの版（直したら上げる）
+const VER="12/21-8";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1139,7 +1139,7 @@ function layoutFabs(){ const ids=["menuBtn","zIn","zOut"], H=$("vp").clientHeigh
   [["allBtn","10px",""],["obsBtn","70px",""],["follow","","10px"],["oriBtn","10px","",1]].forEach(([k,l,r,up])=>{ const b=$(k); b.style.top=up?"8px":"auto"; b.style.bottom=up?"auto":"10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; const tf=b.classList.contains("tFab"); b.style.borderRadius=(tf?10:h/2)+"px"; if(tf) b.style.fontSize=(h<40?11:13)+"px"; });   /* 12/21-6：下の列＝全体図・印・…・現在地 */
   /* 12/21-7：タコ開始・終了は左の列（全体図の上に 終了→開始 の順で積む、SAB） */
   [["tEndBtn",1],["tStartBtn",2]].forEach(([k,j])=>{ const b=$(k); b.style.left="10px"; b.style.right="auto"; b.style.top="auto"; b.style.bottom=Math.round(10+j*(h+8))+"px"; b.style.height=h+"px"; b.style.borderRadius="10px"; b.style.fontSize=(h<40?11:13)+"px"; });   /* 12/11-3：下の列も＋－と同じ大きさ */
-  const G=$("gps"); G.style.top=(16+h)+"px"; G.style.left=(36-G.offsetWidth/2)+"px"; G.style.right="auto"; $("warn").style.left="70px"; placeNorth();   /* 12/21-3：GPS は向きのボタンの下の真ん中、北の印はその下 */
+  const G=$("gps"); G.style.top=(16+h)+"px"; G.style.left="4px";   /* 12/21-8：GPS は一番左に寄せる（SAB） */ G.style.right="auto"; $("warn").style.left="70px"; placeNorth();   /* 12/21-3：GPS は向きのボタンの下の真ん中、北の印はその下 */
   const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
