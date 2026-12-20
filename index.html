@@ -182,6 +182,24 @@
   .tRow { display:flex; align-items:center; gap:8px; padding:5px 2px; border-bottom:1px solid #eee; font-size:15px; line-height:1.3; }
   .tRow .tx { flex:1; } .tRow b { font-size:17px; } .tRow .tAt { font-size:15px; font-weight:800; color:#1d63c9; }
   .tRow button { height:36px; border-radius:8px; border:2px solid #d62828; color:#d62828; background:#fff; font-weight:800; padding:0 10px; }
+  /* ==== 12/20-15：薄暗い運転席でも目立つボタンの色（SAB）。白地・暗い地のボタンをやめ、はっきりした色＋白い縁＋白い太字に ==== */
+  /* 地図の操作（☰・＋・－・全体図・現在地・北が上）＝オレンジ。選んでいる時（現在地・全体図）は青地・黄色の枠 */
+  .fab:not(.tFab), #oriBtn { background:#ef7d00; color:#fff; border:3px solid #fff !important; box-shadow:0 2px 8px rgba(0,0,0,.6); }
+  #oriBtn span { color:#fff !important; }
+  #oriBtn svg { width:calc(var(--ori,30px) - 7px) !important; height:calc(var(--ori,30px) - 7px) !important; }   /* 白い縁の分だけ絵を小さく（「北が上」が切れないように） */
+  .fab.tFab { border:3px solid #fff !important; }
+  #obsBtn { border:3px solid #fff !important; }
+  /* 上：号車＝黄色、選んでいないモード＝明るめの灰に白字、ルートの ◀ ▶・ルート N ＝オレンジ */
+  #modeBar button#carBtn { background:#ffd400 !important; color:#111 !important; border-color:#fff !important; }
+  #modeBar button#carBtn::after { color:#111 !important; }
+  #modeBar button:not(.on):not(#carBtn) { background:#5a636e !important; color:#fff !important; border-color:#c9ced4 !important; }
+  #top.r .rArrow, #top.r #routeNo { background:#ef7d00 !important; border-color:#fff !important; color:#fff !important; }
+  #top.r #routeNo::after { color:#fff !important; }
+  /* 下：戻る・次＝水色、未実施＝赤、済＝緑。全部に白い縁 */
+  #bottom button { border:3px solid #fff !important; }
+  #hPrev, #hNext, #prevR, #nextR { background:#0096d6 !important; color:#fff !important; }
+  #hUndo { background:#e02020 !important; }
+  #doneBtn { background:#1fa84a !important; color:#fff !important; }
 </style>
 </head>
 <body>
@@ -327,7 +345,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/20-14";   // ナビの版（直したら上げる）
+const VER="12/20-15";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -876,7 +894,7 @@ function setModeUI(){ const H=navMode==="house";
   $("prevR").textContent=H?"↩ 未実施":"◀ ルート"; $("prevR").style.background=H?"#d62828":""; $("prevR").style.color=H?"#fff":"";   /* 家モード：最後に済にした家を未実施に戻す（赤） */  $("doneBtn").style.display=STOPS.length?"":"none"; $("bottom").classList.toggle("h",false); $("bottom").classList.toggle("rh",STOPS.length>0);   /* 12/12-13：家モードも道順モードと同じ1段（◀戻る・次▶・一覧・未実施・✓済）に統一（SAB） */ /* 12/12-10：道順モードも家の操作を下の段に */ $("nextR").textContent=H?"一覧":"ルート ▶";
   $("nextHouse").style.display="none";   /* 12/20-3：家モードも向かう家は下の黄色い段（道順モードと同じ、SAB）。上の白い帯は出さない */ $("tModeR").className="r"+(H?"":" on"); $("tModeH").className="h"+(H?" on":""); $("top").className=H?"h":"r";
   $("oriBtn").innerHTML=orient==="north"?ORI_N:ORI_H; }
-const ORI_N='<svg viewBox="0 0 40 40"><text x="20" y="10" text-anchor="middle" font-size="10" font-weight="900" fill="#d62828" font-family="sans-serif">N</text><circle cx="20" cy="23" r="15" fill="none" stroke="#222" stroke-width="2"/><path d="M20 10 L25 23 L15 23 Z" fill="#d62828"/><path d="M20 36 L25 23 L15 23 Z" fill="#9aa0a6"/><circle cx="20" cy="23" r="2" fill="#222"/></svg><span>北が上</span>';
+const ORI_N='<svg viewBox="0 0 40 40"><text x="20" y="10" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="sans-serif">N</text><circle cx="20" cy="23" r="15" fill="none" stroke="#fff" stroke-width="2"/><path d="M20 10 L25 23 L15 23 Z" fill="#d62828"/><path d="M20 36 L25 23 L15 23 Z" fill="#9aa0a6"/><circle cx="20" cy="23" r="2" fill="#222"/></svg><span>北が上</span>';
 const ORI_H='<svg viewBox="0 0 40 40"><path d="M20 3 L34 36 L20 28 L6 36 Z" fill="#1d63c9" stroke="#0b3a80" stroke-width="2" stroke-linejoin="round"/></svg><span>進行方向</span>';
 function setOrient(o){ orient=o; ST.set("orient",o); setModeUI(); closeSheets(); following=true; updFollow(); const p=here||pointAt(prog); centerOn(p[0],p[1]); draw();
   say(o==="head"?"進む向きを上にします":"北を上にします"); }
@@ -1095,11 +1113,13 @@ function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r
   if(a.className!==ca) a.className=ca; if(b.className!==cb) b.className=cb;
   a.innerHTML=sOk?"タコ<br>開始✓":"タコ<br>開始"; b.innerHTML=eOk?"タコ<br>終了✓":"タコ<br>終了"; }
 // 右の列（＋・－・現在地・全体図・☰・タコ開始・タコ終了）は地図の高さに合わせて間隔を詰める
+/* 12/20-15：北が上（向きのボタン）は地図の左上へ（SAB）。GPS の表示・赤い帯はその右、回っている時の北の印はその下。下の列は 全体図・⚠印 … 現在地 */
 /* 12/20-10：全体図を地図の一番下の列の左端（北が上・⚠印はその右）、現在地を一番下の列の右端へ（SAB）。右の列は ☰・＋・－・タコ開始・タコ終了 */
 function layoutFabs(){ const ids=["menuBtn","zIn","zOut","tStartBtn","tEndBtn"], H=$("vp").clientHeight; if(!H) return;
   const one=(H-22)/(ids.length+1), two=one<34, step=Math.max(34,Math.min(54,two?(H-22)/4:one)), h=Math.round(step-6);   /* 下の列の1つ分をあけて右の列を並べる。低すぎるときは右の列を2列に */
   ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=3?i-3:i; b.style.right=two&&i>=3?"68px":""; b.style.top=Math.round(8+j*step+(!two&&i>=3?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; });
-  [["allBtn","10px",""],["oriBtn","70px",""],["obsBtn","130px",""],["follow","","10px"]].forEach(([k,l,r])=>{ const b=$(k); b.style.top="auto"; b.style.bottom="10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; b.style.borderRadius=h/2+"px"; });   /* 12/11-3：下の列も＋－と同じ大きさ */
+  [["allBtn","10px",""],["obsBtn","70px",""],["follow","","10px"],["oriBtn","10px","",1]].forEach(([k,l,r,up])=>{ const b=$(k); b.style.top=up?"8px":"auto"; b.style.bottom=up?"auto":"10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; b.style.borderRadius=h/2+"px"; });   /* 12/11-3：下の列も＋－と同じ大きさ */
+  $("gps").style.left="70px"; $("gps").style.right="70px"; $("gps").style.whiteSpace="nowrap"; $("gps").style.overflow="hidden"; $("gps").style.textOverflow="ellipsis"; $("warn").style.left="70px"; $("north").style.top=(16+h)+"px";
   const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
