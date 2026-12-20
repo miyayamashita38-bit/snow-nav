@@ -222,6 +222,7 @@
 
 <div class="sheet" id="menu"><div class="box">
   <div class="mTop"><h2>メニュー</h2><button class="big pri" id="mClose">✕ 閉じる</button></div>
+  <button class="big" id="mReset" style="background:#fff;color:#d62828;border-color:#d62828">↺ 進み具合をリセット</button><!-- 12/20-5：今の地図の済・道順・向かう家を最初に戻す（SAB）。12/20-5 メニューの一番上に（SAB） -->
   <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
   <button class="big" id="mEndUndo" style="display:none;background:#d62828;color:#fff;border-color:#d62828">↩ 作業を終える前に戻す</button>
   <button class="big" id="mList" style="display:none">🏠 家の一覧</button><!-- 12/06-31：メニューからは隠す（家モードの下の「一覧」から開く。中の処理は一覧を開く関数として使う） -->
@@ -325,7 +326,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/20-4";   // ナビの版（直したら上げる）
+const VER="12/20-5";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1128,6 +1129,11 @@ function endToast(h,sub,bg){ const t=document.createElement("div");
   t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+bg+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
   t.innerHTML='<div style="font-size:26px;white-space:nowrap">'+h+'</div><div style="font-size:17px;font-weight:700;margin-top:8px">'+sub+'</div><div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
   t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },6000); }
+/* 12/20-5：メニューの「進み具合をリセット」（SAB）。今の地図の家の済を全部 未実施・道順をルート1・向かう家と始める家を最初の家に。地図・位置合わせ・稼働記録・障害物・設定は残す */
+$("mReset").onclick=()=>{ if(!DATA) return; if(!confirm("⚠ 進み具合をリセットします（"+(CAR||"")+"｜"+(DATA.name||"")+"）\n\n・家の済 → 全部「未実施」\n・道順 → ルート1の始まり\n・向かう家 → 最初の家\n\n地図・位置合わせ・稼働記録・障害物・設定は残ります。\nよろしいですか？")) return;
+  doneH=new Set(); done=new Set(); hcur=null; hcurPick=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); ST.set("hstart:"+MK(),null); said.clear(); saveProg();
+  closeSheets(); following=true; updFollow(); const p=here||pointAt(0); view.z=stdZoom(); centerOn(p[0],p[1]); render();
+  endToast("↺ リセットしました","家の済を全部「未実施」に<br>道順をルート1に戻しました","#d62828"); sayLater("リセットしました"); };
 $("tSave").onclick=endDay; $("tUndo").onclick=endUndo; $("mEndUndo").onclick=endUndo;   // 12/06-35：稼働記録の「履歴に残す」と「今日の作業を終える」を1つに
 // 12/06-39：上の行のコメントの後ろに入っていて効いていなかった閉じるボタン（と外側タップで閉じる）を別の行に
 $("tClose").onclick=()=>{ tBtnUpd(); closeSheets(); }; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
