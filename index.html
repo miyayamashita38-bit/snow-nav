@@ -325,7 +325,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/17-2";   // ナビの版（直したら上げる）
+const VER="12/20-1";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -783,7 +783,10 @@ vp.addEventListener("pointerup",endPtr); vp.addEventListener("lostpointercapture
 function screenToMap(e){ const r=vp.getBoundingClientRect(); const m=new DOMMatrix(getComputedStyle(world).transform).inverse(); const q=m.transformPoint(new DOMPoint(e.clientX-r.left, e.clientY-r.top)); return [q.x,q.y]; }
 // 回っている地図をさわったら、北が上に戻してから動かす（📍で元に戻る）
 function unrotate(){ if(!rotated()) return; following=false; centerOn(here[0],here[1]); updFollow(); draw(); }
-function onTap(e){ try{ onTap0(e); }catch(er){ tapMsg(e,"⚠ "+(er&&er.message||er)); } }   /* 12/13-16：途中で止まったら理由を出す（何も出ない原因を調べるため） */
+function onTap(e){ tapAt=Date.now(); try{ onTap0(e); }catch(er){ tapMsg(e,"⚠ "+(er&&er.message||er)); } }
+/* 12/20-1：地図を押して家の画面が開いた直後、指を離した「クリック」がその画面の外側（暗い所）に届いてすぐ閉じていた（SAB「道順モードで家を済にできない」）。地図を押してから 0.5 秒のクリックは捨てる */
+let tapAt=0;
+window.addEventListener("click",e=>{ if(Date.now()-tapAt<500&&!vp.contains(e.target)){ e.stopPropagation(); e.preventDefault(); } },true);   /* 12/13-16：途中で止まったら理由を出す（何も出ない原因を調べるため） */
 function onTap0(e){ if(!DATA) return; const [x,y]=screenToMap(e);
   if(calMode){ calTap(x,y); return; }
   if(obsTapMode){ obsTapMode=false; obsBarShow(); obsNewAt(x,y); return; }   // 12/10-1：障害物の印を付ける
@@ -881,7 +884,8 @@ let hFlashPre="", hFlashT=null;
 /* 12/13-1：家の段を押すと家の一覧（前は地図の真ん中へ。一覧で家を押すと地図がその家へ飛ぶ） */
 $("hFlash").onclick=()=>$("mList").onclick(); $("nextHouse").onclick=()=>$("mList").onclick();
 function hBarUpd(){ const el2=$("hFlash"); if(!el2) return; const on=!!DATA&&navMode==="route"&&STOPS.length>0; el2.classList.toggle("on",on); if(!on) return; const t=nextStop();
-  el2.innerHTML=(hFlashPre?`<span style="font-size:15px;color:#9fe3a8">${esc(hFlashPre)}</span>`:`<span style="font-size:14px;color:#aab">向かう家</span>`)+(t?`<span class="no" style="background:${colorOf(t)}">${esc(t.n||"・")}</span><span class="nm">${esc(t.t||"（名前なし）")}</span><span class="st">${doneH.has(t.id)?"済":"未実施"}</span>`:`<span class="nm">全部 済です</span>`); }
+  /* 12/20-1：GPS のたびに中身を作り直すと、押している最中の段が消えて押せないことがある → 中身が変わった時だけ書き換える */
+  const h2=(hFlashPre?`<span style="font-size:15px;color:#9fe3a8">${esc(hFlashPre)}</span>`:`<span style="font-size:14px;color:#aab">向かう家</span>`)+(t?`<span class="no" style="background:${colorOf(t)}">${esc(t.n||"・")}</span><span class="nm">${esc(t.t||"（名前なし）")}</span><span class="st">${doneH.has(t.id)?"済":"未実施"}</span>`:`<span class="nm">全部 済です</span>`); if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
 function hFlash(pre){ hFlashPre=pre||""; hBarUpd(); clearTimeout(hFlashT); if(hFlashPre) hFlashT=setTimeout(()=>{ hFlashPre=""; hBarUpd(); },6000); }
 // 12/06-7：家モードの ◀ 戻る・次 ▶（家を1軒ずつ選ぶ、済かどうかは変えない）・未実施（この家を未実施にして次の家へ）・一覧
 function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop(); let i=nx?o.indexOf(nx):(d>0?-1:0); const t=o[(i+d+o.length)%o.length]; setHcur(t); hcurPick=t.id; say((t.n?t.n+"番 ":"")+(t.t||"")+(doneH.has(t.id)?" 済":"")); following=false; updFollow(); centerOn(t.x,t.y); render(); hFlash(""); }   // 12/06-36：選んだ家を地図の真ん中に（現在地ボタンで戻る）
