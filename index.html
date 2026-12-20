@@ -325,7 +325,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/20-3";   // ナビの版（直したら上げる）
+const VER="12/20-4";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -395,7 +395,7 @@ function buildPath(){
     .sort((a,b)=>a.s-b.s);
 }
 function proj(g,x,y){ const dx=g.b[0]-g.a[0], dy=g.b[1]-g.a[1]; let t=((x-g.a[0])*dx+(y-g.a[1])*dy)/(g.L*g.L); t=Math.max(0,Math.min(1,t));
-  const px=g.a[0]+dx*t, py=g.a[1]+dy*t; return {d:Math.hypot(x-px,y-py), s:g.s0+g.L*t, x:px, y:py}; }
+  const px=g.a[0]+dx*t, py=g.a[1]+dy*t; return {d:Math.hypot(x-px,y-py), s:g.s0+Math.min(g.L*t,g.L-1e-6), x:px, y:py}; }   /* 12/20-4：区間の終わりちょうどだと次の区間（次のルート）と見なされたので、ほんの少し手前に */
 function segAt(s){ if(!SEGS.length){ const c=DATA?[DATA.w/2,DATA.h/2]:[0,0]; return {a:c,b:c,s0:0,L:1,route:0,plow:null,move:true}; }   // 12/12-2：道順0本（家だけのデータ）でも止まらない
   let lo=0, hi=SEGS.length-1; while(lo<hi){ const m=(lo+hi+1)>>1; if(SEGS[m].s0<=s) lo=m; else hi=m-1; } return SEGS[lo]; }
 function pointAt(s){ const g=segAt(Math.max(0,Math.min(TOTAL,s))); const t=Math.max(0,Math.min(1,(s-g.s0)/g.L)); return [g.a[0]+(g.b[0]-g.a[0])*t, g.a[1]+(g.b[1]-g.a[1])*t]; }
@@ -410,12 +410,14 @@ let lockRoute=null;
 function setLock(no){ lockRoute=no; ST.set(CK("lock"),no); }
 function locate(x,y,global){
   const back=40*PXM(), fwd=global?TOTAL:250*PXM(); let best=null; const cand=[];
-  for(const g of SEGS){ if(!global && (g.s0+g.L<prog-back || g.s0>prog+fwd)) continue; if(!global && lockRoute!=null && g.route!==lockRoute) continue;
+  /* 12/20-4：ルートは自分で ◀▶・一覧で変えるまで、いつも今のルートだけを探す（近くの別のルートへ勝手に変わっていた、SAB） */
+  const lk=lockRoute!=null?lockRoute:segAt(prog).route;
+  for(const g of SEGS){ if(!global && (g.s0+g.L<prog-back || g.s0>prog+fwd)) continue; if(!global && g.route!==lk) continue;
     const q=proj(g,x,y); cand.push(q); if(!best||q.d<best.d) best=q; }
   // 往復で同じ道を2回通るときは、いちばん近い道の候補（15m 以内）のうち、道順で今の位置にいちばん近い方（＝先に通る方）にする
   if(!global && best){ const tol=best.d+15*PXM(); let bc=1e18;
     cand.forEach(q=>{ if(q.d>tol) return; const c=q.s>=prog? q.s-prog : (prog-q.s)*2; if(c<bc){ bc=c; best=q; } }); }
-  // 選んだルートの終わりまで来たら、ふつうの探し方に戻す
+  // （12/20-4 からは、ルートの終わりでも固定のまま）
   return best; }
 
 // ---- 声 ----
@@ -741,7 +743,7 @@ function onPos(x,y,accuracy){
     $("warn").textContent=`現在地は地図の外です（地図の端から${compass(x-cx,y-cy)}へ 約${fmtM(d)}）`; $("warn").style.display="block"; render(); return; }
   if(navMode==="house"){ $("warn").style.display="none"; if(following && !calMode) centerOn(x,y); render(); return; }
   const q=locate(x,y,false);
-  if(q && toM(q.d)<40){ if(q.s>prog-40*PXM()) prog=q.s; offRoute=0; if(autoFollow){ autoFollow=false; following=true; updFollow(); } if(lockRoute!=null && toM(routeEnd(lockRoute)-q.s)<15) setLock(null); $("warn").style.display="none"; saveProg(); }
+  if(q && toM(q.d)<40){ if(q.s>prog-40*PXM()) prog=q.s; offRoute=0; if(autoFollow){ autoFollow=false; following=true; updFollow(); } /* 12/20-4：ルートの終わりでも固定を外さない（次のルートへは自分で） */ $("warn").style.display="none"; saveProg(); }
   else { offRoute++; const gq=locate(x,y,true); const d=q?toM(q.d):99; $("warn").innerHTML=lockRoute!=null?`ルート ${lockRoute} の${toM(prog-routeStart(lockRoute))<15?"始まり":"道"}まで 約${fmtM(toM(Math.hypot(pointAt(prog)[0]-x,pointAt(prog)[1]-y)))}`:`道順から ${fmtM(gq?toM(gq.d):d)} 離れています<div class="wTap">👆 押すと近くの道順から再開</div>`; $("warn").style.display=lockRoute!=null?"none":"block"; }   // 「ルートNの始まりまで 約○m」は出さない（ユーザー希望）
   if(following && !calMode) centerOn(x,y);
   render();
@@ -931,7 +933,7 @@ $("lReset").onclick=()=>{   /* 12/13-1：済は両モード共通になったの
   undoH={list:[...doneH], hcur}; doneH=new Set(); hcur=null; said.clear(); saveProg(); render(); $("mList").onclick(); sayLater("全部 未実施にしました。間違えたときは、元に戻すを押してください"); };
 $("warn").onclick=()=>{ if($("warn").textContent.startsWith("道順から")) resumeNear(); };
 // 12/06-27：メニューから外し、赤い帯「道順から ○m 離れています」を押すと近くの道順から再開
-function resumeNear(){ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } setLock(null); const q=locate(here[0],here[1],true); if(q){ prog=q.s; saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
+function resumeNear(){ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } setLock(null); const q=locate(here[0],here[1],true); if(q){ prog=q.s; setLock(segAt(prog).route); saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
 $("mCal").onclick=startCal;
 $("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデータにはパソコンの位置合わせが入っていません。\nパソコンの除雪マップで位置合わせをしてから「📱 携帯ナビ用に書き出す」をやり直し、そのファイルを読み込んでください。"); return; }
   ST.set("cal:"+MK(),[]); refit(); buildPath(); closeSheets(); render(); alert(`パソコンの位置合わせ（${DATA.geo.length}点・ずれ 約${Math.round(fit.err)}m）を使います。`); };
