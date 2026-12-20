@@ -375,7 +375,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-24";   // ナビの版（直したら上げる）
+const VER="12/21-26";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -535,7 +535,7 @@ function drawRoutes(){ const R=DATA&&DATA.routeSvg;
   /* 12/21-21：今のルートの番号の丸のまわりに黄色い輪（点滅していても場所が分かるように、SAB） */
   let ring=""; const cr=R[cur-1]; if(cr&&cr.badge) for(const m of cr.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)"/g)){ const x=+m[1], y=+m[2], rr=+m[3]; ring+=`<circle cx="${x}" cy="${y}" r="${rr*1.5}" fill="none" stroke="#1b1f24" stroke-width="${rr*0.62}"/><circle cx="${x}" cy="${y}" r="${rr*1.5}" fill="none" stroke="#ffd400" stroke-width="${rr*0.42}"/>`; }
   /* 12/21-24：黄色い輪も半透明にして、向かう家の赤い輪と同じ点滅に（SAB） */
-  rv.innerHTML=h+c+l+`<g class="blink" style="animation-delay:-${(performance.now()%1200)/1000}s"><g opacity=".7">${ring}</g>${cu}</g>`+(HM?"":b)+(HM?(HS.num||""):"")+(HS.lab||""); }
+  rv.innerHTML=h+c+l+`<g class="blink" style="animation-delay:-${(performance.now()%1200)/1000}s">${cu}</g>`+(HM?"":b)+(HM?(HS.num||""):"")+(HS.lab||""); }
 function draw(){
   ov.innerHTML="";
   const sw=1/view.z;   // 画面上で同じ太さに見せる
@@ -565,6 +565,10 @@ function draw(){
   if(nx){ const H=true, gr=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov);
     /* 12/21-21：向かう家の印は小さい方の輪1つだけ・線を細く（SAB「二重丸でなく円は一つ」） */
     [[nx.x,nx.y],...(nx.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:16*sw,fill:"rgba(255,45,85,.22)",stroke:"#ff2d55","stroke-width":3.5*sw},gr)); }
+  /* 12/21-25：今のルートの番号の黄色い輪は、向かう家の赤い輪と同じ大きさ（画面で半径16px・線3.5px）・半透明・同じ点滅（SAB） */
+  if(navMode==="route" && SEGS.length && DATA.routeSvg){ const cr=DATA.routeSvg[(lockRoute!=null?lockRoute:segAt(prog).route)-1];
+    if(cr&&cr.badge){ const gy=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`,opacity:.8},ov);
+      for(const m of cr.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)"/g)) el("circle",{cx:+m[1],cy:+m[2],r:Math.max(16*sw,+m[3]*1.3),fill:"rgba(255,212,0,.22)",stroke:"#ffd400","stroke-width":3.5*sw},gy); } }
   // 道順の上の自分の位置
   if(navMode==="route"){ const pp=pointAt(prog); el("circle",{cx:pp[0],cy:pp[1],r:5*sw,fill:"#fff",stroke:"#111","stroke-width":2*sw},ov); }
   // 位置合わせの点
@@ -971,7 +975,9 @@ let autoFollow=false;
 function showJump(){ saveProg();
   /* 12/21-1：ルートを変えても「全体図」「現在地」の選んでいる方を外さない（SAB）。全体図＝全体図のまま、現在地＝現在地について行くまま。どちらも選んでいない時だけ前と同じ（ルートの始まりを出し、その上に来たら現在地へ） */
   if(allOn){ autoFollow=false; following=false; fitAll(); updFollow(); render(); return; }
-  if(following){ autoFollow=false; updFollow(); fitRouteAround(lockRoute!=null?lockRoute:segAt(prog).route); render(); return; }
+  /* 12/21-26：現在地の時は縮尺を変えない（SAB「縮尺が変わりすぎて見にくい」）。12/21-2 の fitRouteAround はやめ、今の縮尺のまま現在地を真ん中に */
+  /* 12/21-26：選んだルートを地図の真ん中に、縮尺は今のまま（SAB）。8秒たつと現在地へ戻る */
+  if(following){ autoFollow=false; updFollow(); centerRoute(lockRoute!=null?lockRoute:segAt(prog).route); render(); return; }
   autoFollow=true; updFollow(); const p=pointAt(prog); centerOn(p[0],p[1]); render(); }
 $("nextR").onclick=()=>{ if(navMode==="house"){ $("mList").onclick(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const r=DATA.routes.find(r=>r.no>cur)||DATA.routes[0]; if(r) jumpRoute(r.no); };   /* 12/16-1：最後の次は最初へ（ループ、SAB） */
 $("rPrev").onclick=e=>{ e.stopPropagation(); $("prevR").onclick(); }; $("rNext").onclick=e=>{ e.stopPropagation(); $("nextR").onclick(); };   /* 12/12-12：上の ◀▶ */
@@ -981,6 +987,19 @@ $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s
 const isLastR=no=>!!DATA.routes.length&&no===DATA.routes[DATA.routes.length-1].no;
 function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
 /* 12/21-17：「ルートN」を押すと、ルートを選ぶ画面ではなく、今のルート全体を地図に映す（SAB）。全体図・現在地の選択はそのまま、8秒で戻る */
+/* 12/21-26：現在地でルートを変えた時は、選んだルートを真ん中に。縮尺は2種類だけ（SAB）：短いルート用（短い組のルートが全部入る）と長いルート用（一番長いルートも入る） */
+function routeBox(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return null; const xs=[], ys=[]; S.forEach(g=>{ xs.push(g.a[0],g.b[0]); ys.push(g.a[1],g.b[1]); });
+  return {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}; }
+function routeFitZ(b){ const r=vp.getBoundingClientRect(), W=r.width-2*76, Hh=r.height-64-72, dx=Math.max(1,b.x1-b.x0), dy=Math.max(1,b.y1-b.y0);
+  return Math.max(0.2,Math.min(stdZoom(), W/dx, Hh/dy)); }
+let ZTWO=null; function twoZooms(){ if(ZTWO) return ZTWO; const zs=[...new Set(SEGS.map(g=>g.route))].map(n=>routeBox(n)).filter(Boolean).map(routeFitZ).sort((a,b)=>a-b);
+  if(!zs.length) return {s:stdZoom(), l:stdZoom()}; let gi=-1, gr=1; for(let i=0;i<zs.length-1;i++){ const q=zs[i+1]/zs[i]; if(q>gr){ gr=q; gi=i; } }   // 縮尺が一番大きく離れる所で「長い」と「短い」に分ける
+  ZTWO={l:zs[0], s:gi<0?zs[0]:zs[gi+1]}; return ZTWO; }
+addEventListener("resize",()=>{ ZTWO=null; });
+function centerRoute(no){ const b=routeBox(no); if(!b) return; const r=vp.getBoundingClientRect(), T=twoZooms();
+  view.z=routeFitZ(b)>=T.s?T.s:T.l;
+  if(following||allOn) userPan=Date.now(); const Hh=r.height-64-72;
+  view.tx=r.width/2-(b.x0+b.x1)/2*view.z; view.ty=64+Hh/2-(b.y0+b.y1)/2*view.z; applyView(); draw(); }
 function showRoute(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return; const xs=[], ys=[]; S.forEach(g=>{ xs.push(g.a[0],g.b[0]); ys.push(g.a[1],g.b[1]); });
   const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), r=vp.getBoundingClientRect();
   if(following||allOn) userPan=Date.now();
@@ -1240,7 +1259,7 @@ function welcome(){ const w=$("welcome"); w.style.display="block";
 // プラウの呼び方：画面は H・L・R（大文字）、声は ヘッド・レフト・ライト
 const PLOW_SHOW={front:"H",left:"L",right:"R"}, PLOW_SAY={front:"ヘッド",left:"レフト",right:"ライト",v:"ブイ",rv:"エー"};
 function start(d){ setTimeout(updFollow,0);   /* 12/20-12：全体図・現在地の色を開いた直後から */ if(d.plows) for(const k in d.plows){ if(PLOW_SHOW[k]) d.plows[k].nm=PLOW_SHOW[k]; if(PLOW_SAY[k]) d.plows[k].say=PLOW_SAY[k]; }
-  DATA=d; BADGES=null; NUMC=null; LABP=null; LABR=null; $("welcome").style.display="none"; carLabel();
+  DATA=d; ZTWO=null; BADGES=null; NUMC=null; LABP=null; LABR=null; $("welcome").style.display="none"; carLabel();
   img.src=d.img; img.style.width=d.w+"px"; img.style.height=d.h+"px";
   ov.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("width",d.w); rv.setAttribute("height",d.h); rvKey=null; ov.setAttribute("width",d.w); ov.setAttribute("height",d.h);
   refit(); buildPath(); prog=Math.min(prog,TOTAL);
