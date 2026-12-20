@@ -271,10 +271,10 @@
   <button class="big" id="cLoad">📂 別の号車を読み込む</button>
 </div></div>
 <div class="sheet" id="listSheet"><div class="box" style="padding-top:0;padding-bottom:0">
-  <div style="position:sticky;top:0;background:#fff;padding:16px 0 8px;z-index:2;display:flex;align-items:center;gap:8px;border-bottom:1px solid #ddd"><h2 style="margin:0;font-size:19px;line-height:1.5">家の一覧（道順で通る順）</h2></div>
-  <button class="big" id="lReset" style="margin:8px 0 4px;background:#d62828;color:#fff;border-color:#d62828;font-weight:900">↺ 全部 未実施にする</button>
+  <!-- 12/21-5：マップに戻るを一番上（見出しと一緒に固定）、全部 未実施にするを一番下へ（SAB） -->
+  <div style="position:sticky;top:0;background:#fff;padding:16px 0 8px;z-index:2;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #ddd"><h2 style="margin:0;font-size:19px;line-height:1.5">家の一覧（道順で通る順）</h2><button class="big pri" id="lClose" style="margin:0;height:40px;min-height:0;font-size:18px">◀ マップに戻る</button></div>
   <div class="list" id="listBox"></div>
-  <div style="position:sticky;bottom:0;background:#fff;padding:6px 0 12px"><button class="big pri" id="lClose" style="margin:0;height:40px;min-height:0;font-size:18px">◀ マップに戻る</button></div>
+  <div style="padding:10px 0 14px"><button class="big" id="lReset" style="margin:0;background:#d62828;color:#fff;border-color:#d62828;font-weight:900">↺ 全部 未実施にする</button></div>
 </div></div>
 
 <div class="sheet" id="tacoSheet"><div class="box">
@@ -348,7 +348,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-4";   // ナビの版（直したら上げる）
+const VER="12/21-5";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
