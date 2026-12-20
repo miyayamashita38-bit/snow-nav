@@ -49,7 +49,7 @@
   #routeNo { font-size:23px; font-weight:900; white-space:nowrap; }
   /* 12/06-6：道順モードのルート番号は押せるボタンとわかるように縁取り＋▼ */
   #top.r #routeNo { background:#2b3038; border:3px solid #f08c00; border-radius:12px; padding:0 8px 0 10px; line-height:1.25; box-shadow:0 3px 0 #000; cursor:pointer; }
-  #top.r #routeNo::after { content:" ▼"; font-size:16px; color:#f08c00; vertical-align:middle; }
+  #top.r #routeNo::after { content:""; font-size:16px; color:#f08c00; vertical-align:middle; }
   #top.r #routeNo:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
   #plowBox { flex:1; text-align:center; font-size:23px; line-height:1.2; font-weight:900; border-radius:10px; padding:1px 6px; border:3px solid #fff; }
   #ahead { font-size:20px; font-weight:800; margin-top:5px; min-height:1.3em; color:#ffd84d; }
@@ -199,7 +199,7 @@
   /* 12/21-12：地図の上のボタンは全部、下が透けて見える半透明（磁石・印・GPS・北の印も、SAB） */
   #oriBtn { background:rgba(255,255,255,.7) !important; } #obsBtn { background:rgba(255,212,0,.7) !important; } #north { background:rgba(255,255,255,.7) !important; }
   .fab:not(.tFab) { background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24 !important; box-shadow:0 2px 6px rgba(0,0,0,.35); }
-  #oriBtn { background:#fff !important; border:3px solid #1b1f24 !important; padding:0 !important; }   /* 12/20-16：磁石のボタンは白地（SAB）、白い地図の上でも見えるよう黒い縁 */
+  #oriBtn { background:rgba(255,255,255,.7) !important; border:3px solid #1b1f24 !important; padding:0 !important; }   /* 12/20-16：磁石のボタンは白地（SAB）、白い地図の上でも見えるよう黒い縁 */
   #oriBtn svg { width:100% !important; height:100% !important; }   /* 12/20-16：磁石の絵をボタンいっぱいに（SAB） */   /* 12/20-16：文字をやめて磁石の絵だけ（SAB）、絵をボタンいっぱいに */   /* 白い縁の分だけ絵を小さく（「北が上」が切れないように） */
   .fab.tFab { border:3px solid #fff !important; }
   #obsBtn { border:3px solid #fff !important; }
@@ -367,7 +367,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-14";   // ナビの版（直したら上げる）
+const VER="12/21-17";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -484,7 +484,10 @@ function sayOnce(key,t){ if(said.has(key)) return; said.add(key); say(t); }
 const vp=$("vp"), world=$("world"), rv=$("rv"), ov=$("ov"), img=$("mapImg");
 // 地図の向き：north＝北が上／head＝進む向きが上（現在地を中心に地図を回す）
 let orient=ST.get("orient","north"), headAng=0;
-function rotated(){ return orient==="head" && following && here && !calMode; }
+/* 12/21-16：地図を指で動かしても「全体図」「現在地」の選択は外さない（SAB）。動かしている間と指を離して8秒はその場所のまま、そのあと選んでいる方へ自動で戻る（ボタンを押せばすぐ戻る） */
+let userPan=0; const PAN_HOLD=8000; const panning=()=>userPan&&Date.now()-userPan<PAN_HOLD;
+setInterval(()=>{ if(!userPan||panning()||ptrs.size) return; userPan=0; if(!DATA) return; if(allOn){ fitAll(); draw(); } else if(following){ const p=here||pointAt(prog); centerOn(p[0],p[1]); draw(); } },1000);
+function rotated(){ return orient==="head" && following && here && !calMode && !panning(); }
 function placeNorth(){ const G=$("gps"), nb=$("north"); nb.style.left="10px"; nb.style.top=(G.offsetTop+G.offsetHeight+8)+"px"; }
 function applyView(){ const r=vp.getBoundingClientRect(), nb=$("north");
   if(rotated()){ world.style.transform=`translate(${r.width/2}px,${r.height*0.68}px) rotate(${-headAng}deg) scale(${view.z}) translate(${-here[0]}px,${-here[1]}px)`;
@@ -536,7 +539,8 @@ function draw(){
       el("polyline",{points:pts,fill:"none",stroke:"#fff","stroke-width":18*sw,"stroke-linecap":"round"},gb);
       el("polyline",{points:pts,fill:"none",stroke:g.move?"#555":(P[g.plow]?P[g.plow].c:"#ffd84d"),"stroke-width":11*sw,"stroke-linecap":"round","stroke-dasharray":g.move?`${6*sw} ${6*sw}`:"none"},gb); } }
   // 家モードで全体図（全体が見えるくらい引いた時）は、未の家を自動で点滅（オレンジの輪）
-  if(navMode==="house" && !rotated()){ const r=vp.getBoundingClientRect(), allZ=Math.min(r.width/DATA.w, r.height/DATA.h);
+  /* 12/21-15：全部の家のオレンジの点滅はやめた（SAB「点滅が多すぎて分かりづらい」）。点滅は向かう家と、そこへの赤い点線だけ */
+  if(false && navMode==="house" && !rotated()){ const r=vp.getBoundingClientRect(), allZ=Math.min(r.width/DATA.w, r.height/DATA.h);
     if(view.z<=allZ*1.6){ const gu=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov);
       STOPS.forEach(s=>{ if(DS().has(s.id)) return; [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:11*sw,fill:"rgba(255,140,0,.25)",stroke:"#ff8c00","stroke-width":4*sw},gu)); }); } }
   // 済んだ家に灰色の×
@@ -545,7 +549,7 @@ function draw(){
   drawDoneGray();
   // 次の家：輪（家モード＝次に行く家、道順モード＝道順で次に通る家。どちらも点滅）
   const nx=nextStop();   // 道順モードも番号順：家モードで済にしていない家のうち、いちばん若い番号（家モードの次の家と同じ）
-  if(nx && navMode==="house" && here){ el("line",{x1:here[0],y1:here[1],x2:nx.x,y2:nx.y,stroke:"#ff2d55","stroke-width":4*sw,"stroke-dasharray":`${10*sw} ${7*sw}`,"stroke-linecap":"round"},ov); }
+  if(nx && navMode==="house" && here){ const gl=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov); el("line",{x1:here[0],y1:here[1],x2:nx.x,y2:nx.y,stroke:"#ff2d55","stroke-width":4*sw,"stroke-dasharray":`${10*sw} ${7*sw}`,"stroke-linecap":"round"},gl); }   /* 12/21-15：向かう家への赤い点線も点滅（SAB） */
   // 家モードでは次の家の輪を点滅（中を薄く塗って目立たせる）
   if(nx){ const H=true, gr=el("g",{class:"blink",style:`animation-delay:-${(performance.now()%1200)/1000}s`},ov);
     (nx.more||[]).forEach(([x,y])=>{ if(H) el("circle",{cx:x,cy:y,r:20*sw,fill:"rgba(255,45,85,.35)"},gr); el("circle",{cx:x,cy:y,r:16*sw,fill:"none",stroke:"#ff2d55","stroke-width":(H?6:5)*sw},gr); });   // グループのほかの建物
@@ -574,13 +578,14 @@ function numCircles(){ if(NUMC) return NUMC; NUMC=[]; const HS=DATA&&DATA.houseS
   return NUMC; }
 function drawDoneGray(){ const H=navMode==="house", g=el("g",{},ov); let h="";
   STOPS.forEach(s=>{ if(!doneH.has(s.id)) return; const pts=[[s.x,s.y],...(s.more||[])];
+    /* 12/21-15：済の家は薄い灰色で目立たなく（SAB）。家の形も薄い灰色でおおって色を消す */
+    if(s.sh&&s.sh.length) h+=shapeSvg(s.sh,'fill="#d9dcdf" fill-opacity=".92" stroke="#b9bdc2" stroke-width="'+(1/view.z)+'"');
     if(H){ pts.forEach(([x,y])=>{ let c=null, bd=3; numCircles().forEach(q=>{ const d=Math.hypot(q.x-x,q.y-y); if(d<bd){ bd=d; c=q; } }); const r=c?c.r*1.06:13;
-        h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#8a8f96" stroke="#fff" stroke-width="${r*0.09}"/>`;
-        if(s.n) h+=`<text x="${x}" y="${y+r*0.36}" font-size="${r}" font-weight="900" text-anchor="middle" fill="#fff">${esc(s.n)}</text>`; }); }
+        h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#c3c7cc" stroke="#fff" stroke-width="${r*0.09}"/>`;
+        if(s.n) h+=`<text x="${x}" y="${y+r*0.36}" font-size="${r}" font-weight="900" text-anchor="middle" fill="#f4f5f6">${esc(s.n)}</text>`; }); }
     /* 12/13-13：道順モードの済（SAB「灰色ではなく消えてしまう」＝薄い灰色が地図のふつうの建物と同じに見えた）→ 濃い灰色＋白い ✓ の丸（画面で見える大きさ） */
-    else { const sw=1/view.z, r=Math.max(8,13*sw);
-      if(s.sh&&s.sh.length) h+=shapeSvg(s.sh,'fill="#4f555c" fill-opacity=".82" stroke="#1b1f24" stroke-width="'+(1.5*sw)+'"');
-      pts.forEach(([x,y])=>{ h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#4f555c" stroke="#fff" stroke-width="${2.5*sw}"/><path d="M${x-r*.45} ${y+r*.02} L${x-r*.1} ${y+r*.38} L${x+r*.5} ${y-r*.35}" fill="none" stroke="#fff" stroke-width="${r*.26}" stroke-linecap="round" stroke-linejoin="round"/>`; }); } });
+    else { const sw=1/view.z, r=8*sw;   /* 12/21-15：道順モードの✓の丸も画面で8pxの薄い灰色に（目立たなく） */
+      pts.forEach(([x,y])=>{ h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#c3c7cc" fill-opacity=".9" stroke="#fff" stroke-width="${1.5*sw}"/><path d="M${x-r*.45} ${y+r*.02} L${x-r*.1} ${y+r*.38} L${x+r*.5} ${y-r*.35}" fill="none" stroke="#fff" stroke-width="${r*.26}" stroke-linecap="round" stroke-linejoin="round"/>`; }); } });
   g.innerHTML=h; }
 // 押した所（地図の座標）が家の形の中か
 function inShape(sh,x,y){ return (sh||[]).some(o=>{ if(o.r){ const [cx,cy,w,hh,a]=o.r, t=-(a||0)*Math.PI/180, dx=x-cx, dy=y-cy, u=dx*Math.cos(t)-dy*Math.sin(t), v=dx*Math.sin(t)+dy*Math.cos(t); return Math.abs(u)<=w/2&&Math.abs(v)<=hh/2; }
@@ -786,11 +791,11 @@ function onPos(x,y,accuracy){
   const out=Math.max(-x, x-DATA.w, -y, y-DATA.h, 0);
   if(out>0){ const cx=Math.min(DATA.w,Math.max(0,x)), cy=Math.min(DATA.h,Math.max(0,y)); const d=toM(Math.hypot(x-cx,y-cy));
     $("warn").textContent=`現在地は地図の外です（地図の端から${compass(x-cx,y-cy)}へ 約${fmtM(d)}）`; $("warn").style.display="block"; render(); return; }
-  if(navMode==="house"){ $("warn").style.display="none"; if(following && !calMode) centerOn(x,y); render(); return; }
+  if(navMode==="house"){ $("warn").style.display="none"; if(following && !calMode && !panning()) centerOn(x,y); render(); return; }
   const q=locate(x,y,false);
   if(q && toM(q.d)<40){ if(q.s>prog-40*PXM()) prog=q.s; offRoute=0; if(autoFollow){ autoFollow=false; following=true; updFollow(); } /* 12/20-4：ルートの終わりでも固定を外さない（次のルートへは自分で） */ $("warn").style.display="none"; saveProg(); }
   else { offRoute++; const gq=locate(x,y,true); const d=q?toM(q.d):99; $("warn").innerHTML=lockRoute!=null?`ルート ${lockRoute} の${toM(prog-routeStart(lockRoute))<15?"始まり":"道"}まで 約${fmtM(toM(Math.hypot(pointAt(prog)[0]-x,pointAt(prog)[1]-y)))}`:`道順から ${fmtM(gq?toM(gq.d):d)} 離れています<div class="wTap">👆 押すと近くの道順から再開</div>`; $("warn").style.display=lockRoute!=null?"none":"block"; }   // 「ルートNの始まりまで 約○m」は出さない（ユーザー希望）
-  if(following && !calMode) centerOn(x,y);
+  if(following && !calMode && !panning()) centerOn(x,y);
   render();
 }
 let watchId=null;
@@ -824,14 +829,14 @@ vp.addEventListener("pointermove",e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.s
       if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]), z:view.z, cx:(a[0]+b[0])/2, cy:(a[1]+b[1])/2, tx:view.tx, ty:view.ty}; } return; } }
   if(ptrs.size===2 && pinch){ const [a,b]=[...ptrs.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); const r=vp.getBoundingClientRect();
     const z=Math.max(0.2,Math.min(12,pinch.z*d/pinch.d)); const cx=pinch.cx-r.left, cy=pinch.cy-r.top;
-    view.tx=cx-(cx-pinch.tx)*z/pinch.z; view.ty=cy-(cy-pinch.ty)*z/pinch.z; view.z=z; following=false; allOn=false; moved=true; applyView(); draw(); }
-  else if(ptrs.size===1 && dragStart){ const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y; if(Math.hypot(dx,dy)>14){   /* 12/13-13：8→14px（揺れる車内で指が少し動くと「動かした」扱いになりタップが効かなかった） */ moved=true; following=false; allOn=false; view.tx=dragStart.tx+dx; view.ty=dragStart.ty+dy; applyView(); } } });
+    view.tx=cx-(cx-pinch.tx)*z/pinch.z; view.ty=cy-(cy-pinch.ty)*z/pinch.z; view.z=z; if(following||allOn) userPan=Date.now(); moved=true; applyView(); draw(); }
+  else if(ptrs.size===1 && dragStart){ const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y; if(Math.hypot(dx,dy)>14){   /* 12/13-13：8→14px（揺れる車内で指が少し動くと「動かした」扱いになりタップが効かなかった） */ moved=true; if(following||allOn) userPan=Date.now(); view.tx=dragStart.tx+dx; view.ty=dragStart.ty+dy; applyView(); } } });
 function endPtr(e){ if(!ptrs.has(e.pointerId)) return; const wasTap=!moved && ptrs.size===1; ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) dragStart=null;
   updFollow(); if(wasTap) onTap(e); }
 vp.addEventListener("pointerup",endPtr); vp.addEventListener("lostpointercapture",e=>{ if(ptrs.has(e.pointerId)) setTimeout(()=>{ if(ptrs.has(e.pointerId)){ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!ptrs.size) dragStart=null; } },0); }); vp.addEventListener("pointercancel",e=>{ ptrs.delete(e.pointerId); pinch=null; dragStart=null; });
 function screenToMap(e){ const r=vp.getBoundingClientRect(); const m=new DOMMatrix(getComputedStyle(world).transform).inverse(); const q=m.transformPoint(new DOMPoint(e.clientX-r.left, e.clientY-r.top)); return [q.x,q.y]; }
 // 回っている地図をさわったら、北が上に戻してから動かす（📍で元に戻る）
-function unrotate(){ if(!rotated()) return; following=false; centerOn(here[0],here[1]); updFollow(); draw(); }
+function unrotate(){ if(!rotated()) return; const h=here; userPan=Date.now(); centerOn(h[0],h[1]); updFollow(); draw(); }   /* 12/21-16：回っている地図をさわっても現在地の選択は外さない（8秒で戻る） */
 function onTap(e){ tapAt=Date.now(); try{ onTap0(e); }catch(er){ tapMsg(e,"⚠ "+(er&&er.message||er)); } }
 /* 12/20-1：地図を押して家の画面が開いた直後、指を離した「クリック」がその画面の外側（暗い所）に届いてすぐ閉じていた（SAB「道順モードで家を済にできない」）。地図を押してから 0.5 秒のクリックは捨てる */
 let tapAt=0;
@@ -888,7 +893,7 @@ function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12
   $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
   closeSheets(); $("hSheet").classList.add("on"); }
 function zoomBy(f){ if(allOn){ allOn=false; updFollow(); } if(rotated()){ view.z=Math.max(0.2,Math.min(12,view.z*f)); applyView(); draw(); return; } const r=vp.getBoundingClientRect(); const cx=r.width/2, cy=r.height*0.58; const z=Math.max(0.2,Math.min(12,view.z*f)); view.tx=cx-(cx-view.tx)*z/view.z; view.ty=cy-(cy-view.ty)*z/view.z; view.z=z; applyView(); draw(); }
-$("allBtn").onclick=()=>{ if(!DATA) return; following=false; fitAll(); allOn=true; updFollow(); draw(); };
+$("allBtn").onclick=()=>{ if(!DATA) return; userPan=0; following=false; fitAll(); allOn=true; updFollow(); draw(); };
 $("zIn").onclick=()=>zoomBy(1.4); $("zOut").onclick=()=>zoomBy(1/1.4);
 /* 12/13-3：「現在地」「全体図」のどちらを選んでいるか分かるように（SAB）。選んでいる方＝青地・白字・黄色の枠、地図を動かすと両方とも白に戻る */
 let allOn=false;
@@ -896,7 +901,7 @@ function updFollow(){ if(following) allOn=false;
   [["follow",following],["allBtn",allOn]].forEach(([k,on])=>{ const b=$(k); const dk=true;   /* 12/20-13：現在地も同じ（選んでいない＝紺地・白字・白い縁、選んだ＝青地・黄色の枠） */   /* 12/20-11：全体図は白地だと見にくいので、選んでいない時も濃い紺に白字（SAB） */ b.style.background=on?"rgba(29,99,201,.7)":"rgba(255,255,255,.7)";   /* 12/21-12：選んだ時の青も半透明（SAB） */   /* 12/21-10：選んでいない時は白の半透明（SAB） */   /* 12/20-14：選んでいない時は紺（黒に見えた）→ オレンジ（SAB） */ b.style.color=on?"#fff":"#1b1f24"; b.style.border=on?"3px solid #fff":"3px solid #1b1f24"; b.style.boxShadow=on?"0 0 0 4px #ffd400, 0 2px 8px rgba(0,0,0,.35)":""; }); }
 /* 12/13-1：現在地ボタンの縮尺を広めに（SAB「拡大しすぎ」）。前は最大4倍まで寄っていた → 全体図の3.5倍（携帯の幅で前の約半分の寄り方＝2倍広く見える）にそろえる */
 function stdZoom(){ const r=vp.getBoundingClientRect(); return Math.min(r.width/DATA.w, r.height/DATA.h)*3.5; }
-$("follow").onclick=()=>{ following=true; updFollow(); const p=here||pointAt(prog); view.z=stdZoom(); centerOn(p[0],p[1]); draw(); };
+$("follow").onclick=()=>{ userPan=0; following=true; updFollow(); const p=here||pointAt(prog); view.z=stdZoom(); centerOn(p[0],p[1]); draw(); };
 
 // ---- 位置合わせ（現地で：今いる場所を地図でタップ） ----
 function calRender(){ const P=calPts(), F=geoFit(P);
@@ -964,7 +969,13 @@ $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s
 /* 12/20-6：最後のルートか（帯の「最後のルートです」に使う） */
 const isLastR=no=>!!DATA.routes.length&&no===DATA.routes[DATA.routes.length-1].no;
 function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
-$("routeNo").onclick=()=>{ if(navMode!=="route"||!DATA) return; openRoutes(); };
+/* 12/21-17：「ルートN」を押すと、ルートを選ぶ画面ではなく、今のルート全体を地図に映す（SAB）。全体図・現在地の選択はそのまま、8秒で戻る */
+function showRoute(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return; const xs=[], ys=[]; S.forEach(g=>{ xs.push(g.a[0],g.b[0]); ys.push(g.a[1],g.b[1]); });
+  const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), r=vp.getBoundingClientRect();
+  if(following||allOn) userPan=Date.now();
+  const W=r.width-2*76, Hh=r.height-64-72; view.z=Math.max(0.2,Math.min(stdZoom(), W/Math.max(1,x1-x0), Hh/Math.max(1,y1-y0)));
+  view.tx=r.width/2-(x0+x1)/2*view.z; view.ty=64+Hh/2-(y0+y1)/2*view.z; applyView(); draw(); }
+$("routeNo").onclick=()=>{ if(navMode!=="route"||!DATA) return; showRoute(lockRoute!=null?lockRoute:segAt(prog).route); };
 // 12/06-38：ルートは番号を入れずに一覧から選ぶ（今のルートはオレンジの枠）
 function openRoutes(){ const g=$("rGrid"), P=DATA.plows||{}, cur=lockRoute!=null?lockRoute:segAt(prog).route; g.innerHTML="";
   DATA.routes.forEach(r=>{ const q=P[firstPlow(r.no)], b=document.createElement("button");
