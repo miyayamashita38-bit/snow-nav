@@ -222,7 +222,9 @@
   #bottom.rh { display:flex !important; gap:6px; align-items:center; }
   #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 46px; height:46px !important; font-size:22px; padding:0; background:#fff !important; color:#1b1f24 !important; border-color:#fff !important; }
   #bottom.rh #hPrev { order:1; } #bottom.rh #hNext { order:3; } #bottom.rh #hUndo { order:4; } #bottom.rh #doneBtn { order:5; }
-  #bottom.rh #hUndo { display:none !important; }   /* 12/21-19：未実施ボタンはなくす（SAB。地図の家を押して「未実施」で戻せる） */
+  #bottom.rh #hUndo { display:none !important; }
+  /* 12/21-20：あいた分は ✓済 を大きく、家のボタンは文字の長さのまま（SAB） */
+  #bottom.rh #hFlash { flex:0 1 auto !important; } #bottom.rh #doneBtn { flex:1 1 auto !important; font-size:22px !important; }   /* 12/21-19：未実施ボタンはなくす（SAB。地図の家を押して「未実施」で戻せる） */
   #bottom.rh #hUndo, #bottom.rh #doneBtn { flex:0 0 auto; height:46px !important; padding:0 7px; font-size:16px; }
   #bottom.rh #hFlash { order:2; flex:1 1 auto; min-width:0; width:auto; max-width:none; margin:0; height:46px; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; padding:0 6px; gap:5px; box-shadow:0 3px 0 #000; font-size:19px; }
   #bottom.rh #hFlash .nm { flex:1 1 auto; min-width:0; } #bottom.rh #hFlash .st { margin-left:0; font-size:14px; color:#6b7280; } #bottom.rh #hFlash .dn { flex:0 0 auto; font-size:13px; }
@@ -372,7 +374,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-19";   // ナビの版（直したら上げる）
+const VER="12/21-20";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
