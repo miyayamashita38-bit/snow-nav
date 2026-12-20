@@ -375,7 +375,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-26";   // ナビの版（直したら上げる）
+const VER="12/21-27";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -998,7 +998,7 @@ let ZTWO=null; function twoZooms(){ if(ZTWO) return ZTWO; const zs=[...new Set(S
 addEventListener("resize",()=>{ ZTWO=null; });
 function centerRoute(no){ const b=routeBox(no); if(!b) return; const r=vp.getBoundingClientRect(), T=twoZooms();
   view.z=routeFitZ(b)>=T.s?T.s:T.l;
-  if(following||allOn) userPan=Date.now(); const Hh=r.height-64-72;
+  if(following||allOn) userPan=Date.now()+1e12;   // 12/21-27：8秒で現在地へ戻さない（SAB）。現在地ボタンを押すと戻る const Hh=r.height-64-72;
   view.tx=r.width/2-(b.x0+b.x1)/2*view.z; view.ty=64+Hh/2-(b.y0+b.y1)/2*view.z; applyView(); draw(); }
 function showRoute(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return; const xs=[], ys=[]; S.forEach(g=>{ xs.push(g.a[0],g.b[0]); ys.push(g.a[1],g.b[1]); });
   const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys), r=vp.getBoundingClientRect();
