@@ -346,7 +346,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-1";   // ナビの版（直したら上げる）
+const VER="12/21-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -920,12 +920,20 @@ $("hPrev").onclick=()=>hStep(-1);
 $("hNext").onclick=()=>hStep(1);
 $("hList").onclick=()=>$("mList").onclick();
 $("hUndo").onclick=()=>{ const nx=nextStop(); if(!nx){ say("向かっている家がありません"); return; } doneH.delete(nx.id); setHcur(houseAfter(nx,false)); say((nx.n?nx.n+"番 ":"")+"未実施"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"未実施 →"); };
+/* 12/21-2：現在地を選んでいる時にルートを選んだら、現在地を真ん中にしたまま、そのルート全体が入る縮尺に（SAB）。
+   右の丸ボタンの列・下の丸ボタンの列・左上の磁石の分は空けて計算。小さなルートでも現在地ボタンの縮尺（stdZoom）より寄せない。GPS が無い時はルートの真ん中を中心に */
+function fitRouteAround(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return; const P=[]; S.forEach(g=>{ P.push(g.a,g.b); });
+  let c=here; if(!c){ const xs=P.map(p=>p[0]), ys=P.map(p=>p[1]); c=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]; }
+  const r=vp.getBoundingClientRect(), hw=r.width/2-72, up=r.height*0.58-64, dn=r.height*0.42-72; let z=12;
+  if(rotated()){ const R=Math.max(...P.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1]))); if(R>0) z=Math.min(hw,up,dn)/R; }
+  else P.forEach(p=>{ const dx=Math.abs(p[0]-c[0]), dy=p[1]-c[1]; if(dx>0) z=Math.min(z,hw/dx); if(dy<0) z=Math.min(z,up/-dy); if(dy>0) z=Math.min(z,dn/dy); });
+  view.z=Math.max(0.2,Math.min(z,stdZoom())); centerOn(c[0],c[1]); }
 // ルートを選んだら、その始まりを画面に出す。選んだルートの上に来たら自動で現在地について行く
 let autoFollow=false;
 function showJump(){ saveProg();
   /* 12/21-1：ルートを変えても「全体図」「現在地」の選んでいる方を外さない（SAB）。全体図＝全体図のまま、現在地＝現在地について行くまま。どちらも選んでいない時だけ前と同じ（ルートの始まりを出し、その上に来たら現在地へ） */
   if(allOn){ autoFollow=false; following=false; fitAll(); updFollow(); render(); return; }
-  if(following){ autoFollow=false; updFollow(); if(here) centerOn(here[0],here[1]); render(); return; }
+  if(following){ autoFollow=false; updFollow(); fitRouteAround(lockRoute!=null?lockRoute:segAt(prog).route); render(); return; }
   autoFollow=true; updFollow(); const p=pointAt(prog); centerOn(p[0],p[1]); render(); }
 $("nextR").onclick=()=>{ if(navMode==="house"){ $("mList").onclick(); return; } const cur=lockRoute!=null?lockRoute:segAt(prog).route; const r=DATA.routes.find(r=>r.no>cur)||DATA.routes[0]; if(r) jumpRoute(r.no); };   /* 12/16-1：最後の次は最初へ（ループ、SAB） */
 $("rPrev").onclick=e=>{ e.stopPropagation(); $("prevR").onclick(); }; $("rNext").onclick=e=>{ e.stopPropagation(); $("nextR").onclick(); };   /* 12/12-12：上の ◀▶ */
