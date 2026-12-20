@@ -53,7 +53,8 @@
   #top.r #routeNo:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
   #plowBox { flex:1; text-align:center; font-size:23px; line-height:1.2; font-weight:900; border-radius:10px; padding:1px 6px; border:3px solid #fff; }
   #ahead { font-size:20px; font-weight:800; margin-top:5px; min-height:1.3em; color:#ffd84d; }
-  #top.r #ahead { font-size:23px; font-weight:900; line-height:1.2; margin-top:5px; }   /* 道順モードは次のルートの案内を大きく */
+  #top.r #ahead { font-size:23px; font-weight:900; line-height:1.2; margin-top:5px; }
+  #top.r #ahead { width:fit-content; max-width:100%; }   /* 12/21-13：帯は文字の長さだけ（SAB「その分ウィンドウを小さく」） */   /* 道順モードは次のルートの案内を大きく */
   #nextHouse { font-size:20px; font-weight:800; margin-top:4px; background:#fff; color:#111; border-radius:10px; padding:3px 10px; display:flex; align-items:center; gap:8px; }
   #nextHouse .no { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; border-radius:18px; color:#fff; font-size:20px; font-weight:900; padding:0 6px; }
   #nextHouse .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -95,6 +96,11 @@
   /* 12/13-14：「一覧▼」はやめ、下の向かう家の段をボタンと分かるように枠で囲む（SAB） */
   #hFlash { height:46px; margin:4px 8px 0; border:3px solid #ffd84d; border-radius:12px; background:#2b3038; box-shadow:0 3px 0 #000; padding:2px 10px; }
   #hFlash:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
+  /* 12/21-13：向かう家の段は必要な大きさだけ（文字の長さの幅・低く・すき間を詰める、SAB） */
+  #hFlash { width:fit-content; max-width:calc(100% - 16px); height:36px; padding:0 8px; gap:6px; font-size:18px; border-width:2px; }
+  #hFlash .no { min-width:26px; height:26px; border-radius:13px; font-size:16px; }
+  #hFlash .st { margin-left:4px; font-size:15px; }
+  #ahead:empty { min-height:0 !important; margin-top:0 !important; }   /* 帯に何も無い時は空けない */
   #bottom.h #doneBtn { grid-column:2 / 4; grid-row:2; }
   /* 12/06-18：タコグラフの開始・終了ボタン（忘れ防止）。開始がまだ＝緑で点滅、開始済み＝灰色✓、終了がまだ＝赤、終了済み＝灰色✓ */
   @keyframes tPulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.45; transform:scale(.92); } }
@@ -355,7 +361,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-12";   // ナビの版（直したら上げる）
+const VER="12/21-13";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -743,7 +749,7 @@ function updateTop(){
     if(nxNo==null){ if(nxR){ nxNo=nxR.no; nxD=endD; } else msg=`あと ${fmtM(endD)} で最後のルート終わり`; } }
   // 次のルートの案内「ルート2 プラウL あと120m」。背景は次のルートの最初のプラウの色
   const ab=$("ahead");
-  if(nxNo!=null){ const np=firstPlow(nxNo), q=P[np]; msg=`ルート${nxNo}`+(q?` プラウ${q.nm}`:"")+` あと${fmtM(nxD)}`;
+  if(nxNo!=null){ const np=firstPlow(nxNo), q=P[np]; msg=`ルート${nxNo}`+(q?` プラウ${q.nm}`:"");   /* 12/21-13：「あと○m」はいらない（SAB） */
     ab.style.background=q?q.c:"#444"; ab.style.color=np==="front"?"#111":"#fff"; ab.style.borderRadius="10px"; ab.style.padding="3px 10px"; }
   else if(!msg) msg=pmsg;
   if(nxNo!=null){}   // 次のルートが無い時は帯の色を戻す（下の else）
