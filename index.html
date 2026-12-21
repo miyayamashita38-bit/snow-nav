@@ -39,7 +39,7 @@
   #top.r .rArrow:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
   #top.r #routeRow { gap:6px; }
   /* 12/13-1：ルートの ◀ ▶ を大きく（SAB「小さくて押しづらい」）。プラウの箱は「プラウ」を小さくして幅を空ける */
-  #top.r .rArrow { flex:0 0 clamp(52px,16vw,66px); height:46px; font-size:26px; border-width:4px; }
+  #top.r .rArrow { flex:0 0 clamp(52px,16vw,66px); height:46px; border-width:4px; }
   #top.r #routeNo, #top.r #plowBox { height:46px !important; }
   #top.r #routeNo { font-size:clamp(17px,5.4vw,23px); padding:0 6px 0 8px; flex:0 1 auto; min-width:0; }
   #top.r #routeNo::after { font-size:13px !important; }
@@ -221,7 +221,7 @@
   #hPrev, #hNext, #prevR, #nextR { background:#0096d6 !important; color:#fff !important; }
   /* 12/21-14：下の家の段をルートの段と同じ並び・同じ色に（SAB）：◀ ｜ 番号 名前 ▼ ｜ ▶ ｜ 未実施 ｜ ✓済。「向かう家」の文字はなし */
   #bottom.rh { display:flex !important; gap:6px; align-items:center; }
-  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 46px; height:46px !important; font-size:22px; padding:0; background:#fff !important; color:#1b1f24 !important; border-color:#fff !important; }
+  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 46px; height:46px !important; padding:0; background:#fff !important; color:#1b1f24 !important; border-color:#fff !important; }
   #bottom.rh #hPrev { order:1; } #bottom.rh #hNext { order:3; } #bottom.rh #hUndo { order:4; } #bottom.rh #doneBtn { order:5; }
   #bottom.rh #hUndo { display:none !important; }
   /* 12/21-20：あいた分は ✓済 を大きく、家のボタンは文字の長さのまま（SAB） */
@@ -233,7 +233,7 @@
   #doneBtn { background:#1fa84a !important; color:#fff !important; }
   /* 12/21-28：家のボタンをルートのボタンと同じ大きさに（SAB）。◀▶ も上と同じ幅、残りが ✓済 */
   #top.r #routeNo { flex:0 0 32vw !important; justify-content:center; }
-  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 clamp(52px,16vw,66px) !important; font-size:26px !important; }
+  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 clamp(52px,16vw,66px) !important; }
   #bottom.rh #hFlash { flex:0 0 32vw !important; justify-content:center; }
   #bottom.rh #hFlash .nm { flex:0 1 auto !important; }
   #bottom.rh { padding-left:10px !important; padding-right:10px !important; }
@@ -252,7 +252,8 @@
   #bottom.rh #doneBtn { flex:1 1 0 !important; min-width:0; }
   /* 12/21-29：一番上の列（号車・道順モード・家モード）を3等分の同じ大きさに（SAB） */
   #modeBar button, #modeBar button#carBtn { flex:1 1 0 !important; min-width:0; overflow:hidden; padding:0 3px !important; font-size:clamp(13px,4.6vw,19px) !important; }
-  /* 12/21-32：地図に重なる次ルートの帯は出さない（SAB「消していい」）。最後のルートの点滅の帯だけ残す */
+  /* 12/22-7：◀▶ の矢印を太く大きく（SAB） */
+  #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext { font-size:38px !important; font-weight:900; -webkit-text-stroke:2px currentColor; line-height:1; padding:0 !important; }
 </style>
 </head>
 <body>
@@ -397,7 +398,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/22-6";   // ナビの版（直したら上げる）
+const VER="12/22-7";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
