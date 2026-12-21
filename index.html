@@ -399,7 +399,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/22-1";   // ナビの版（直したら上げる）
+const VER="12/22-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -823,8 +823,6 @@ function render(){ draw(); updateTop(); updDoneBtn(); hBarUpd(); tBtnUpd(); }   
 function updDoneBtn(){ const nx=DATA&&STOPS.length?nextStop():null; $("doneBtn").textContent="✓ 済"; }   // 12/06-7：番号は出さない
 function saveProg(){ if(!MAPK) return; ST.set(CK("prog"),prog); ST.set(CK("done"),[...done]); ST.set(CK("doneH"),[...doneH]); ST.set(CK("hcur"),hcur); }
 
-// 家を過ぎたら自動で済に
-function autoDone(){ STOPS.forEach(s=>{ if(!DS().has(s.id) && !s.far && prog>s.s+20*PXM()){ DS().add(s.id); logAct("✅ "+hName(s)+" 済（通過）"); } }); }
 
 // ---- 位置（GPS・テスト） ----
 function onPos(x,y,accuracy){
