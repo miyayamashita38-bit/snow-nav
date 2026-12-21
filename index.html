@@ -386,7 +386,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/22-3";   // ナビの版（直したら上げる）
+const VER="12/22-4";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -750,10 +750,9 @@ function updateTop(){
   if(!SEGS.length) return;
   const g=segAt(prog), P=DATA.plows||{};
   $("routeNo").textContent="ルート"+g.route;
-  const pl=P[g.plow]; const box=$("plowBox");
-  /* 12/13-1：移動中の上の「次：ルート N（L）」はやめる（下の帯と二重・右にはみ出す、SAB）。上は「移動中」だけ */
-  if(g.move){ box.innerHTML="移動中"; box.style.background="#555"; box.style.color="#fff"; }
-  else { box.innerHTML='<small>プラウ</small>'+(pl?esc(pl.nm):"－"); box.style.background=pl?pl.c:"#666"; box.style.color=(g.plow==="front")?"#111":"#fff"; }
+  /* 12/22-4：移動中の窓はやめ、移動中はこれから走るルートのプラウを出す（SAB） */
+  const pk=g.move?firstPlow(g.route):g.plow, pl=P[pk], box=$("plowBox");
+  box.innerHTML='<small>プラウ</small>'+(pl?esc(pl.nm):"－"); box.style.background=pl?pl.c:"#666"; box.style.color=(pk==="front")?"#111":"#fff";
   /* 次のルートの声（80m 手前で「ネクスト ルートN」）。12/21-32 で次ルートの帯は出さなくなったので、帯の文字は作らない */
   if(g.move){ if(toM(Math.max(0,routeStart(g.route)-prog))<80) sayOnce("r"+g.route,"ネクスト "+routeTalk(g.route)); }
   else for(const h of SEGS){ if(h.s0<=prog) continue; if(h.s0>prog+80*PXM()) break; if(h.route!==g.route){ sayOnce("r"+h.route,"ネクスト "+routeTalk(h.route)); break; } }
