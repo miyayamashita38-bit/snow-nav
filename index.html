@@ -246,7 +246,7 @@
   /* 12/21-29：一番上の列（号車・道順モード・家モード）を3等分の同じ大きさに（SAB） */
   #modeBar button, #modeBar button#carBtn { flex:1 1 0 !important; min-width:0; overflow:hidden; padding:0 3px !important; }
   #modeBar button { height:56px !important; font-size:clamp(18px,6.2vw,26px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; }   /* 12/22-9：家モードの窓を消した分、一番上の3つのボタンと字を大きく太く（SAB） */
-  #top.h #routeNo { flex:1 1 auto; justify-content:center; text-align:center; font-size:clamp(28px,9vw,36px) !important; font-weight:900; -webkit-text-stroke:1.2px currentColor; letter-spacing:-.5px; }   /* 12/22-9：家モードの「済 0/27」を太く大きく（SAB） */
+  #top.h #routeNo { flex:0 0 auto; display:flex; align-items:center; height:56px; box-sizing:border-box; padding:0 12px; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; box-shadow:0 3px 0 #000; font-size:clamp(28px,9vw,36px) !important; font-weight:900; -webkit-text-stroke:1.2px currentColor; letter-spacing:-.5px; }   /* 12/22-9・12/22-10：家モードの「済 0/27」を太く大きく、左に寄せてボタンのように囲む（右はあけておく、SAB） */
   /* 12/22-7：◀▶ の矢印を太く大きく（SAB） */
   #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext { font-size:38px !important; font-weight:900; -webkit-text-stroke:2px currentColor; line-height:1; padding:0 !important; }
 </style>
@@ -393,7 +393,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/22-9";   // ナビの版（直したら上げる）
+const VER="12/22-10";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
