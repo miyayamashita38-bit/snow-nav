@@ -13,20 +13,15 @@
   #top { background:#1b1f24; color:#fff; padding:6px 10px 8px; flex:0 0 auto; }
   #modeBar { display:flex; gap:5px; margin-bottom:6px; }
   /* 12/12-14：号車・道順モード・家モードの厚みを下の「◀ ルート N ▼ ▶」と同じ 40px に（SAB「薄く」） */
-  #modeBar button, #modeBar button.r, #modeBar button.h { height:40px !important; border-width:3px !important; }
-  #modeBar button.r, #modeBar button.h { font-size:clamp(15px,4.8vw,21px) !important; }
+  #modeBar button, #modeBar button.r, #modeBar button.h { border-width:3px !important; }
   /* 12/12-14：ボタンの厚さは全部 40px に統一（上の号車・モード、ルートの ◀ ルート N ▼ ▶、下の家の操作） */
   #top.r #routeNo { height:40px; box-sizing:border-box; display:flex; align-items:center; }
   #top.r #plowBox { height:40px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; }
   #bottom.rh button { height:40px !important; }
   /* 12/06-37：手袋で押せるようにモードのボタンを大きく（12/11-2：高さは号車ボタンと同じ52）、ほかの上の帯を少し小さく */
-  #modeBar button.r, #modeBar button.h { flex:1 1 0; height:52px; min-width:0; padding:0 2px; font-size:clamp(16px,5.4vw,24px) !important; border-width:4px; }
-  #modeBar button { flex:1; height:52px; border-radius:12px; border:3px solid #555; background:#2b3038; color:#9aa0a8; font-size:22px; font-weight:900; }
-  #modeBar button.on.r { background:#f08c00; border-color:#fff; color:#fff; }
-  #modeBar button.on.h { background:#1d63c9; border-color:#fff; color:#fff; }
-  #modeBar button { white-space:nowrap; padding:0 4px; font-size:clamp(15px,5vw,22px); }
-  #modeBar button#carBtn::after { content:" ▼"; font-size:.7em; color:#f08c00; }   /* 12/06-30：押せるとわかるように */
-  #modeBar button#carBtn { flex:0 0 auto; padding:0 4px 0 6px; box-shadow:0 3px 0 #000; font-size:clamp(12px,3.7vw,16px); background:#fff; color:#1b1f24; border-color:#fff; }
+  #modeBar button { border-radius:12px; border:3px solid #555; white-space:nowrap; }
+  #modeBar button#carBtn::after { content:" ▼"; font-size:.7em; }   /* 12/06-30：押せるとわかるように */
+  #modeBar button#carBtn { box-shadow:0 3px 0 #000; }
   .carRow { display:flex; gap:8px; align-items:center; margin:8px 0; }
   .carRow .big { margin:0; flex:1; height:auto; min-height:58px; padding:6px 10px; text-align:left; line-height:1.3; }
   .carRow .big.cur { background:#2e9d4a; color:#fff; border-color:#2e9d4a; }
@@ -249,7 +244,9 @@
   #bottom.rh #hFlash .no { min-width:34px !important; height:34px !important; border-radius:17px !important; font-size:22px !important; -webkit-text-stroke:0; }   /* 上の段と左右の端をそろえる */
   #bottom.rh #doneBtn { flex:1 1 0 !important; min-width:0; }
   /* 12/21-29：一番上の列（号車・道順モード・家モード）を3等分の同じ大きさに（SAB） */
-  #modeBar button, #modeBar button#carBtn { flex:1 1 0 !important; min-width:0; overflow:hidden; padding:0 3px !important; font-size:clamp(13px,4.6vw,19px) !important; }
+  #modeBar button, #modeBar button#carBtn { flex:1 1 0 !important; min-width:0; overflow:hidden; padding:0 3px !important; }
+  #modeBar button { height:56px !important; font-size:clamp(18px,6.2vw,26px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; }   /* 12/22-9：家モードの窓を消した分、一番上の3つのボタンと字を大きく太く（SAB） */
+  #top.h #routeNo { flex:1 1 auto; justify-content:center; text-align:center; font-size:clamp(28px,9vw,36px) !important; font-weight:900; -webkit-text-stroke:1.2px currentColor; letter-spacing:-.5px; }   /* 12/22-9：家モードの「済 0/27」を太く大きく（SAB） */
   /* 12/22-7：◀▶ の矢印を太く大きく（SAB） */
   #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext { font-size:38px !important; font-weight:900; -webkit-text-stroke:2px currentColor; line-height:1; padding:0 !important; }
 </style>
@@ -396,7 +393,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/22-8";   // ナビの版（直したら上げる）
+const VER="12/22-9";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -524,7 +521,6 @@ function applyView(){ const r=vp.getBoundingClientRect(), nb=$("north");
 function northOffset(){ if(!fit) return 0; return Math.atan2(-fit.ai, fit.ar)*180/Math.PI; }
 function centerOn(x,y){ if(allOn){ allOn=false; updFollow(); } const r=vp.getBoundingClientRect(); view.tx=r.width/2-x*view.z; view.ty=r.height*0.58-y*view.z; applyView(); }
 function fitAll(){ const r=vp.getBoundingClientRect(); view.z=Math.min(r.width/DATA.w, r.height/DATA.h); view.tx=(r.width-DATA.w*view.z)/2; view.ty=(r.height-DATA.h*view.z)/2; applyView(); }
-function nameOf(s){ return (s.n?s.n+"番 ":"")+(s.t||"（名前なし）"); }
 function colorOf(s){ const c=DATA.colors&&DATA.colors[s.c]; return c?c.edge:"#14632a"; }
 // 家の番号の順（書き出しで番号順に並べてある）。始める家を選んだときはそこから回り、最後まで行ったら最初の番号へ
 function houseOrder(){ const a=STOPS.slice().sort((a,b)=>a.id-b.id); const st=ST.get("hstart:"+MK(),null); const k=a.findIndex(s=>s.id===st); return k>0?a.slice(k).concat(a.slice(0,k)):a; }
@@ -743,14 +739,9 @@ $("osSave").onclick=async()=>{ const a=$("osApi").value.trim(), k=$("osKey").val
 function updateTopHouse(){
   const order=houseOrder(), nx=nextStop(), nDone=order.filter(s=>DS().has(s.id)).length;
   $("routeNo").textContent=`済 ${nDone}/${order.length}`;
-  const box=$("plowBox"); box.style.background="#fff"; box.style.color="#111";
-  if(nx && here){ const dx=nx.x-here[0], dy=nx.y-here[1], d=toM(Math.hypot(dx,dy)), cp=compass(dx,dy);
-    box.textContent=d<15?"到着":`${cp}へ ${fmtM(d)}`;
-    if(d<45) sayOnce("n"+nx.id,(nx.n?nx.n+"番 ":"")+(nx.t||"")); }
-  else box.textContent=nx?(fit?"GPS 待ち":"位置合わせが必要"):"完了";
-  const after=nx?houseAfter(nx,true):null;
-  $("ahead").style.background=""; $("ahead").style.color=""; $("ahead").style.padding="";
-  $("ahead").textContent=after?`その次：${nameOf(after)}`:"";
+  $("plowBox").style.display="none";   /* 12/22-9：家モードの方角・距離の窓はやめる（SAB）。45m まで近づいた時の声は残す */
+  if(nx && here && toM(Math.hypot(nx.x-here[0],nx.y-here[1]))<45) sayOnce("n"+nx.id,(nx.n?nx.n+"番 ":"")+(nx.t||""));
+  const ab=$("ahead"); ab.textContent=""; ab.classList.remove("lastBl"); ab.removeAttribute("style");   /* 12/22-9：家モードの「その次：」の行はやめる（SAB） */
   if(nx){ $("nhNo").textContent=nx.n||"・"; $("nhNo").style.background=colorOf(nx); $("nhName").textContent=nx.t||"（名前なし）"; $("nhDist").textContent="";
     if(here) sayOnce("go"+nx.id,"次は "+(nx.n?nx.n+"番 ":"")+(nx.t||"")+"。"+compass(nx.x-here[0],nx.y-here[1])+"へ "+Math.round(toM(Math.hypot(nx.x-here[0],nx.y-here[1]))/10)*10+"メートル"); }
   else { $("nhNo").textContent="✓"; $("nhNo").style.background="#2e9d4a"; $("nhName").textContent="全部の家が済みました"; $("nhDist").textContent=""; sayOnce("alldone","全部の家が済みました"); }
@@ -761,7 +752,7 @@ function updateTop(){
   const g=segAt(prog), P=DATA.plows||{};
   $("routeNo").textContent="ルート"+g.route;
   /* 12/22-4：移動中の窓はやめ、移動中はこれから走るルートのプラウを出す（SAB） */
-  const pk=g.move?firstPlow(g.route):g.plow, pl=P[pk], box=$("plowBox");
+  const pk=g.move?firstPlow(g.route):g.plow, pl=P[pk], box=$("plowBox"); box.style.display="";
   box.textContent=pl?pl.nm:"－";   /* 12/22-5：「プラウ」の字はやめ、名前だけ大きく（SAB） */ box.style.background=pl?pl.c:"#666"; box.style.color=(pk==="front")?"#111":"#fff";
   /* 次のルートの声（80m 手前で「ネクスト ルートN」）。12/21-32 で次ルートの帯は出さなくなったので、帯の文字は作らない */
   if(g.move){ if(toM(Math.max(0,routeStart(g.route)-prog))<80) sayOnce("r"+g.route,"ネクスト "+routeTalk(g.route)); }
