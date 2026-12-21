@@ -192,6 +192,11 @@
   #tRes .tBack { display:block; width:100%; margin:6px 0 4px; min-height:44px; border-radius:10px; border:2px solid #fff; background:#1d63c9; color:#fff; font-size:15px; font-weight:800; }
   #tacoSheet .big { height:52px; margin:8px 0; flex:0 0 auto; }
   .tLogHd { font-weight:900; font-size:17px; margin-top:2px; }
+  #lgDay { display:flex; gap:8px; align-items:center; margin:4px 0 8px; } #lgDay .big { width:56px; flex:none; padding:0; } #lgDate { flex:1; text-align:center; font-size:20px; font-weight:800; }
+  #lgList { border-top:1px solid #ddd; max-height:calc(88vh - 250px); max-height:calc(88dvh - 250px); overflow:auto; }
+  .lgRow { display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid #eee; font-size:17px; } .lgRow .tm { flex:none; width:52px; font-weight:800; color:#1d63c9; text-align:right; }
+  .lgCar { padding:6px 2px 2px; font-size:14px; font-weight:800; color:#666; }
+  #lgBtns { display:flex; gap:8px; margin-top:10px; } #lgBtns .big { flex:1; }
   #tLog { flex:1; min-height:50px; overflow:auto; border-top:1px solid #ddd; }
   .tRow { display:flex; align-items:center; gap:8px; padding:5px 2px; border-bottom:1px solid #eee; font-size:15px; line-height:1.3; }
   .tRow .tx { flex:1; } .tRow b { font-size:17px; } .tRow .tAt { font-size:15px; font-weight:800; color:#1d63c9; }
@@ -284,6 +289,7 @@
   <!-- 12/21-9：タコ開始・終了は地図の上からメニューへ（初期状態にリセットの下、SAB） -->
   <div id="tRow"><button class="tFab" id="tStartBtn">タコ開始</button><button class="tFab" id="tEndBtn">タコ終了</button></div>
   <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
+  <button class="big" id="mLog" style="background:#e8f1ff;border-color:#1d63c9">📋 今日のログ（時刻）</button><!-- 12/22-1：タコ・ルート変更・家の選択／済の時刻（SAB） -->
   <button class="big" id="mEndUndo" style="display:none;background:#d62828;color:#fff;border-color:#d62828">↩ 作業を終える前に戻す</button>
   <button class="big" id="mList" style="display:none">🏠 家の一覧</button><!-- 12/06-31：メニューからは隠す（家モードの下の「一覧」から開く。中の処理は一覧を開く関数として使う） -->
   <button class="big" id="mVoice">🔊 声の案内：オン</button>
@@ -313,6 +319,13 @@
   <div style="position:sticky;top:0;background:#fff;padding:16px 0 8px;z-index:2;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #ddd"><h2 style="margin:0;font-size:19px;line-height:1.5">家の一覧（道順で通る順）</h2><div style="display:flex;gap:8px"><button class="big pri" id="lClose" style="margin:0;flex:1 1 0;min-width:0;height:44px;min-height:0;font-size:18px;padding:0 4px">マップに戻る</button><button class="big" id="lReset" style="margin:0;flex:1 1 0;min-width:0;height:44px;min-height:0;font-size:18px;padding:0 4px;background:#d62828;color:#fff;border-color:#d62828;font-weight:900">全部未実施</button></div></div>
   <div class="list" id="listBox"></div>
   <div style="height:14px"></div>   <!-- 12/21-30：全部未実施は上のマップに戻るの横へ（SAB） -->
+</div></div>
+
+<div class="sheet" id="logSheet"><div class="box">
+  <div class="mTop"><h2>📋 ログ</h2><button class="big pri" id="lgClose">✕ 閉じる</button></div>
+  <div id="lgDay"><button class="big" id="lgPrev">◀</button><div id="lgDate"></div><button class="big" id="lgNext">▶</button></div>
+  <div id="lgList"></div>
+  <div id="lgBtns"><button class="big" id="lgCopy">📋 コピー</button><button class="big" id="lgShare">📤 送る</button></div>
 </div></div>
 
 <div class="sheet" id="tacoSheet"><div class="box">
@@ -386,7 +399,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/21-33";   // ナビの版（直したら上げる）
+const VER="12/22-1";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -522,8 +535,8 @@ function colorOf(s){ const c=DATA.colors&&DATA.colors[s.c]; return c?c.edge:"#14
 function houseOrder(){ const a=STOPS.slice().sort((a,b)=>a.id-b.id); const st=ST.get("hstart:"+MK(),null); const k=a.findIndex(s=>s.id===st); return k>0?a.slice(k).concat(a.slice(0,k)):a; }
 // 12/06-7：順番で s の次の家（undone=true なら未実施の家だけ）
 function houseAfter(s,undone){ const o=houseOrder(), n=o.length, i=o.indexOf(s); for(let k=1;k<n;k++){ const t=o[(i+k)%n]; if(!undone||!doneH.has(t.id)) return t; } return null; }
-function setHcur(t){ hcur=t?t.id:null; if(t) ["n","a","go"].forEach(k=>said.delete(k+t.id)); saveProg(); }
-function setHouseStart(s){ ST.set("hstart:"+MK(),s.id); hcur=s.id; saveProg(); ["n","a","go"].forEach(k=>said.delete(k+s.id)); say((s.n?s.n+"番 ":"")+(s.t||"")+" から始めます"); render(); }
+function setHcur(t){ if(t&&t.id!==hcur) logAct("🏠 "+hName(t)+" を選択"); hcur=t?t.id:null; if(t) ["n","a","go"].forEach(k=>said.delete(k+t.id)); saveProg(); }
+function setHouseStart(s){ ST.set("hstart:"+MK(),s.id); if(s.id!==hcur) logAct("🏠 "+hName(s)+" を選択"); hcur=s.id; saveProg(); ["n","a","go"].forEach(k=>said.delete(k+s.id)); say((s.n?s.n+"番 ":"")+(s.t||"")+" から始めます"); render(); }
 /* 12/13-1：向かう家が済なら、その次の未実施の家（◀ 戻る・次 ▶ で済の家をわざと選んだときだけ、その家のまま）。前は済にした6番に赤い点滅・点線が残り続けた */
 let hcurPick=null;
 function nextStop(){ const c=hcur!=null&&STOPS.find(s=>s.id===hcur); if(c&&(!doneH.has(c.id)||hcurPick===c.id)) return c; if(c) return houseAfter(c,true); return houseOrder().find(s=>!doneH.has(s.id)); }   /* 12/12-10：道順モードも家モードと同じ次の家 */
@@ -811,7 +824,7 @@ function updDoneBtn(){ const nx=DATA&&STOPS.length?nextStop():null; $("doneBtn")
 function saveProg(){ if(!MAPK) return; ST.set(CK("prog"),prog); ST.set(CK("done"),[...done]); ST.set(CK("doneH"),[...doneH]); ST.set(CK("hcur"),hcur); }
 
 // 家を過ぎたら自動で済に
-function autoDone(){ STOPS.forEach(s=>{ if(!DS().has(s.id) && !s.far && prog>s.s+20*PXM()){ DS().add(s.id); } }); }
+function autoDone(){ STOPS.forEach(s=>{ if(!DS().has(s.id) && !s.far && prog>s.s+20*PXM()){ DS().add(s.id); logAct("✅ "+hName(s)+" 済（通過）"); } }); }
 
 // ---- 位置（GPS・テスト） ----
 function onPos(x,y,accuracy){
@@ -918,7 +931,7 @@ function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12
   $("hState").textContent="今は "+(dn?"済":"未実施")+"　→ 押して選ぶ（家モードと共通）";
   // 済／未（まだ）を選ぶ。今の方を緑・青で塗る。済にした家もいつでも未に戻せる
   $("hDone").style.cssText="flex:1"+(dn?";background:#2e9d4a;color:#fff;border-color:#2e9d4a":""); $("hNot").style.cssText="flex:1"+(!dn?";background:#1d63c9;color:#fff;border-color:#1d63c9":"");   /* 12/12-10：id の重なりを直した */
-  const setSt=v=>{ if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); const h0=hcur; if(v) skipDoneHcur(s); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); if(hcur!==h0) focusNext(); render(); };
+  const setSt=v=>{ if(v!==doneH.has(s.id)) logAct((v?"✅ ":"↩ ")+hName(s)+(v?" 済":" 未実施に戻す")); if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); const h0=hcur; if(v) skipDoneHcur(s); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); if(hcur!==h0) focusNext(); render(); };
   $("hDone").onclick=()=>setSt(true); $("hNot").onclick=()=>setSt(false);
   $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
   closeSheets(); $("hSheet").classList.add("on"); }
@@ -962,7 +975,7 @@ function setMode(m){ if(m==="route"&&noRoutes()){ alert("この号車のデー�
   say(m==="house"?"家モードです":"道順モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
 
 $("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
-$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; doneH.add(nx.id); setHcur(houseAfter(nx,true)); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"済 →"); };
+$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; if(!doneH.has(nx.id)) logAct("✅ "+hName(nx)+" 済"); doneH.add(nx.id); setHcur(houseAfter(nx,true)); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"済 →"); };
 /* 12/12-15：道順モードは、選んでいる（向かう）家を下のボタンのすぐ上の段にいつも出す（SAB「どの家が選択中か分かりやすく」）。押すとその家を地図の真ん中に */
 let hFlashPre="", hFlashT=null;
 /* 12/13-1：家の段を押すと家の一覧（前は地図の真ん中へ。一覧で家を押すと地図がその家へ飛ぶ） */
@@ -976,7 +989,7 @@ function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop
 $("hPrev").onclick=()=>hStep(-1);
 $("hNext").onclick=()=>hStep(1);
 $("hList").onclick=()=>$("mList").onclick();
-$("hUndo").onclick=()=>{ const nx=nextStop(); if(!nx){ say("向かっている家がありません"); return; } doneH.delete(nx.id); setHcur(houseAfter(nx,false)); say((nx.n?nx.n+"番 ":"")+"未実施"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"未実施 →"); };
+$("hUndo").onclick=()=>{ const nx=nextStop(); if(!nx){ say("向かっている家がありません"); return; } if(doneH.has(nx.id)) logAct("↩ "+hName(nx)+" 未実施に戻す"); doneH.delete(nx.id); setHcur(houseAfter(nx,false)); say((nx.n?nx.n+"番 ":"")+"未実施"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"未実施 →"); };
 /* 12/21-2：現在地を選んでいる時にルートを選んだら、現在地を真ん中にしたまま、そのルート全体が入る縮尺に（SAB）。
    右の丸ボタンの列・下の丸ボタンの列・左上の磁石の分は空けて計算。小さなルートでも現在地ボタンの縮尺（stdZoom）より寄せない。GPS が無い時はルートの真ん中を中心に */
 function fitRouteAround(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return; const P=[]; S.forEach(g=>{ P.push(g.a,g.b); });
@@ -1001,7 +1014,7 @@ $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s
 // ルートを選ぶ（◀▶ボタン・上の「ルート n」を押して番号を入れる）
 /* 12/20-6：最後のルートか（帯の「最後のルートです」に使う） */
 const isLastR=no=>!!DATA.routes.length&&no===DATA.routes[DATA.routes.length-1].no;
-function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
+function jumpRoute(no){ if(no!==lockRoute) logAct("🛣 ルート "+no+" に変更"); prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
 /* 12/21-17：「ルートN」を押すと、ルートを選ぶ画面ではなく、今のルート全体を地図に映す（SAB）。全体図・現在地の選択はそのまま、8秒で戻る */
 /* 12/21-26：現在地でルートを変えた時は、選んだルートを真ん中に。縮尺は2種類だけ（SAB）：短いルート用（短い組のルートが全部入る）と長いルート用（一番長いルートも入る） */
 function routeBox(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return null; const xs=[], ys=[]; S.forEach(g=>{ xs.push(g.a[0],g.b[0]); ys.push(g.a[1],g.b[1]); });
@@ -1055,18 +1068,37 @@ $("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデ�
   ST.set("cal:"+MK(),[]); refit(); buildPath(); closeSheets(); render(); alert(`パソコンの位置合わせ（${DATA.geo.length}点・ずれ 約${Math.round(fit.err)}m）を使います。`); };
 $("mLoad").onclick=()=>$("file").click();
 // 古い画面が残っているときに最新を取り直す（データ・進み具合は携帯の中に残る）
+$("mLog").onclick=openLog; $("lgClose").onclick=closeSheets; $("logSheet").onclick=e=>{ if(e.target.id==="logSheet") closeSheets(); };
+$("lgPrev").onclick=()=>{ const D=lgDays(), i=D.indexOf(lgDay); if(i>0){ lgDay=D[i-1]; lgShow(); } }; $("lgNext").onclick=()=>{ const D=lgDays(), i=D.indexOf(lgDay); if(i<D.length-1){ lgDay=D[i+1]; lgShow(); } };
+$("lgCopy").onclick=async()=>{ const t=lgText(); try{ await navigator.clipboard.writeText(t); say("コピーしました"); alert("コピーしました。LINE やメールに貼り付けできます。"); }catch(e){ prompt("長押しでコピーしてください",t); } };
+$("lgShare").onclick=async()=>{ const t=lgText(); if(navigator.share){ try{ await navigator.share({text:t}); }catch(e){} } else $("lgCopy").onclick(); };
 $("mReload").onclick=()=>{ ST.set("reloadFrom",VER); const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
 $("mList").onclick=()=>{ const box=$("listBox"); box.innerHTML=""; $("lReset").style.display=""; resetBtnUI();
   $("listSheet").querySelector("h2").textContent=navMode==="house"?"家の一覧（番号の順）":"家の一覧（道順で通る順）";
   (navMode==="house"?houseOrder():STOPS).forEach(s=>{ const d=document.createElement("div"); d.className="it"+(DS().has(s.id)?" done":"");
     d.innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span><span class="nm">${esc(s.t||"（名前なし）")}${s.far&&navMode==="route"?'<br><span class="note">道順から離れています</span>':""}</span>`+(()=>{ const dn=DS().has(s.id); return `<button class="un" style="${dn?"":"background:#1d63c9;color:#fff;border:0"}">未実施</button> <button class="dn" style="${dn?"background:#2e9d4a;color:#fff;border:0":""}">済</button>`; })();
     // 未実施／済を選ぶ（今の方に色）。押しても一覧の位置はそのまま
-    const pick=v=>{ if(v) DS().add(s.id); else DS().delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); if(v) skipDoneHcur(s); saveProg(); render(); const bx=document.querySelector("#listSheet .box"), st=bx.scrollTop; $("mList").onclick(); bx.scrollTop=st; };
+    const pick=v=>{ if(v!==DS().has(s.id)) logAct((v?"✅ ":"↩ ")+hName(s)+(v?" 済":" 未実施に戻す")); if(v) DS().add(s.id); else DS().delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); if(v) skipDoneHcur(s); saveProg(); render(); const bx=document.querySelector("#listSheet .box"), st=bx.scrollTop; $("mList").onclick(); bx.scrollTop=st; };
     d.querySelector(".un").onclick=()=>pick(false); d.querySelector(".dn").onclick=()=>pick(true);
     /* 12/13-1：番号・名前を押すと、地図がその家を真ん中に飛ぶ（SAB） */
     [d.querySelector(".no"),d.querySelector(".nm")].forEach(x=>{ x.style.cursor="pointer"; x.onclick=()=>goHouse(s); });
     box.appendChild(d); });
   closeSheets(); $("listSheet").classList.add("on"); };
+/* 12/22-1：ログ（SAB「その日一日の各項目の時刻」）。ST "actlog" に {t:時刻, c:号車, m:地図, x:文字}、60日分まで */
+function logAct(x){ try{ const L=ST.get("actlog",[]), now=Date.now(); L.push({t:now, c:(typeof CAR!=="undefined"&&CAR)||"", m:(typeof MAPK!=="undefined"&&MAPK)||"", x}); const lim=now-60*864e5; ST.set("actlog",L.filter(e=>e.t>=lim).slice(-5000)); }catch(e){} }
+const hName=s=>s?((s.n?s.n+"番 ":"")+(s.t||"")).trim():"";
+function lgDayKey(ms){ const d=new Date(ms), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+let lgDay=null;
+function lgDays(){ const S=new Set(ST.get("actlog",[]).map(e=>lgDayKey(e.t))); S.add(lgDayKey(Date.now())); return [...S].sort(); }
+function lgItems(){ return ST.get("actlog",[]).filter(e=>lgDayKey(e.t)===lgDay); }
+function lgClock(ms){ const d=new Date(ms); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
+function lgLabel(k){ const w="日月火水木金土"[new Date(k+"T12:00").getDay()]; return (k===lgDayKey(Date.now())?"今日 ":"")+(+k.slice(5,7))+"/"+(+k.slice(8))+"（"+w+"）"; }
+function lgText(){ const I=lgItems(); let out=lgLabel(lgDay).replace("今日 ","")+" ログ", lc=null; I.forEach(e=>{ const c=e.m||e.c; if(c!==lc){ out+="\n【"+(c||"号車なし")+"】"; lc=c; } out+="\n"+lgClock(e.t)+" "+e.x; }); return I.length?out:out+"\n（記録なし）"; }
+function lgShow(){ const I=lgItems(), D=lgDays(), i=D.indexOf(lgDay); $("lgDate").textContent=lgLabel(lgDay); $("lgPrev").disabled=i<=0; $("lgNext").disabled=i>=D.length-1;
+  const box=$("lgList"); box.innerHTML=I.length?"":'<div class="note" style="padding:10px 2px">この日の記録はまだありません。</div>'; let lc=null;
+  I.forEach(e=>{ const c=e.m||e.c; if(c!==lc){ const h=document.createElement("div"); h.className="lgCar"; h.textContent=c||"号車なし"; box.appendChild(h); lc=c; } const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span class="tm">'+lgClock(e.t)+'</span><span>'+esc(e.x)+'</span>'; box.appendChild(d); });
+  box.scrollTop=box.scrollHeight; }
+function openLog(){ closeSheets(); lgDay=lgDayKey(Date.now()); lgShow(); $("logSheet").classList.add("on"); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 // ---- データの読み込み ----
@@ -1163,8 +1195,8 @@ function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
 function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sH=$("tSt").value; r.eKm=$("tEkm").value; r.eH=$("tEt").value; delete r.sT; delete r.eT; if(!r.sH&&!r.sKm) r.date=tToday(); return r; }
 /* 12/13-10：開始・終了の数字を入れた時刻を自動で覚え、履歴にだけ出す（SAB）。sAt＝開始を最初に入れた時刻、eAt＝終了を最初に入れた時刻（空に戻すと消える） */
 function tStamp(r){ const has=(a,b)=>!!(String(a||"").trim()||String(b||"").trim());
-  if(has(r.sKm,r.sH)){ if(!r.sAt) r.sAt=Date.now(); } else delete r.sAt;
-  if(has(r.eKm,r.eH)){ if(!r.eAt) r.eAt=Date.now(); } else delete r.eAt; return r; }
+  if(has(r.sKm,r.sH)){ if(!r.sAt){ r.sAt=Date.now(); logAct("🟢 タコ開始"); } } else delete r.sAt;
+  if(has(r.eKm,r.eH)){ if(!r.eAt){ r.eAt=Date.now(); logAct("🔴 タコ終了"); } } else delete r.eAt; return r; }
 function tClock(ms){ if(!ms) return "－"; const d=new Date(ms); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
 function tShow(stamp){ const r=stamp===true?tStamp(tRead()):tRead(); tCurSave(r);   /* 時刻は打ち込んだときだけ記録（画面を開いただけでは付けない） */ tBtnUpd(); const c=tCalc(r);
   ["tSkm","tSt","tEkm","tEt"].forEach(k=>$(k).classList.toggle("filled",!!$(k).value.trim()));   /* 12/13-1：入れた欄は薄い緑 */
@@ -1233,6 +1265,7 @@ function endDay(){ if(!DATA) return;
   if(!confirm("⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道順モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
   { const c=tCurGet(); if((tNum(c.sKm)!=null||tNum(c.sH)!=null)&&tNum(c.eKm)==null&&tNum(c.eH)==null&&!confirm("⚠ 稼働記録の「終了」がまだ入っていません。\n\nこのまま作業終了すると、開始だけが履歴に入ります。\n（閉じたいだけなら右上の「✕ 閉じる」）\n\n作業終了しますか？")) return; }   // 12/06-40
   const r=tCurGet(), has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||"").trim()), at=Date.now();
+  logAct("🌙 作業終了");
   if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
   ST.set("endUndo@"+MAPK,{at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, logged:has});
   doneH=new Set(); done=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
