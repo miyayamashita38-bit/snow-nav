@@ -198,6 +198,8 @@
   .msRow .tm { font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; min-width:4.2em; text-align:right; }
   .msRow button { flex:none; width:84px; height:42px; border-radius:10px; border:3px solid #1b1f24; font-size:18px; font-weight:900; color:#fff; background:#1b8a3a; }
   .msRow button.run { background:#d62828; } .msRow.run .tm { color:#d62828; }
+  #msTabs .big { flex:1; font-size:17px; padding-left:2px; padding-right:2px; } #msTabs .big.sel { background:#1b8a3a; color:#fff; border-color:#1b8a3a; }
+  #msList .msSub { font-size:13px; color:#555; } .msUp { color:#d62828; font-weight:800; } .msDn { color:#1b8a3a; font-weight:800; }
   #msList .msH { margin:10px 0 4px; font-size:17px; font-weight:900; color:#1b8a3a; border-bottom:2px solid #1b8a3a; }
   #msList .lgRow button { flex:none; margin-left:6px; width:34px; height:30px; border-radius:6px; border:1px solid #aaa; background:#fff; color:#d62828; font-size:16px; }
   @media print { @page { size:A4 portrait; margin:12mm; } body > *:not(#printLog) { display:none !important; } html, body { background:#fff !important; height:auto !important; overflow:visible !important; }
@@ -346,6 +348,7 @@
 
 <div class="sheet" id="msSheet"><div class="box">
   <div class="mTop"><h2>⏱ 計測の結果</h2><button class="big pri" id="msClose">✕ 閉じる</button></div>
+  <div id="msTabs" style="display:flex;gap:8px;margin-bottom:8px"><button class="big" id="msTabD">📅 日ごと</button><button class="big" id="msTabT">📈 時間の変化</button></div>
   <div id="msDay" style="display:flex;gap:8px;align-items:center"><button class="big" id="msPrev">◀</button><div id="msDate" style="flex:1;text-align:center;font-size:18px;font-weight:800"></div><button class="big" id="msNext">▶</button></div>
   <div id="msList"></div>
   <div id="lgBtns"><button class="big" id="msCopy">📋 コピー</button><button class="big" id="msPrint">🖨 印刷</button></div>
@@ -422,7 +425,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-1";   // ナビの版（直したら上げる）
+const VER="12/23-2";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1039,7 +1042,7 @@ $("msOff").onclick=()=>$("mMeas").onclick(); $("msRB").onclick=()=>msBtn("r"); $
 $("msClose").onclick=closeSheets; $("msSheet").onclick=e=>{ if(e.target.id==="msSheet") closeSheets(); };
 $("msPrev").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i>0){ msDay=D[i-1]; msShow(); } }; $("msNext").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i<D.length-1){ msDay=D[i+1]; msShow(); } };
 $("msCopy").onclick=async()=>{ const t=msText(); try{ await navigator.clipboard.writeText(t); alert("コピーしました。LINE やメールに貼り付けできます。"); }catch(e){ prompt("長押しでコピーしてください",t); } };
-$("msPrint").onclick=msPrint
+$("msPrint").onclick=msPrint; $("msTabD").onclick=()=>{ msView="d"; msShow(); }; $("msTabT").onclick=()=>{ msView="t"; msShow(); };
 $("lgShare").onclick=async()=>{ const t=lgText(); if(navigator.share){ try{ await navigator.share({text:t}); }catch(e){} } else $("lgCopy").onclick(); };
 $("mReload").onclick=()=>{ ST.set("reloadFrom",VER); const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
 function openList(){ const box=$("listBox"); box.innerHTML=""; $("lReset").style.display=""; resetBtnUI();
@@ -1080,7 +1083,7 @@ function lgNow(){ const z=-new Date().getTimezoneOffset()/60, tz=(Intl.DateTimeF
 /* 12/23-1：計測モード。ルートと家を別々に、開始〜終了の時間を測って残す（号車ごと・60日分） */
 var msOn=ST.get("msOn",false), msTick=null;   // var：読み込み中に render から呼ばれても止まらないように
 const msRun=()=>ST.get("msRun",{});   // 測っている途中 {r:{s,l}, h:{s,l}}
-function msDur(ms){ const t=Math.round(ms/1000), h=Math.floor(t/3600), m=Math.floor(t%3600/60), x=t%60; return (h?h+"時間":"")+(h||m?m+"分":"")+x+"秒"; }
+function msDur(ms){ const t=Math.round(ms/1000), h=Math.floor(t/3600), m=Math.floor(t%3600/60), x=t%60; return (h?h+"時間":"")+(h||m?m+"分":"")+(x||!(h||m)?x+"秒":""); }
 function msClk(ms){ const t=Math.max(0,Math.floor(ms/1000)), h=Math.floor(t/3600), z=n=>String(n).padStart(2,"0"); return (h?h+":"+z(Math.floor(t%3600/60)):Math.floor(t/60))+":"+z(t%60); }
 function msCurLabel(k){ if(k==="h"){ const t=STOPS.length?nextStop():null; return t?hName(t):""; } if(!SEGS.length||navMode==="house") return "";   /* 家モードにはルートが無いので、ルートの段は出さない */ return "ルート"+(lockRoute!=null?lockRoute:segAt(prog).route); }
 function msUpd(){ const bar=$("msBar"); bar.classList.toggle("on",msOn&&!!DATA); if(!msOn) return; const R=msRun(), now=Date.now();
@@ -1097,16 +1100,39 @@ let msDay=null;
 function msItems(){ return ST.get("meas",[]).filter(x=>lgDayKey(x.s)===msDay); }
 function msDays(){ const S=new Set(ST.get("meas",[]).map(x=>lgDayKey(x.s))); S.add(lgDayKey(Date.now())); return [...S].sort(); }
 function msGroups(){ const I=msItems(), G=[]; ["r","h"].forEach(k=>{ const A=I.filter(x=>x.k===k).sort((a,b)=>a.s-b.s); if(A.length) G.push({k, t:k==="r"?"ルート":"家", A, sum:A.reduce((a,x)=>a+x.e-x.s,0)}); }); return G; }
-function msShow(){ const D=msDays(), i=D.indexOf(msDay); $("msDate").textContent=lgLabel(msDay); $("msPrev").disabled=i<=0; $("msNext").disabled=i>=D.length-1;
+/* 12/23-2（SAB「時間の変化を見たい。要はプラス何分とか時間の増減を知りたい」）：同じ地図の同じルート・同じ家の前回と比べた増減 */
+let msView="d";
+function msDate(ms){ const d=new Date(ms); return (d.getMonth()+1)+"/"+d.getDate()+"（"+"日月火水木金土"[d.getDay()]+"）"; }
+function msPrevOf(x){ let p=null; ST.get("meas",[]).forEach(y=>{ if(y.k===x.k&&y.l===x.l&&(y.m||"")===(x.m||"")&&y.s<x.s&&(!p||y.s>p.s)) p=y; }); return p; }
+function msDiff(x){ const p=msPrevOf(x); return p?(x.e-x.s)-(p.e-p.s):null; }
+function msDiffTxt(d){ return d==null?"":(d>0?"+":d<0?"−":"±")+msDur(Math.abs(d)); }
+function msDiffHtml(d){ return d==null?'<span class="msSub">初回</span>':'<span class="'+(d>0?"msUp":"msDn")+'">'+msDiffTxt(d)+'</span>'; }
+function msTrend(){ const M=MAPK||"", A=ST.get("meas",[]).filter(x=>(x.m||"")===M), out=[];
+  ["r","h"].forEach(k=>{ const by=new Map(); A.filter(x=>x.k===k).forEach(x=>{ if(!by.has(x.l)) by.set(x.l,[]); by.get(x.l).push(x); });
+    const no=l=>{ const m=String(l).match(/\d+/); return m?+m[0]:1e9; };
+    [...by.entries()].sort((a,b)=>no(a[0])-no(b[0])||a[0].localeCompare(b[0])).forEach(([l,X])=>{ X.sort((a,b)=>a.s-b.s); out.push({k, t:k==="r"?"ルート":"家", l, X}); }); });
+  return out; }
+const msD=x=>x.e-x.s;
+function msTrendShow(box){ const T=msTrend(); box.innerHTML=T.length?"":'<div class="note" style="padding:10px 2px">この地図の計測はまだありません。</div>'; let lk=null;
+  T.forEach(g=>{ if(g.k!==lk){ const h=document.createElement("div"); h.className="msH"; h.textContent=g.t; box.appendChild(h); lk=g.k; }
+    const n=document.createElement("div"); n.style.cssText="font-size:17px;font-weight:900;margin-top:8px"; n.innerHTML=esc(g.l)+(g.X.length>1?'　<span style="font-size:14px">最初と比べて '+msDiffHtml(msD(g.X[g.X.length-1])-msD(g.X[0]))+'</span>':""); box.appendChild(n);
+    g.X.forEach((x,i)=>{ const r=document.createElement("div"); r.className="lgRow"; r.innerHTML='<span class="tm" style="width:6.5em">'+msDate(x.s)+'</span><span style="font-weight:800">'+msDur(msD(x))+'</span><span class="du">'+(i?msDiffHtml(msD(x)-msD(g.X[i-1])):'<span class="msSub">初回</span>')+'</span>'; box.appendChild(r); }); }); }
+function msShow(){ $("msTabD").classList.toggle("sel",msView==="d"); $("msTabT").classList.toggle("sel",msView==="t"); $("msDay").style.display=msView==="d"?"flex":"none";
+  if(msView==="t"){ msTrendShow($("msList")); return; } const D=msDays(), i=D.indexOf(msDay); $("msDate").textContent=lgLabel(msDay); $("msPrev").disabled=i<=0; $("msNext").disabled=i>=D.length-1;
   const box=$("msList"), G=msGroups(); box.innerHTML=G.length?"":'<div class="note" style="padding:10px 2px">この日の計測はまだありません。</div>';
   G.forEach(g=>{ const h=document.createElement("div"); h.className="msH"; h.textContent=g.t+"（"+g.A.length+"件・合計 "+msDur(g.sum)+"）"; box.appendChild(h);
-    g.A.forEach(x=>{ const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span class="tm">'+lgClock(x.s)+'</span><span>'+esc(x.l)+'</span><span class="du" style="color:#1b1f24;font-weight:800;font-size:16px">'+msDur(x.e-x.s)+'</span>';
+    g.A.forEach(x=>{ const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span class="tm">'+lgClock(x.s)+'</span><span>'+esc(x.l)+'</span><span class="du" style="color:#1b1f24;font-weight:800;font-size:16px;text-align:right;line-height:1.2">'+msDur(x.e-x.s)+'<br>'+msDiffHtml(msDiff(x))+'</span>';
       const b=document.createElement("button"); b.textContent="✕"; b.onclick=()=>{ if(!confirm(x.l+"（"+lgClock(x.s)+"・"+msDur(x.e-x.s)+"）の計測を消しますか？")) return; ST.set("meas",ST.get("meas",[]).filter(y=>!(y.s===x.s&&y.k===x.k))); msShow(); }; d.appendChild(b); box.appendChild(d); }); }); }
-function msText(){ let out=lgLabel(msDay).replace("今日 ","")+" 計測の結果"; const G=msGroups(); G.forEach(g=>{ out+="\n【"+g.t+"】合計 "+msDur(g.sum); g.A.forEach(x=>{ out+="\n"+lgClock(x.s)+" "+x.l+"　"+msDur(x.e-x.s); }); }); return G.length?out:out+"\n（記録なし）"; }
-function msPrint(){ let p=$("printLog"); if(!p){ p=document.createElement("div"); p.id="printLog"; document.body.appendChild(p); } const G=msGroups();
-  p.innerHTML='<h1>除雪 計測の結果　'+esc(lgLabel(msDay).replace("今日 ",""))+'</h1>'+(G.length?G.map(g=>'<p style="margin-top:10px"><b>'+g.t+'</b>（'+g.A.length+'件・合計 '+msDur(g.sum)+'）</p><table><tr><th>開始</th><th>'+g.t+'</th><th>所要時間</th></tr>'+g.A.map(x=>'<tr><td class="tm">'+lgClock(x.s)+'</td><td>'+esc(x.l)+(x.m?'<span style="color:#666">（'+esc(x.m)+'）</span>':'')+'</td><td class="du" style="width:7em">'+msDur(x.e-x.s)+'</td></tr>').join("")+'</table>').join(""):'<p>この日の計測はありません。</p>');
+function msText(){ if(msView==="t"){ const T=msTrend(); let o=(MAPK||"")+" 時間の変化"; T.forEach(g=>{ o+="\n【"+g.l+"】"; g.X.forEach((x,i)=>{ o+="\n"+msDate(x.s)+" "+msDur(msD(x))+(i?"（"+msDiffTxt(msD(x)-msD(g.X[i-1]))+"）":""); }); }); return T.length?o:o+"\n（記録なし）"; }
+  let out=lgLabel(msDay).replace("今日 ","")+" 計測の結果"; const G=msGroups(); G.forEach(g=>{ out+="\n【"+g.t+"】合計 "+msDur(g.sum); g.A.forEach(x=>{ const df=msDiff(x); out+="\n"+lgClock(x.s)+" "+x.l+"　"+msDur(x.e-x.s)+(df!=null?"（前回より "+msDiffTxt(df)+"）":""); }); }); return G.length?out:out+"\n（記録なし）"; }
+function msPrint(){ let p=$("printLog"); if(!p){ p=document.createElement("div"); p.id="printLog"; document.body.appendChild(p); }
+  if(msView==="t"){ const T=msTrend();
+    p.innerHTML='<h1>除雪 時間の変化　'+esc(MAPK||"")+'</h1>'+(T.length?'<table><tr><th>ルート・家</th><th>日付</th><th>所要時間</th><th>前回より</th></tr>'+T.map(g=>g.X.map((x,i)=>'<tr>'+(i?'':'<td rowspan="'+g.X.length+'"><b>'+esc(g.l)+'</b></td>')+'<td class="tm">'+msDate(x.s)+'</td><td class="du" style="width:7em">'+msDur(msD(x))+'</td><td class="du" style="width:7em">'+(i?msDiffTxt(msD(x)-msD(g.X[i-1])):"初回")+'</td></tr>').join("")).join("")+'</table><p style="margin-top:6px;font-size:9pt;color:#555">＋は前回より時間がかかった、−は前回より速かった</p>':'<p>この地図の計測はありません。</p>');
+    setTimeout(()=>window.print(),50); return; }
+  const G=msGroups();
+  p.innerHTML='<h1>除雪 計測の結果　'+esc(lgLabel(msDay).replace("今日 ",""))+'</h1>'+(G.length?G.map(g=>'<p style="margin-top:10px"><b>'+g.t+'</b>（'+g.A.length+'件・合計 '+msDur(g.sum)+'）</p><table><tr><th>開始</th><th>'+g.t+'</th><th>所要時間</th><th>前回より</th></tr>'+g.A.map(x=>'<tr><td class="tm">'+lgClock(x.s)+'</td><td>'+esc(x.l)+(x.m?'<span style="color:#666">（'+esc(x.m)+'）</span>':'')+'</td><td class="du" style="width:7em">'+msDur(x.e-x.s)+'</td><td class="du" style="width:7em">'+(msDiffTxt(msDiff(x))||"初回")+'</td></tr>').join("")+'</table>').join(""):'<p>この日の計測はありません。</p>');
   setTimeout(()=>window.print(),50); }
-function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msShow(); $("msSheet").classList.add("on"); }
+function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msView="d"; msShow(); $("msSheet").classList.add("on"); }
 msSet(msOn);
 function openLog(){ closeSheets(); lgDay=lgDayKey(Date.now()); lgShow(); $("logSheet").classList.add("on"); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
