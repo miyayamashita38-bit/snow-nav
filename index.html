@@ -187,7 +187,7 @@
   .lgRow { display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid #eee; font-size:17px; } .lgRow .tm { flex:none; width:52px; font-weight:800; color:#1d63c9; text-align:right; }
   .lgCar { padding:6px 2px 2px; font-size:14px; font-weight:800; color:#666; }
   #lgBtns { display:flex; gap:8px; margin-top:10px; } #lgBtns .big { flex:1; padding-left:2px; padding-right:2px; font-size:17px; white-space:nowrap; }
-  .lgRow .du { flex:none; margin-left:auto; color:#888; font-size:14px; white-space:nowrap; } #lgTotal { text-align:center; font-size:16px; font-weight:700; color:#174a8c; margin:-2px 0 6px; }
+  .lgRow .du { flex:none; margin-left:auto; color:#888; font-size:14px; white-space:nowrap; } #lgNow { text-align:center; font-size:13px; color:#666; margin:-2px 0 6px; } #lgTotal { text-align:center; font-size:16px; font-weight:700; color:#174a8c; margin:-2px 0 6px; }
   #printLog { display:none; }
   @media print { @page { size:A4 portrait; margin:12mm; } body > *:not(#printLog) { display:none !important; } html, body { background:#fff !important; height:auto !important; overflow:visible !important; }
     #printLog { display:block; color:#000; font-family:sans-serif; font-size:11pt; } #printLog h1 { font-size:16pt; margin:0 0 4px; } #printLog p { margin:0 0 8px; }
@@ -324,7 +324,7 @@
 <div class="sheet" id="logSheet"><div class="box">
   <div class="mTop"><h2>📋 ログ</h2><button class="big pri" id="lgClose">✕ 閉じる</button></div>
   <div id="lgDay"><button class="big" id="lgPrev">◀</button><div id="lgDate"></div><button class="big" id="lgNext">▶</button></div>
-  <div id="lgTotal"></div>
+  <div id="lgTotal"></div><div id="lgNow"></div>
   <div id="lgList"></div>
   <div id="lgBtns"><button class="big" id="lgCopy">📋 コピー</button><button class="big" id="lgShare">📤 送る</button><button class="big" id="lgPrint">🖨 印刷</button></div>
 </div></div>
@@ -400,7 +400,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/22-11";   // ナビの版（直したら上げる）
+const VER="12/22-12";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1045,8 +1045,10 @@ function lgPrint(){ const I=lgItems(); let p=$("printLog"); if(!p){ p=document.c
 function lgShow(){ const I=lgItems(), D=lgDays(), i=D.indexOf(lgDay); $("lgDate").textContent=lgLabel(lgDay); $("lgPrev").disabled=i<=0; $("lgNext").disabled=i>=D.length-1;
   const box=$("lgList"); box.innerHTML=I.length?"":'<div class="note" style="padding:10px 2px">この日の記録はまだありません。</div>'; let lc=null;
   I.forEach((e,i)=>{ const c=e.m||e.c; if(c!==lc){ const h=document.createElement("div"); h.className="lgCar"; h.textContent=c||"号車なし"; box.appendChild(h); lc=c; } const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span class="tm">'+lgClock(e.t)+'</span><span>'+esc(e.x)+'</span>'+(i?'<span class="du">+'+lgDur(e.t-I[i-1].t)+'</span>':""); box.appendChild(d); });
-  $("lgTotal").textContent=lgTotal(I);
+  $("lgTotal").textContent=lgTotal(I); lgNow();
   box.scrollTop=box.scrollHeight; }
+/* 12/22-12（SAB「1〜2時間ずれている気がする」）：携帯の今の時刻と時間帯を出す。日本時間なら UTC+9 */
+function lgNow(){ const z=-new Date().getTimezoneOffset()/60, tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||""); $("lgNow").innerHTML="携帯の今の時刻 <b>"+lgClock(Date.now())+"</b>　"+(z===9?"日本時間（UTC+9）":'<span style="color:#c62828;font-weight:800">⚠ 日本時間ではありません（UTC'+(z>=0?"+":"")+z+" "+esc(tz)+"）</span>"); }
 function openLog(){ closeSheets(); lgDay=lgDayKey(Date.now()); lgShow(); $("logSheet").classList.add("on"); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
