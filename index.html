@@ -197,7 +197,6 @@
   #msTabs .big { flex:1; font-size:17px; padding-left:2px; padding-right:2px; } #msTabs .big.sel { background:#1b8a3a; color:#fff; border-color:#1b8a3a; }
   #msList .msSub { font-size:13px; color:#555; } #msList .msAt { font-size:15px; font-weight:800; color:#1d63c9; white-space:nowrap; } .msUp { color:#d62828; font-weight:800; } .msDn { color:#1b8a3a; font-weight:800; }
   #msList .msH { margin:10px 0 4px; font-size:17px; font-weight:900; color:#1b8a3a; border-bottom:2px solid #1b8a3a; }
-  #msList .lgRow button { flex:none; margin-left:6px; width:34px; height:30px; border-radius:6px; border:1px solid #aaa; background:#fff; color:#d62828; font-size:16px; }
   @media print { @page { size:A4 portrait; margin:12mm; } body > *:not(#printLog) { display:none !important; } html, body { background:#fff !important; height:auto !important; overflow:visible !important; }
     #printLog { display:block; color:#000; font-family:sans-serif; font-size:11pt; } #printLog h1 { font-size:16pt; margin:0 0 4px; } #printLog p { margin:0 0 8px; }
     #printLog table { border-collapse:collapse; width:100%; } #printLog th, #printLog td { border:1px solid #888; padding:3px 6px; text-align:left; } #printLog th { background:#eee; }
@@ -413,7 +412,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-8";   // ナビの版（直したら上げる）
+const VER="12/23-9";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1089,8 +1088,7 @@ function msShow(){ $("msTabD").classList.toggle("sel",msView==="d"); $("msTabT")
   if(msView==="t"){ msTrendShow($("msList")); return; } const D=msDays(), i=D.indexOf(msDay); $("msDate").textContent=lgLabel(msDay); $("msPrev").disabled=i<=0; $("msNext").disabled=i>=D.length-1;
   const box=$("msList"), G=msGroups(); box.innerHTML=G.length?"":'<div class="note" style="padding:10px 2px">この日の計測はまだありません。</div>';
   G.forEach(g=>{ const h=document.createElement("div"); h.className="msH"; h.textContent=g.t+"（"+g.A.length+"件・合計 "+msDur(g.sum)+"）"; box.appendChild(h);
-    g.A.forEach(x=>{ const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span style="font-weight:800">'+esc(x.l)+'<br><span class="msAt">'+msSpan(x)+'</span></span><span class="du" style="color:#1b1f24;font-weight:800;font-size:16px;text-align:right;line-height:1.2">'+msDur(x.e-x.s)+'<br>'+msDiffHtml(msDiff(x))+'</span>';
-      const b=document.createElement("button"); b.textContent="✕"; b.onclick=()=>{ if(!confirm(x.l+"（"+msSpan(x)+"・"+msDur(x.e-x.s)+"）の計測を消しますか？")) return; ST.set("meas",ST.get("meas",[]).filter(y=>!(y.s===x.s&&y.k===x.k))); msShow(); }; d.appendChild(b); box.appendChild(d); }); }); }
+    g.A.forEach(x=>{ const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span style="font-weight:800">'+esc(x.l)+'<br><span class="msAt">'+msSpan(x)+'</span></span><span class="du" style="color:#1b1f24;font-weight:800;font-size:16px;text-align:right;line-height:1.2">'+msDur(x.e-x.s)+'<br>'+msDiffHtml(msDiff(x))+'</span>'; box.appendChild(d); }); }); }
 function msText(){ if(msView==="t"){ const T=msTrend(); let o=(MAPK||"")+" 時間の変化"; T.forEach(g=>{ o+="\n【"+g.l+"】"; g.X.forEach((x,i)=>{ o+="\n"+msDate(x.s)+" "+msSpan(x)+" "+(msRdTxt(x)&&msRdTxt(x)+" ")+msDur(msD(x))+(i?"（"+msDiffTxt(msD(x)-msD(g.X[i-1]))+"）":""); }); }); return T.length?o:o+"\n（記録なし）"; }
   let out=lgLabel(msDay).replace("今日 ","")+" 計測の結果"; const G=msGroups(); G.forEach(g=>{ out+="\n【"+g.t+"】合計 "+msDur(g.sum); g.A.forEach(x=>{ const df=msDiff(x); out+="\n"+msSpan(x)+" "+x.l+"　"+msDur(x.e-x.s)+(df!=null?"（前回より "+msDiffTxt(df)+"）":""); }); }); return G.length?out:out+"\n（記録なし）"; }
 function msPrint(){ let p=$("printLog"); if(!p){ p=document.createElement("div"); p.id="printLog"; document.body.appendChild(p); }
