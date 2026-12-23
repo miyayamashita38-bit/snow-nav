@@ -430,7 +430,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-5";   // ナビの版（直したら上げる）
+const VER="12/24-6";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -799,7 +799,9 @@ function updateTop(){
   if(!g.move && toM(prog-routeStart(g.route))<15) sayOnce("r"+g.route, routeTalk(g.route));
 }
 function render(){ draw(); updateTop(); hBarUpd(); tBtnUpd(); if(typeof msUpd==="function") msUpd(); }   /* 12/12-15：選んでいる家の段 */
-function saveProg(){ if(!MAPK) return; ST.set(CK("prog"),prog); ST.set(CK("done"),[...done]); ST.set(CK("doneH"),[...doneH]); ST.set(CK("hcur"),hcur); }
+/* 12/24-6：最後に家の済かルートを変えた時刻（CK("act")）。タコ終了の後も家の除雪は続くので、autoEnd はこの時刻からも3時間待つ（SAB） */
+function actStamp(){ const k=[...doneH].join()+"|"+lockRoute, o=ST.get(CK("act"),null); if(!o||o.k!==k) ST.set(CK("act"),{k,t:Date.now()}); }
+function saveProg(){ if(!MAPK) return; actStamp(); ST.set(CK("prog"),prog); ST.set(CK("done"),[...done]); ST.set(CK("doneH"),[...doneH]); ST.set(CK("hcur"),hcur); }
 
 
 // ---- 位置（GPS・テスト） ----
@@ -1320,8 +1322,8 @@ function endClear(r,at){ const has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||
   if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
   msNewRound(); doneH=new Set(); done=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
   ST.set("taco-cur@"+(CAR||"-"),null); return has; }
-/* 12/24-5：タコ終了を入れた次の日（3時間以上たって日付が変わっている時）に開いたら、作業終了を自動でする（操作を減らす、SAB） */
-function autoEnd(){ const r=tCurGet(), at=r.eAt; if(!DATA||!at||Date.now()-at<3*3600e3||new Date(at).toDateString()===new Date().toDateString()) return false;
+/* 12/24-5：タコ終了を入れた次の日（最後の操作から3時間以上たって日付が変わっている時）に開いたら、作業終了を自動でする（操作を減らす、SAB） */
+function autoEnd(){ const r=tCurGet(), at=r.eAt, last=Math.max(at||0,(ST.get(CK("act"),null)||{t:0}).t); if(!DATA||!at||Date.now()-last<3*3600e3||new Date(last).toDateString()===new Date().toDateString()) return false;
   endClear(r,at); ST.set("endUndo@"+MAPK,null); closeSheets(); endToast("前回の記録を履歴に保存","","#26324a"); return true; }
 function endDay(){ if(!DATA) return;
   if(!confirm("⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道順モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
