@@ -338,6 +338,21 @@
   <div id="msDay" style="display:flex;gap:8px;align-items:center"><button class="big" id="msPrev">◀</button><div id="msDate" style="flex:1;text-align:center;font-size:18px;font-weight:800"></div><button class="big" id="msNext">▶</button></div>
   <div id="msList"></div>
   <div id="msBtns"><button class="big" id="msCopy">📋 コピー</button><button class="big" id="msPrint">🖨 印刷</button></div>
+  <div style="font-size:16px;font-weight:800;margin:12px 0 4px">パソコンへ送る（形を選ぶ）</div>
+  <button class="big" id="msGs" style="width:100%">📊 スプレッドシートへ送る</button>
+  <button class="big" id="msCsv" style="width:100%;margin-top:8px">📄 CSV ファイルで送る</button>
+  <button class="big" id="msGsSet" style="width:100%;margin-top:8px;font-size:16px">⚙ スプレッドシートの設定</button>
+  <div class="note" id="msGsInfo"></div>
+</div></div>
+<div class="sheet" id="msGsSheet"><div class="box">
+  <div class="mTop"><h2>📊 スプレッドシートの設定</h2><button class="big pri" id="mgClose">✕ 閉じる</button></div>
+  <div class="note">最初の1回だけ入れます。あとは「計測の結果」の「📊 スプレッドシートへ送る」を押した時だけ、まだ送っていない記録を送ります。</div>
+  <div style="font-size:16px;font-weight:700">Apps Script の URL</div>
+  <input class="obsIn" id="mgApi" placeholder="https://script.google.com/macros/s/…/exec">
+  <div style="font-size:16px;font-weight:700">合言葉</div>
+  <input class="obsIn" id="mgKey" type="password">
+  <button class="big pri" id="mgSave" style="background:#1d63c9;border-color:#1d63c9">保存してつなぐ</button>
+  <div class="note" id="mgInfo"></div>
 </div></div>
 
 <div class="sheet" id="tacoSheet"><div class="box">
@@ -411,7 +426,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-11";   // ナビの版（直したら上げる）
+const VER="12/23-12";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1061,6 +1076,36 @@ function msEnd(R,k,now){ const n={k, ...R[k], e:now};
 function msStart(k){ const R=msRun(), l=msCurLabel(k); if(R[k]||!l) return; R[k]={s:Date.now(), l, c:CAR||"", m:MAPK||"", g:ST.get(CK("msG"),0)}; ST.set("msRun",R); say(l+" 計測開始"); msUpd(); }
 function msStop(k){ const R=msRun(); if(!R[k]) return; const n=msEnd(R,k,Date.now()); say(n.l+" "+msDur(n.e-n.s)); msUpd(); }
 function msNewRound(){ ST.set(CK("msG"),Date.now()); ST.set("msRun",{}); }   /* リセットで次の回へ。測りかけは残さない */
+/* 12/23-12：計測の記録を Google スプレッドシートへ、ボタンを押した時だけ送る（SAB）。URL と合言葉はこの携帯の中だけ。送った記録には z を付け、測り直すと z のない新しい記録になるので次に送った時に同じ行を書き直す */
+let msBusy=false, msErr="";
+const msUnsent=()=>ST.get("meas",[]).filter(x=>!x.z);
+function msDevId(){ let d=ST.get("msDev",""); if(!d){ d=Math.random().toString(36).slice(2,10); ST.set("msDev",d); } return d; }   // 携帯が2台でも行が混ざらないように
+function msRow(x){ const d=new Date(x.s), hms=ms=>{ const q=new Date(ms); return q.getHours()+":"+String(q.getMinutes()).padStart(2,"0")+":"+String(q.getSeconds()).padStart(2,"0"); }, df=msDiff(x);
+  return {id:msDevId()+"|"+msKey(x), d:lgDayKey(x.s).replace(/-/g,"/"), m:x.m||x.c||"", t:x.k==="r"?"ルート":"家", l:x.l, n:msRound(x)||1, s:hms(x.s), e:hms(x.e), sec:Math.round((x.e-x.s)/1000), df:df==null?null:Math.round(df/1000)}; }
+async function msPush(){ const api=ST.get("msApi",""); if(!api||msBusy) return; msBusy=true; msErr="";
+  try{ for(let A=msUnsent().slice(0,200); A.length&&!msErr; A=msUnsent().slice(0,200)){
+      const r=await fetch(api,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:ST.get("msKey",""),items:A.map(msRow)})}), j=await r.json();
+      if(!j.ok){ msErr=j.err||"送れませんでした"; break; }
+      const sent=new Set(A.map(x=>msKey(x)+x.e)); ST.set("meas",ST.get("meas",[]).map(x=>sent.has(msKey(x)+x.e)?{...x,z:1}:x)); }
+  }catch(e){ msErr=navigator.onLine?"つながりませんでした。URL を確かめてください":"電波がないため送れていません"; }
+  msBusy=false; msGsUI(); }
+function msGsUI(){ const n=msUnsent().length; $("msGsInfo").textContent=!ST.get("msApi","")?"スプレッドシートへの送信は、まだ設定されていません。":n?"⚠ まだ送っていない記録が "+n+"件あります。"+(msErr?"（"+msErr+"）":""):"✓ 計測の記録は全部スプレッドシートに送ってあります。"; }
+$("msGs").onclick=async()=>{ if(!ST.get("msApi","")){ $("msGsSet").onclick(); return; } $("msGsInfo").textContent="送っています…"; await msPush(); };
+$("msGsSet").onclick=()=>{ closeSheets(); $("mgApi").value=ST.get("msApi",""); $("mgKey").value=ST.get("msKey",""); $("mgInfo").textContent=""; $("msGsSheet").classList.add("on"); };
+/* CSV：携帯に残っている記録を全部（60日分）1つのファイルにして、共有の画面（Gmail・LINE・ドライブなど）に渡す。共有できない時は保存する。先頭の \ufeff は Excel で文字化けしないため */
+function msCsvText(){ const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }, z=n=>String(n).padStart(2,"0"), mi=s=>s==null?"":(s/60).toFixed(1);
+  return "\ufeff"+[["日付","地図","種類","番号・名前","何回目","開始","終了","所要時間","所要（分）","前回との差（分）"], ...ST.get("meas",[]).sort((a,b)=>a.s-b.s).map(msRow).map(r=>[r.d,r.m,r.t,r.l,r.n,r.s,r.e,Math.floor(r.sec/3600)+":"+z(Math.floor(r.sec%3600/60))+":"+z(r.sec%60),mi(r.sec),mi(r.df)])].map(r=>r.map(q).join(",")).join("\r\n")+"\r\n"; }
+$("msCsv").onclick=async()=>{ if(!ST.get("meas",[]).length){ alert("計測の記録がまだありません。"); return; }
+  const file=new File([msCsvText()],"除雪_計測の記録_"+lgDayKey(Date.now()).replace(/-/g,"")+".csv",{type:"text/csv"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:file.name}); return; }catch(e){ if(e.name==="AbortError") return; } }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000); alert("「"+file.name+"」を携帯のダウンロードに保存しました。"); };
+$("mgClose").onclick=openMs;
+$("mgSave").onclick=async()=>{ const a=$("mgApi").value.trim(), k=$("mgKey").value.trim(); if(a&&!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(a)){ $("mgInfo").textContent="⚠ URL が違います。https://script.google.com/macros/s/ で始まり /exec で終わる URL を入れてください。"; return; }
+  ST.set("msApi",a); ST.set("msKey",k); if(!a){ $("mgInfo").textContent="設定を消しました。記録は携帯に残ります。"; msGsUI(); return; }
+  $("mgInfo").textContent="つないでいます…"; await msTest(); };
+/* 合言葉と URL が正しいか、空の送信で確かめる（記録は送らない） */
+async function msTest(){ try{ const r=await fetch(ST.get("msApi",""),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:ST.get("msKey",""),items:[]})}), j=await r.json(); msErr=j.ok?"":j.err||"つながりませんでした"; }catch(e){ msErr="つながりませんでした。URL と電波を確かめてください"; }
+  $("mgInfo").textContent=msErr?"⚠ "+msErr:"✓ つながりました。「✕ 閉じる」を押して「📊 スプレッドシートへ送る」で送れます。"; msGsUI(); }
 let msDay=null;
 function msItems(){ return ST.get("meas",[]).filter(x=>lgDayKey(x.s)===msDay); }
 function msDays(){ const S=new Set(ST.get("meas",[]).map(x=>lgDayKey(x.s))); S.add(lgDayKey(Date.now())); return [...S].sort(); }
@@ -1099,7 +1144,7 @@ function msPrint(){ let p=$("printLog"); if(!p){ p=document.createElement("div")
   const G=msGroups();
   p.innerHTML='<h1>除雪 計測の結果　'+esc(lgLabel(msDay).replace("今日 ",""))+'</h1>'+(G.length?G.map(g=>'<p style="margin-top:10px"><b>'+g.t+'</b>（'+g.A.length+'件・合計 '+msDur(g.sum)+'）</p><table><tr><th>時刻</th><th>'+g.t+'</th><th>所要時間</th><th>前回より</th></tr>'+g.A.map(x=>'<tr><td class="tm" style="width:8em">'+msSpan(x)+'</td><td>'+esc(x.l)+(x.m?'<span style="color:#666">（'+esc(x.m)+'）</span>':'')+'</td><td class="du" style="width:7em">'+msDur(x.e-x.s)+'</td><td class="du" style="width:7em">'+(msDiffTxt(msDiff(x))||"初回")+'</td></tr>').join("")+'</table>').join(""):'<p>この日の計測はありません。</p>');
   setTimeout(()=>window.print(),50); }
-function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msView="d"; msShow(); $("msSheet").classList.add("on"); }
+function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msView="d"; msShow(); msGsUI(); $("msSheet").classList.add("on"); }
 msSet(msOn);
 document.addEventListener("animationstart",e=>{ if(e.animationName==="wYl"||e.animationName==="wRd") e.target.getAnimations().forEach(a=>{ a.startTime=0; }); });   /* 12/23-10：ルート・家の窓と計測の窓を同時に点滅（SAB） */
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
