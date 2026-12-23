@@ -213,10 +213,9 @@
   #oriBtn svg { width:100% !important; height:100% !important; }   /* 12/20-16：磁石の絵をボタンいっぱいに（SAB） */   /* 12/20-16：文字をやめて磁石の絵だけ（SAB）、絵をボタンいっぱいに */   /* 白い縁の分だけ絵を小さく（「北が上」が切れないように） */
   .fab.tFab { border:3px solid #fff !important; }
   #obsBtn { border:3px solid #fff !important; }
-  /* 上：号車＝黄色、選んでいないモード＝明るめの灰に白字、ルートの ◀ ▶・ルート N ＝オレンジ */
-  #modeBar button#carBtn { background:#1440a0 !important; color:#ffc72c !important; border-color:#ffc72c !important; }   /* 12/21-4：ブルーエンジェルスのような紺の青に黄色の文字（SAB） */
-  #modeBar button#carBtn::after { color:#ffc72c !important; }
-  #modeBar button.on.r { background:#1440a0 !important; color:#ffc72c !important; border-color:#ffc72c !important; }   /* 12/21-10：道順モード（選んでいる時）も号車と同じ青に黄色（SAB） */
+  /* 上：号車＝白地に黒、選んでいないモード＝明るめの灰に白字、ルートの ◀ ▶・ルート N ＝オレンジ */
+  #modeBar button#carBtn { background:#fff !important; color:#1b1f24 !important; border-color:#fff !important; }   /* 12/23-15：号車は白地に黒文字（SAB） */
+  #modeBar button.on.r { background:#1440a0 !important; color:#ffc72c !important; border-color:#ffc72c !important; }   /* 12/21-10：道順モード（選んでいる時）は青に黄色（SAB） */
   #modeBar button.on.h { background:#ef7d00 !important; color:#fff !important; border-color:#fff !important; }   /* 12/21-11：家モード（選んでいる時）はオレンジ（SAB） */
   #modeBar button:not(.on):not(#carBtn) { background:#5a636e !important; color:#fff !important; border-color:#c9ced4 !important; }
   #top.r .rArrow { background:#fff !important; border-color:#fff !important; color:#1b1f24 !important; }   /* 12/21-10：◀・▶ は白地に黒い字（SAB） */
@@ -424,7 +423,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-14";   // ナビの版（直したら上げる）
+const VER="12/23-15";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
