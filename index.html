@@ -191,12 +191,15 @@
   #printLog { display:none; }
   /* 12/23-1：計測モード（SAB「各ルート・各家の所要時間を測りたい。ふだんは使わないので、入った時だけ」） */
   /* 12/23-3：計測の窓は2つ。ルート＝ルート表示のすぐ下、家＝家表示のすぐ上。地図を上下に縮めた所に入れ、地図の上のボタンとは重ねない。厚さはルート表示・家表示と同じ56px、どちらのモードでも同じ場所（SAB） */
-  .msRow { flex:none; display:none; align-items:center; gap:6px; height:56px; box-sizing:border-box; background:#fff; color:#1b1f24; border:3px solid #1b8a3a; border-radius:12px; padding:0 5px 0 8px; } #app.ms .msRow { display:flex; }
-  #msR { margin-top:8px; } #msHw { flex:none; background:#1b1f24; padding:0 10px; } #app.ms #msHw { padding-top:6px; }
-  .msRow .lb { flex:1; min-width:0; font-size:20px; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .msRow .tm { font-size:20px; font-weight:900; font-variant-numeric:tabular-nums; text-align:right; }
-  .msRow button { flex:none; width:76px; height:44px; border-radius:10px; border:3px solid #1b1f24; font-size:20px; font-weight:900; color:#fff; background:#1b8a3a; padding:0; }
-  .msRow .msNx { width:52px; font-size:26px; line-height:1; background:#0096d6; } .msRow button:disabled { opacity:.35; }
+  .msRow { flex:none; display:none; align-items:center; gap:4px; height:56px; box-sizing:border-box; background:#fff; color:#1b1f24; border-radius:12px; padding:0 3px 0 4px; } #app.ms .msRow { display:flex; }
+  #msR { margin-top:8px; } #msHw { flex:none; background:#1b1f24; padding:0 10px; } #app.ms #msHw { padding-top:6px; padding-bottom:3px; }
+  /* 12/23-4：字の大きさをルート表示・家表示と同じに。時間とボタンの字も大きく（SAB「夜の運転席からは小さいと見えづらい」） */
+  .msRow .lb { flex:1; min-width:0; display:flex; align-items:center; gap:4px; font-weight:900; white-space:nowrap; overflow:hidden; }
+  #msRL { font-size:clamp(24px,8vw,32px); -webkit-text-stroke:1px currentColor; letter-spacing:-.5px; } #msHL { font-size:clamp(22px,7vw,28px); -webkit-text-stroke:.8px currentColor; }
+  #msHL .no { flex:none; min-width:34px; height:34px; border-radius:17px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:22px; -webkit-text-stroke:0; } #msHL .nm { overflow:hidden; text-overflow:ellipsis; }
+  .msRow .tm { font-size:24px; letter-spacing:-.5px; font-weight:900; font-variant-numeric:tabular-nums; text-align:right; }
+  .msRow button { flex:none; width:66px; height:46px; border-radius:10px; border:3px solid #1b1f24; font-size:26px; letter-spacing:-1px; font-weight:900; color:#fff; background:#1b8a3a; padding:0; }
+  .msRow .msNx { width:48px; font-size:30px; line-height:1; background:#0096d6; } .msRow button:disabled { opacity:.35; }
   .msRow button.run { background:#d62828; } .msRow.run .tm { color:#d62828; }
   #msTabs .big { flex:1; font-size:17px; padding-left:2px; padding-right:2px; } #msTabs .big.sel { background:#1b8a3a; color:#fff; border-color:#1b8a3a; }
   #msList .msSub { font-size:13px; color:#555; } .msUp { color:#d62828; font-weight:800; } .msDn { color:#1b8a3a; font-weight:800; }
@@ -253,7 +256,8 @@
   #bottom.rh { padding-left:10px !important; padding-right:10px !important; }
   /* 12/22-5：ルートの窓と家の窓に太い縁を付けて点滅（走っていても見やすく、SAB）。字は消さず、縁だけ光らせる */
   @keyframes wYl { 0%,49% { --wc:#ffd400; } 50%,100% { --wc:#fff; } }   /* 12/22-8：ルートも家も同じ黄色の縁で点滅（SAB）。!important の縁の色は変数で切り替える */
-  #top.r #routeNo, #bottom.rh #hFlash { --wc:#ffd400; border:5px solid var(--wc) !important; box-shadow:0 0 0 3px var(--wc), 0 3px 0 #000 !important; animation:wYl 1.2s infinite; }
+  #top.r #routeNo, #bottom.rh #hFlash, .msRow { --wc:#ffd400; border:5px solid var(--wc) !important; box-shadow:0 0 0 3px var(--wc), 0 3px 0 #000 !important; animation:wYl 1.2s infinite; }
+  #app.ms #top.r #routeNo, #app.ms #bottom.rh #hFlash { --wc:#fff; box-shadow:0 3px 0 #000 !important; animation:none !important; }   /* 12/23-4：計測中はふだんの窓の点滅をやめ、計測の窓を黄色の縁で点滅（SAB） */
   /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さも 46→56px */
   #top.r #routeNo, #top.r .rArrow, #top.r #plowBox, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:56px !important; }
   #top.r #routeNo { font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:1px currentColor; padding:0 4px !important; letter-spacing:-.5px; }
@@ -425,7 +429,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-3";   // ナビの版（直したら上げる）
+const VER="12/23-4";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -954,9 +958,10 @@ $("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; if(!doneH.has(nx
 let hFlashPre="", hFlashT=null;
 /* 12/13-1：家の段を押すと家の一覧（前は地図の真ん中へ。一覧で家を押すと地図がその家へ飛ぶ） */
 $("hFlash").onclick=()=>openList(); $("nextHouse").onclick=()=>openList();
+function hBadge(t){ const dH=t&&doneH.has(t.id); return t?`<span class="no" style="background:${dH?"#8a9099":colorOf(t)}">${esc(t.n||"・")}</span><span class="nm" style="color:${dH?"#8a9099":"inherit"}">${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`; }   /* 番号の丸＋名前（下の家表示と計測の窓で共用） */
 function hBarUpd(){ const el2=$("hFlash"); if(!el2) return; const on=!!DATA&&STOPS.length>0;   /* 12/20-3：家モードでも出す */ el2.classList.toggle("on",on); if(!on) return; const t=nextStop();
   /* 12/20-1：GPS のたびに中身を作り直すと、押している最中の段が消えて押せないことがある → 中身が変わった時だけ書き換える */
-  const dH=t&&doneH.has(t.id), h2=(t?`<span class="no" style="background:${dH?"#8a9099":colorOf(t)}">${esc(t.n||"・")}</span><span class="nm" style="color:${dH?"#8a9099":"inherit"}">${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`);   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号の丸と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
+  const h2=hBadge(t);   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号の丸と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
 function hFlash(pre){ hFlashPre=pre||""; hBarUpd(); clearTimeout(hFlashT); if(hFlashPre) hFlashT=setTimeout(()=>{ hFlashPre=""; hBarUpd(); },6000); }
 // 12/06-7：家モードの ◀ 戻る・次 ▶（家を1軒ずつ選ぶ、済かどうかは変えない）・未実施（この家を未実施にして次の家へ）・一覧
 function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop(); let i=nx?o.indexOf(nx):(d>0?-1:0); const t=o[(i+d+o.length)%o.length]; setHcur(t); hcurPick=t.id; say((t.n?t.n+"番 ":"")+(t.t||"")+(doneH.has(t.id)?" 済":"")); showHouse(t,true); render(); hFlash(""); }   // 12/06-36：選んだ家を地図の真ん中に（現在地ボタンで戻る）
@@ -1091,7 +1096,8 @@ function msUpd(){ const on=msOn&&!!DATA; if($("app").classList.contains("ms")!==
   /* 12/23-3：道順モードでも家モードでも、同じ場所に同じ2段・同じ並び（名前・時間・開始／終了・▶）で出す（SAB） */
   [["r","msR","msRL","msRT","msRB","msRN","ルートなし"],["h","msH","msHL","msHT","msHB","msHN","家なし"]].forEach(([k,row,lb,tm,b,nx,none])=>{ const run=R[k], cur=msCurLabel(k);
     $(row).classList.toggle("run",!!run);
-    $(lb).textContent=run?run.l:cur||none; $(tm).textContent=msClk(run?now-run.s:0); $(b).disabled=!run&&!cur; $(nx).disabled=!!run||!cur;   /* 測っている間は ▶ を止める（終了してから次へ） */ $(b).textContent=run?"終了":"開始"; $(b).classList.toggle("run",!!run); }); }
+    const s=k==="h"?(run?STOPS.find(s=>hName(s)===run.l):cur?nextStop():null):null, h=s?hBadge(s):esc(run?run.l:cur||none); if($(lb).dataset.h!==h){ $(lb).innerHTML=h; $(lb).dataset.h=h; }
+    $(tm).textContent=msClk(run?now-run.s:0); $(b).disabled=!run&&!cur; $(nx).disabled=!!run||!cur;   /* 測っている間は ▶ を止める（終了してから次へ） */ $(b).textContent=run?"終了":"開始"; $(b).classList.toggle("run",!!run); }); }
 function msSet(on){ msOn=on; ST.set("msOn",on); clearInterval(msTick); msTick=on?setInterval(msUpd,1000):null; msUpd();
   $("mMeas").textContent=on?"⏱ 計測モードをやめる":"⏱ 計測モードを始める"; }
 function msBtn(k){ const R=msRun(), now=Date.now();
