@@ -430,7 +430,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-4";   // ナビの版（直したら上げる）
+const VER="12/24-5";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -834,7 +834,7 @@ let lastFix=null;
 // ---- 画面を消さない ----
 let wake=null;
 async function keepAwake(){ try{ if("wakeLock" in navigator){ wake=await navigator.wakeLock.request("screen"); } }catch(e){} }
-document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") keepAwake(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ keepAwake(); if(autoEnd()) render(); } });
 
 // ---- 地図の操作（ドラッグ・ピンチ・タップ） ----
 const ptrs=new Map(); let pinch=null, dragStart=null, moved=false;
@@ -1315,15 +1315,20 @@ $("mTaco").onclick=openTaco;
 // ---- 12/06-32：今日の作業を終える（履歴・地図・位置合わせ・設定は残し、進み具合と稼働記録の入力欄を戻す）----
 // 元に戻す用の控えは ST "endUndo@号車"（終えてから3時間だけ使える）
 function endUndoGet(){ const u=MAPK&&ST.get("endUndo@"+MAPK,null); return u&&Date.now()-u.at<3*3600e3?u:null; }
+/* 履歴に残して、済・道順・タコの入力・計測の回を最初に戻す（作業終了と autoEnd で共用） */
+function endClear(r,at){ const has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||"").trim());
+  if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
+  msNewRound(); doneH=new Set(); done=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
+  ST.set("taco-cur@"+(CAR||"-"),null); return has; }
+/* 12/24-5：タコ終了を入れた次の日（3時間以上たって日付が変わっている時）に開いたら、作業終了を自動でする（操作を減らす、SAB） */
+function autoEnd(){ const r=tCurGet(), at=r.eAt; if(!DATA||!at||Date.now()-at<3*3600e3||new Date(at).toDateString()===new Date().toDateString()) return false;
+  endClear(r,at); ST.set("endUndo@"+MAPK,null); closeSheets(); endToast("前回の記録を履歴に保存","","#26324a"); return true; }
 function endDay(){ if(!DATA) return;
   if(!confirm("⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道順モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
   { const c=tCurGet(); if((tNum(c.sKm)!=null||tNum(c.sH)!=null)&&tNum(c.eKm)==null&&tNum(c.eH)==null&&!confirm("⚠ 稼働記録の「終了」がまだ入っていません。\n\nこのまま作業終了すると、開始だけが履歴に入ります。\n（閉じたいだけなら右上の「✕ 閉じる」）\n\n作業終了しますか？")) return; }   // 12/06-40
-  const r=tCurGet(), has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||"").trim()), at=Date.now();
-  
-  if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
-  ST.set("endUndo@"+MAPK,{at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, logged:has, msG:ST.get(CK("msG"),0)}); msNewRound();   /* 12/23-5：作業終了も計測の回の区切り（「戻す」で元の回に） */
-  doneH=new Set(); done=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
-  ST.set("taco-cur@"+(CAR||"-"),null); tBtnUpd(); openTaco();   /* 12/13-6：作業終了の後も稼働記録の画面のまま（入力欄は空、履歴に今日の分、赤い戻すボタン）SAB */
+  const r=tCurGet(), at=Date.now(), u={at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, msG:ST.get(CK("msG"),0)}, has=endClear(r,at);   /* 12/23-5：作業終了も計測の回の区切り（「戻す」で元の回に） */
+  ST.set("endUndo@"+MAPK,{...u, logged:has});
+  tBtnUpd(); openTaco();   /* 12/13-6：作業終了の後も稼働記録の画面のまま（入力欄は空、履歴に今日の分、赤い戻すボタン）SAB */
   following=true; updFollow(); const p=pointAt(0); centerOn(p[0],p[1]); render();
   endToast("🌙 お疲れさまでした", (has?"稼働記録を履歴に残しました<br>":"")+"家の済を全部「未実施」に<br>道順をルート1に戻しました", "#26324a");
   sayLater("お疲れさまでした"); }
@@ -1365,7 +1370,7 @@ function start(d){ setTimeout(updFollow,0);   /* 12/20-12：全体図・現在�
   DATA=d; ZTWO=null; BADGES=null; NUMC=null; LABP=null; LABR=null; $("welcome").style.display="none"; carLabel();
   img.src=d.img; img.style.width=d.w+"px"; img.style.height=d.h+"px";
   ov.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("width",d.w); rv.setAttribute("height",d.h); rvKey=null; ov.setAttribute("width",d.w); ov.setAttribute("height",d.h);
-  refit(); buildPath(); prog=Math.min(prog,TOTAL);
+  refit(); buildPath(); prog=Math.min(prog,TOTAL); autoEnd();
   if(noRoutes()) navMode="house"; else navMode=ST.get("mode","route");   // 12/12-2：道順が無いデータは家モードで開く（保存している好みは変えない）
   const r=vp.getBoundingClientRect(); view.z=Math.max(Math.min(r.width/d.w, r.height/d.h)*2.2, 1.2); const p=pointAt(prog); centerOn(p[0],p[1]); following=true; updFollow();
   setModeUI(); render(); startGPS(); keepAwake();
