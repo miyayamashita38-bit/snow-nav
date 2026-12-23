@@ -48,6 +48,8 @@
   .lastB { position:absolute; width:fit-content; margin:0 auto; white-space:nowrap; background:rgba(255,255,255,.9); color:#d62828; border:5px solid #d62828; border-radius:12px; padding:11px 7px; font-size:clamp(22px,6.67vw,27px); line-height:1.2; font-weight:900; -webkit-text-stroke:1px currentColor; animation:lastBl 1.2s infinite; pointer-events:none; } .lastB:empty { display:none; }
   /* 12/24-1：最終ルートの右に「タコ終了」も点滅（押し忘れ防止、SAB）。タコ終了を入れたら消える */
   #lastRow { position:absolute; left:64px; right:64px; top:100%; margin-top:12px; display:flex; justify-content:center; gap:6px; pointer-events:none; } #lastRow .lastB { position:static; margin:0; padding:11px 5px; font-size:clamp(18px,5.6vw,24px); }
+  /* 12/24-4：タコ開始を入れるまで、地図の一番下の列（印と現在地の間）で点滅（SAB） */
+  #firstTaco { display:none; left:126px; right:64px; bottom:10px; height:48px; padding:0 14px; font-size:24px; background:#1b8a3a; color:#fff; border:3px solid #fff; pointer-events:auto; }
   #lastTaco { display:none; background:#d62828; color:#fff; border-color:#fff; pointer-events:auto; } #hLast { left:126px; right:64px; bottom:100%; margin-bottom:9px; }
   #app.ms.rEnd #ahead, #app.ms.hEnd #hLast { animation:none; color:#5b636c; border-color:#7d848c; }
   #nextHouse { font-size:20px; font-weight:800; margin-top:4px; background:#fff; color:#111; border-radius:10px; padding:3px 10px; display:flex; align-items:center; gap:8px; }
@@ -291,6 +293,7 @@
     <button class="fab" id="allBtn" style="top:224px;font-size:15px;line-height:1.05">全体<br>図</button>
     <button class="fab" id="menuBtn" style="top:8px">☰</button>
     <button class="fab" id="obsBtn"><span id="obsIc" style="font-size:20px">⚠</span><br>印</button>
+    <button id="firstTaco" class="lastB">タコ開始</button>
     <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
     <button id="oriBtn"></button>
     <div id="calBar"></div>
@@ -427,7 +430,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-3";   // ナビの版（直したら上げる）
+const VER="12/24-4";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1283,6 +1286,7 @@ function openTaco(){ closeSheets(); const r=tCurGet(); $("tCar").textContent=CAR
 function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r.sH||"").trim()), eOk=!!(String(r.eKm||"").trim()||String(r.eH||"").trim()), a=$("tStartBtn"), b=$("tEndBtn"); $("lastTaco").style.display=$("ahead").textContent&&!eOk?"block":"none";
   /* 12/13-1：道順を最後まで走ったら、タコ開始は点滅させない（SAB「紛らわしい」）。代わりに終了がまだならタコ終了を点滅 */
   const fin=!!DATA&&SEGS.length>0&&prog>=TOTAL-15*PXM();
+  $("firstTaco").style.display=DATA&&!sOk&&!eOk&&!fin&&!endUndoGet()&&!$("hLast").textContent?"block":"none";   /* 作業終了のすぐ後（3時間）と「最後の家」が出ている時は出さない */
   const ca="tFab "+(sOk?"ok":"st"+(fin?"":" tPulse")), cb="tFab "+(eOk?"ok":"en"+(fin?" tPulse":""));
   if(a.className!==ca) a.className=ca; if(b.className!==cb) b.className=cb;
   a.textContent=sOk?"タコ開始 ✓":"タコ開始"; b.textContent=eOk?"タコ終了 ✓":"タコ終了"; }
@@ -1305,7 +1309,7 @@ let tTypT=null;
   $(k).addEventListener("blur",()=>{ clearTimeout(tTypT); tTypT=setTimeout(()=>{ if(!/^t(Skm|St|Ekm|Et)$/.test((document.activeElement||{}).id||"")) $("tacoSheet").classList.remove("typing"); },600); }); });
 function tAct(c){ $("tColS").classList.toggle("act",c==="s"); $("tColE").classList.toggle("act",c==="e"); }
 ["tSkm","tSt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("s"))); ["tEkm","tEt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("e")));
-$("tStartBtn").onclick=()=>{ openTaco(); tAct("s"); $("tSkm").focus(); };
+$("tStartBtn").onclick=$("firstTaco").onclick=()=>{ openTaco(); tAct("s"); $("tSkm").focus(); };
 $("tEndBtn").onclick=$("lastTaco").onclick=()=>{ openTaco(); tAct("e"); $("tEkm").focus(); };
 $("mTaco").onclick=openTaco;
 // ---- 12/06-32：今日の作業を終える（履歴・地図・位置合わせ・設定は残し、進み具合と稼働記録の入力欄を戻す）----
