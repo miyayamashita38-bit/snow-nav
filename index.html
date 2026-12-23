@@ -176,7 +176,6 @@
   #tacoSheet .big { height:52px; margin:8px 0; flex:0 0 auto; }
   .tLogHd { font-weight:900; font-size:17px; margin-top:2px; }
   .lgRow { display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid #eee; font-size:17px; } .lgRow .tm { flex:none; width:52px; font-weight:800; color:#1d63c9; text-align:right; }
-  #msBtns { display:flex; gap:8px; margin-top:10px; } #msBtns .big { flex:1; padding-left:2px; padding-right:2px; font-size:17px; white-space:nowrap; }
   .lgRow .du { flex:none; margin-left:auto; color:#888; font-size:14px; white-space:nowrap; }
   #printLog { display:none; }
   /* 12/23-1：計測モード（SAB「各ルート・各家の所要時間を測りたい。ふだんは使わないので、入った時だけ」） */
@@ -190,6 +189,9 @@
   .msRow.end { background:#c9ced4; } .msRow.end .tm { color:#5b636c; } .msRow.end button { background:#9aa1a9 !important; border-color:#7d848c !important; }
   #msTabs .big { flex:1; font-size:17px; padding-left:2px; padding-right:2px; } #msTabs .big.sel { background:#1b8a3a; color:#fff; border-color:#1b8a3a; }
   #msList .msSub { font-size:13px; color:#555; } #msList .msAt { font-size:15px; font-weight:800; color:#1d63c9; white-space:nowrap; } .msUp { color:#d62828; font-weight:800; } .msDn { color:#1b8a3a; font-weight:800; }
+  /* 12/23-13：送る・印刷のボタンは結果の上に2列で（SAB） */
+  #msBtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; } #msBtns .big { width:100%; margin:0; padding:0 2px; font-size:17px; white-space:nowrap; }
+  #msGsRow { display:flex; align-items:center; gap:8px; margin:6px 0 10px; } #msGsRow .note { flex:1; margin:0; } #msGsRow .big { flex:none; width:auto; margin:0; padding:0 12px; height:40px; min-height:0; font-size:15px; }
   #msList .msH { margin:10px 0 4px; font-size:17px; font-weight:900; color:#1b8a3a; border-bottom:2px solid #1b8a3a; }
   @media print { @page { size:A4 portrait; margin:12mm; } body > *:not(#printLog) { display:none !important; } html, body { background:#fff !important; height:auto !important; overflow:visible !important; }
     #printLog { display:block; color:#000; font-family:sans-serif; font-size:11pt; } #printLog h1 { font-size:16pt; margin:0 0 4px; } #printLog p { margin:0 0 8px; }
@@ -334,19 +336,15 @@
 
 <div class="sheet" id="msSheet"><div class="box">
   <div class="mTop"><h2>⏱ 計測の結果</h2><button class="big pri" id="msClose">✕ 閉じる</button></div>
+  <div id="msBtns"><button class="big" id="msCopy">📋 コピー</button><button class="big" id="msPrint">🖨 印刷</button><button class="big" id="msGs">📊 シートへ送る</button><button class="big" id="msCsv">📄 CSVで送る</button></div>
+  <div id="msGsRow"><div class="note" id="msGsInfo"></div><button class="big" id="msGsSet">⚙ 設定</button></div>
   <div id="msTabs" style="display:flex;gap:8px;margin-bottom:8px"><button class="big" id="msTabD">📅 日ごと</button><button class="big" id="msTabT">📈 時間の変化</button></div>
   <div id="msDay" style="display:flex;gap:8px;align-items:center"><button class="big" id="msPrev">◀</button><div id="msDate" style="flex:1;text-align:center;font-size:18px;font-weight:800"></div><button class="big" id="msNext">▶</button></div>
   <div id="msList"></div>
-  <div id="msBtns"><button class="big" id="msCopy">📋 コピー</button><button class="big" id="msPrint">🖨 印刷</button></div>
-  <div style="font-size:16px;font-weight:800;margin:12px 0 4px">パソコンへ送る（形を選ぶ）</div>
-  <button class="big" id="msGs" style="width:100%">📊 スプレッドシートへ送る</button>
-  <button class="big" id="msCsv" style="width:100%;margin-top:8px">📄 CSV ファイルで送る</button>
-  <button class="big" id="msGsSet" style="width:100%;margin-top:8px;font-size:16px">⚙ スプレッドシートの設定</button>
-  <div class="note" id="msGsInfo"></div>
 </div></div>
 <div class="sheet" id="msGsSheet"><div class="box">
   <div class="mTop"><h2>📊 スプレッドシートの設定</h2><button class="big pri" id="mgClose">✕ 閉じる</button></div>
-  <div class="note">最初の1回だけ入れます。あとは「計測の結果」の「📊 スプレッドシートへ送る」を押した時だけ、まだ送っていない記録を送ります。</div>
+  <div class="note">最初の1回だけ入れます。あとは「計測の結果」の「📊 シートへ送る」を押した時だけ、まだ送っていない記録を送ります。</div>
   <div style="font-size:16px;font-weight:700">Apps Script の URL</div>
   <input class="obsIn" id="mgApi" placeholder="https://script.google.com/macros/s/…/exec">
   <div style="font-size:16px;font-weight:700">合言葉</div>
@@ -426,7 +424,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-12";   // ナビの版（直したら上げる）
+const VER="12/23-13";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1105,7 +1103,7 @@ $("mgSave").onclick=async()=>{ const a=$("mgApi").value.trim(), k=$("mgKey").val
   $("mgInfo").textContent="つないでいます…"; await msTest(); };
 /* 合言葉と URL が正しいか、空の送信で確かめる（記録は送らない） */
 async function msTest(){ try{ const r=await fetch(ST.get("msApi",""),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:ST.get("msKey",""),items:[]})}), j=await r.json(); msErr=j.ok?"":j.err||"つながりませんでした"; }catch(e){ msErr="つながりませんでした。URL と電波を確かめてください"; }
-  $("mgInfo").textContent=msErr?"⚠ "+msErr:"✓ つながりました。「✕ 閉じる」を押して「📊 スプレッドシートへ送る」で送れます。"; msGsUI(); }
+  $("mgInfo").textContent=msErr?"⚠ "+msErr:"✓ つながりました。「✕ 閉じる」を押して「📊 シートへ送る」で送れます。"; msGsUI(); }
 let msDay=null;
 function msItems(){ return ST.get("meas",[]).filter(x=>lgDayKey(x.s)===msDay); }
 function msDays(){ const S=new Set(ST.get("meas",[]).map(x=>lgDayKey(x.s))); S.add(lgDayKey(Date.now())); return [...S].sort(); }
@@ -1144,7 +1142,7 @@ function msPrint(){ let p=$("printLog"); if(!p){ p=document.createElement("div")
   const G=msGroups();
   p.innerHTML='<h1>除雪 計測の結果　'+esc(lgLabel(msDay).replace("今日 ",""))+'</h1>'+(G.length?G.map(g=>'<p style="margin-top:10px"><b>'+g.t+'</b>（'+g.A.length+'件・合計 '+msDur(g.sum)+'）</p><table><tr><th>時刻</th><th>'+g.t+'</th><th>所要時間</th><th>前回より</th></tr>'+g.A.map(x=>'<tr><td class="tm" style="width:8em">'+msSpan(x)+'</td><td>'+esc(x.l)+(x.m?'<span style="color:#666">（'+esc(x.m)+'）</span>':'')+'</td><td class="du" style="width:7em">'+msDur(x.e-x.s)+'</td><td class="du" style="width:7em">'+(msDiffTxt(msDiff(x))||"初回")+'</td></tr>').join("")+'</table>').join(""):'<p>この日の計測はありません。</p>');
   setTimeout(()=>window.print(),50); }
-function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msView="d"; msShow(); msGsUI(); $("msSheet").classList.add("on"); }
+function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msView="d"; msShow(); msGsUI(); $("msSheet").classList.add("on"); $("msSheet").querySelector(".box").scrollTop=0; }
 msSet(msOn);
 document.addEventListener("animationstart",e=>{ if(e.animationName==="wYl"||e.animationName==="wRd") e.target.getAnimations().forEach(a=>{ a.startTime=0; }); });   /* 12/23-10：ルート・家の窓と計測の窓を同時に点滅（SAB） */
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
