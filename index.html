@@ -16,7 +16,6 @@
   #modeBar button, #modeBar button.r, #modeBar button.h { border-width:3px !important; }
   /* 12/12-14：ボタンの厚さは全部 40px に統一（上の号車・モード、ルートの ◀ ルート N ▼ ▶、下の家の操作） */
   #top.r #routeNo { height:40px; box-sizing:border-box; display:flex; align-items:center; }
-  #top.r #plowBox { height:40px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; }
   #bottom.rh button { height:40px !important; }
   /* 12/06-37：手袋で押せるようにモードのボタンを大きく（12/11-2：高さは号車ボタンと同じ52）、ほかの上の帯を少し小さく */
   #modeBar button { border-radius:12px; border:3px solid #555; white-space:nowrap; }
@@ -34,26 +33,21 @@
   #top.r .rArrow:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
   #top.r #routeRow { gap:6px; }
   /* 12/13-1：ルートの ◀ ▶ を大きく（SAB「小さくて押しづらい」）。プラウの箱は「プラウ」を小さくして幅を空ける */
-  #top.r .rArrow { flex:0 0 clamp(52px,16vw,66px); height:46px; border-width:4px; }
-  #top.r #routeNo, #top.r #plowBox { height:46px !important; }
+  #top.r .rArrow { flex:1 1 0; min-width:0; height:46px; border-width:4px; }
   #top.r #routeNo { font-size:clamp(17px,5.4vw,23px); padding:0 6px 0 8px; flex:0 1 auto; min-width:0; }
   #top.r #routeNo::after { font-size:13px !important; }
-  #top.r #plowBox { min-width:0; overflow:hidden; white-space:nowrap; padding:1px 3px; }
-  #top.r #ahead { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:clamp(16px,5.6vw,23px) !important; }
   #routeNo { font-size:23px; font-weight:900; white-space:nowrap; }
   /* 12/06-6：道順モードのルート番号は押せるボタンとわかるように縁取り＋▼ */
   #top.r #routeNo { background:#2b3038; border:3px solid #f08c00; border-radius:12px; padding:0 8px 0 10px; line-height:1.25; box-shadow:0 3px 0 #000; cursor:pointer; }
   #top.r #routeNo::after { content:""; font-size:16px; color:#f08c00; vertical-align:middle; }
   #top.r #routeNo:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
-  #plowBox { flex:1; text-align:center; font-size:23px; line-height:1.2; font-weight:900; border-radius:10px; padding:1px 6px; border:3px solid #fff; }
-  #ahead { font-size:20px; font-weight:800; margin-top:5px; min-height:1.3em; color:#ffd84d; }
-  #top.r #ahead { font-size:23px; font-weight:900; line-height:1.2; margin-top:5px; }
-  #top.r #ahead { width:fit-content; max-width:100%; }
   /* 12/21-18：道順モードの次ルートの帯は地図の上に重ねる（SAB「ルートを変えると地図が上下に動く」＝帯が出たり消えたりして上の段の高さが変わっていた） */
   #top { position:relative; z-index:30; }
-  #top.r #ahead { box-shadow:none !important; position:absolute; left:70px; top:100%; margin-top:6px !important; max-width:calc(100% - 140px); box-shadow:0 2px 6px rgba(0,0,0,.35); }
-  #top.r #ahead:empty { display:none; }
-  @keyframes lastBl { 0%,100% { opacity:1; } 50% { opacity:.15; } } #ahead.lastBl { animation:lastBl 1.2s infinite; font-size:19px !important; padding:2px 8px !important; }   /* 12/21-13：帯は文字の長さだけ（SAB「その分ウィンドウを小さく」） */   /* 道順モードは次のルートの案内を大きく */
+  /* 12/23-11：「最後のルートです」「最後の家です」。同じ書式で、地図の上のボタンの間に大きく点滅（SAB）。測り終えたらグレーで点滅なし */
+  @keyframes lastBl { 0%,100% { opacity:1; } 50% { opacity:.15; } }
+  .lastB { position:absolute; width:fit-content; margin:0 auto; white-space:nowrap; background:rgba(255,255,255,.9); color:#d62828; border:5px solid #d62828; border-radius:12px; padding:11px 7px; font-size:clamp(22px,6.67vw,27px); line-height:1.2; font-weight:900; -webkit-text-stroke:1px currentColor; animation:lastBl 1.2s infinite; pointer-events:none; } .lastB:empty { display:none; }
+  #ahead { left:64px; right:64px; top:100%; margin-top:12px; } #hLast { left:126px; right:64px; bottom:100%; margin-bottom:9px; }
+  #app.ms.rEnd #ahead, #app.ms.hEnd #hLast { animation:none; color:#5b636c; border-color:#7d848c; }
   #nextHouse { font-size:20px; font-weight:800; margin-top:4px; background:#fff; color:#111; border-radius:10px; padding:3px 10px; display:flex; align-items:center; gap:8px; }
   #nextHouse .no { display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; border-radius:18px; color:#fff; font-size:20px; font-weight:900; padding:0 6px; }
   #nextHouse .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -99,7 +93,6 @@
   #hFlash { width:fit-content; max-width:calc(100% - 16px); height:36px; padding:0 8px; gap:6px; font-size:18px; border-width:2px; }
   #hFlash .no { min-width:26px; height:26px; border-radius:13px; font-size:16px; }
   #hFlash .st { margin-left:4px; font-size:15px; }
-  #ahead:empty { min-height:0 !important; margin-top:0 !important; }   /* 帯に何も無い時は空けない */
   #bottom.h #doneBtn { grid-column:2 / 4; grid-row:2; }
   /* 12/06-18：タコグラフの開始・終了ボタン（忘れ防止）。開始がまだ＝緑で点滅、開始済み＝灰色✓、終了がまだ＝赤、終了済み＝灰色✓ */
   @keyframes tPulse { 0%,100% { opacity:1; transform:scale(1); } 50% { opacity:.45; transform:scale(.92); } }
@@ -189,7 +182,7 @@
   /* 12/23-1：計測モード（SAB「各ルート・各家の所要時間を測りたい。ふだんは使わないので、入った時だけ」） */
   /* 12/23-3：計測の窓は2つ。ルート＝ルート表示のすぐ下、家＝家表示のすぐ上。地図を上下に縮めた所に入れ、地図の上のボタンとは重ねない。厚さはルート表示・家表示と同じ56px、どちらのモードでも同じ場所（SAB） */
   .msRow { flex:none; display:none; align-items:center; gap:4px; height:56px; box-sizing:border-box; background:#fff; color:#1b1f24; border-radius:12px; padding:0 3px; } #app.ms .msRow { display:flex; }
-  #msR { margin-top:8px; } #msHw { flex:none; background:#1b1f24; padding:0 10px; } #app.ms #msHw { padding-top:6px; padding-bottom:3px; }
+  #msR { margin-top:8px; } #msHw { flex:none; position:relative; z-index:30; background:#1b1f24; padding:0 10px; } #app.ms #msHw { padding-top:6px; padding-bottom:3px; }
   /* 12/23-6：窓の中は左から 開始・経過時間・終了（SAB「押し間違いを減らす」）。押せない方は薄くする。何を測るかは上のルート表示・下の家表示に連動。夜の運転席から見えるよう大きく */
   .msRow .tm { flex:0 0 128px; text-align:center; font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; -webkit-text-stroke:1px currentColor; }
   .msRow button { flex:1; height:46px; border-radius:10px; border:3px solid #1b1f24; font-size:30px; line-height:1; font-weight:900; color:#fff; background:#1b8a3a; padding:0; } .msRow button.end { background:#d62828; } .msRow button:disabled { background:#c9ced4; border-color:#aab0b7; }
@@ -224,7 +217,8 @@
   #modeBar button.on.r { background:#1440a0 !important; color:#ffc72c !important; border-color:#ffc72c !important; }   /* 12/21-10：道順モード（選んでいる時）も号車と同じ青に黄色（SAB） */
   #modeBar button.on.h { background:#ef7d00 !important; color:#fff !important; border-color:#fff !important; }   /* 12/21-11：家モード（選んでいる時）はオレンジ（SAB） */
   #modeBar button:not(.on):not(#carBtn) { background:#5a636e !important; color:#fff !important; border-color:#c9ced4 !important; }
-  #top.r .rArrow, #top.r #routeNo { background:#fff !important; border-color:#fff !important; color:#1b1f24 !important; }   /* 12/21-10：ルートの ◀・ルートN・▶ は白地に黒い字（SAB） */
+  #top.r .rArrow { background:#fff !important; border-color:#fff !important; color:#1b1f24 !important; }   /* 12/21-10：◀・▶ は白地に黒い字（SAB） */
+  #top.r #routeNo { background:var(--pc,#fff) !important; color:var(--pt,#111) !important; }
   #top.r #routeNo::after { color:#1b1f24 !important; }
   /* 下：戻る・次＝水色、未実施＝赤、済＝緑。全部に白い縁 */
   #bottom button { border:3px solid #fff !important; }
@@ -242,25 +236,25 @@
   #hUndo { background:#e02020 !important; }
   #doneBtn { background:#1fa84a !important; color:#fff !important; }
   /* 12/21-28：家のボタンをルートのボタンと同じ大きさに（SAB）。◀▶ も上と同じ幅、残りが ✓済 */
-  #top.r #routeNo { flex:0 0 32vw !important; justify-content:center; }
-  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 clamp(52px,16vw,66px) !important; }
+  #top.r #routeNo { flex:0 0 42vw !important; justify-content:center; }
+  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 20vw !important; }
   #bottom.rh #hFlash { flex:0 0 32vw !important; justify-content:center; }
   #bottom.rh #hFlash .nm { flex:0 1 auto !important; }
   #bottom.rh { padding-left:10px !important; padding-right:10px !important; }
   /* 12/22-5：ルートの窓と家の窓に太い縁を付けて点滅（走っていても見やすく、SAB）。字は消さず、縁だけ光らせる */
   @keyframes wYl { 0%,49% { --wc:#ffd400; } 50%,100% { --wc:#fff; } }   /* 12/22-8：ルートも家も同じ黄色の縁で点滅（SAB）。!important の縁の色は変数で切り替える */
   #top.r #routeNo, #bottom.rh #hFlash, .msRow { --wc:#ffd400; border:5px solid var(--wc) !important; box-shadow:0 0 0 3px var(--wc), 0 3px 0 #000 !important; animation:wYl 1.2s infinite; }
+  #top.r #routeNo { box-shadow:inset 0 0 0 2px #fff, 0 0 0 3px var(--wc), 0 3px 0 #000 !important; }   /* 赤い下地でも点滅の縁が分かるよう、間に白い線 */
   /* 12/23-10：計測中は、測っているルート（家）の窓と計測の窓を赤で点滅。測り終えたら両方ともグレーにして点滅を止める（SAB） */
   @keyframes wRd { 0%,49% { --wc:#e00000; } 50%,100% { --wc:#fff; } }
   #app.ms.rRun #top.r #routeNo, #app.ms.hRun #bottom.rh #hFlash, .msRow.run { animation-name:wRd; }
-  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, .msRow.end { --wc:#7d848c; animation:none; }
-  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash { background:#c9ced4 !important; color:#5b636c !important; } #app.ms.hEnd #bottom.rh #hFlash .no { background:#7d848c !important; }
+  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all, .msRow.end { --wc:#7d848c; animation:none; }
+  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all { background:#c9ced4 !important; color:#5b636c !important; } #app.ms.hEnd #bottom.rh #hFlash .no { background:#7d848c !important; }
   /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さも 46→56px */
-  #top.r #routeNo, #top.r .rArrow, #top.r #plowBox, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:56px !important; }
+  #top.r #routeNo, #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:56px !important; }
   #top.r #routeNo { font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:1px currentColor; padding:0 4px !important; letter-spacing:-.5px; }
   #bottom.rh #hFlash { height:56px !important; font-size:clamp(22px,7vw,28px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; padding:0 4px !important; gap:4px !important; }
   #bottom.rh #doneBtn { font-size:46px !important; font-weight:900; -webkit-text-stroke:1px currentColor; line-height:1; }   /* 12/22-6：済ボタンは ✓ だけ大きく（SAB） */
-  #top.r #plowBox { font-size:clamp(28px,9vw,38px) !important; font-weight:900; -webkit-text-stroke:1.2px currentColor; line-height:1; display:flex; align-items:center; justify-content:center; }
   #bottom.rh #hFlash .no { min-width:34px !important; height:34px !important; border-radius:17px !important; font-size:22px !important; -webkit-text-stroke:0; }   /* 上の段と左右の端をそろえる */
   #bottom.rh #doneBtn { flex:1 1 0 !important; min-width:0; }
   /* 12/21-29：一番上の列（号車・道順モード・家モード）を3等分の同じ大きさに（SAB） */
@@ -275,8 +269,8 @@
 <div id="app">
   <div id="top">
     <div id="modeBar"><button id="carBtn">-</button><button id="tModeR" class="r">道順モード</button><button id="tModeH" class="h">家モード</button></div>
-    <div id="routeRow"><button id="rPrev" class="rArrow">◀</button><div id="routeNo">ルート -</div><button id="rNext" class="rArrow">▶</button><div id="plowBox">－</div></div>
-    <div id="ahead"></div>
+    <div id="routeRow"><button id="rPrev" class="rArrow">◀</button><div id="routeNo">ルート -</div><button id="rNext" class="rArrow">▶</button></div>
+    <div id="ahead" class="lastB"></div>
     <div id="nextHouse"><span class="no" id="nhNo">-</span><span class="nm" id="nhName">次の家</span><span class="dist" id="nhDist"></span></div>
     <div class="msRow" id="msR"><button id="msRS">開始</button><span class="tm" id="msRT"></span><button id="msRE" class="end">終了</button></div>
   </div>
@@ -298,7 +292,7 @@
     <div id="simBar">テスト中：地図をタップした所が現在地になります</div>
     <div id="welcome"></div>
   </div>
-  <div id="msHw"><div class="msRow" id="msH"><button id="msHS">開始</button><span class="tm" id="msHT"></span><button id="msHE" class="end">終了</button></div></div>
+  <div id="msHw"><div id="hLast" class="lastB"></div><div class="msRow" id="msH"><button id="msHS">開始</button><span class="tm" id="msHT"></span><button id="msHE" class="end">終了</button></div></div>
   <div id="bottom">
     <button id="prevR">◀ ルート</button>
     <button id="doneBtn" class="main">✔&#xFE0E;</button>
@@ -417,7 +411,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-10";   // ナビの版（直したら上げる）
+const VER="12/23-11";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -763,9 +757,8 @@ $("osSave").onclick=async()=>{ const a=$("osApi").value.trim(), k=$("osKey").val
 function updateTopHouse(){
   const order=houseOrder(), nx=nextStop(), nDone=order.filter(s=>DS().has(s.id)).length;
   $("routeNo").textContent=`済 ${nDone}/${order.length}`;
-  $("plowBox").style.display="none";   /* 12/22-9：家モードの方角・距離の窓はやめる（SAB）。45m まで近づいた時の声は残す */
   if(nx && here && toM(Math.hypot(nx.x-here[0],nx.y-here[1]))<45) sayOnce("n"+nx.id,(nx.n?nx.n+"番 ":"")+(nx.t||""));
-  const ab=$("ahead"); ab.textContent=""; ab.classList.remove("lastBl"); ab.removeAttribute("style");   /* 12/22-9：家モードの「その次：」の行はやめる（SAB） */
+  $("ahead").textContent="";
   if(nx){ $("nhNo").textContent=nx.n||"・"; $("nhNo").style.background=colorOf(nx); $("nhName").textContent=nx.t||"（名前なし）"; $("nhDist").textContent="";
     if(here) sayOnce("go"+nx.id,"次は "+(nx.n?nx.n+"番 ":"")+(nx.t||"")+"。"+compass(nx.x-here[0],nx.y-here[1])+"へ "+Math.round(toM(Math.hypot(nx.x-here[0],nx.y-here[1]))/10)*10+"メートル"); }
   else { $("nhNo").textContent="✓"; $("nhNo").style.background="#2e9d4a"; $("nhName").textContent="全部の家が済みました"; $("nhDist").textContent=""; sayOnce("alldone","全部の家が済みました"); }
@@ -776,15 +769,13 @@ function updateTop(){
   const g=segAt(prog), P=DATA.plows||{};
   $("routeNo").textContent="ルート"+g.route;
   /* 12/22-4：移動中の窓はやめ、移動中はこれから走るルートのプラウを出す（SAB） */
-  const pk=g.move?firstPlow(g.route):g.plow, pl=P[pk], box=$("plowBox"); box.style.display="";
-  box.textContent=pl?pl.nm:"－";   /* 12/22-5：「プラウ」の字はやめ、名前だけ大きく（SAB） */ box.style.background=pl?pl.c:"#666"; box.style.color=(pk==="front")?"#111":"#fff";
+  const pk=g.move?firstPlow(g.route):g.plow, pl=P[pk], rn=$("routeNo").style;
+  rn.setProperty("--pc",pl?pl.c:"#fff"); rn.setProperty("--pt",pl&&pk!=="front"?"#fff":"#111");   /* 12/23-11：プラウの窓はやめ、ルート番号の下地をプラウの色で塗る（SAB） */
   /* 次のルートの声（80m 手前で「ネクスト ルートN」）。12/21-32 で次ルートの帯は出さなくなったので、帯の文字は作らない */
   if(g.move){ if(toM(Math.max(0,routeStart(g.route)-prog))<80) sayOnce("r"+g.route,"ネクスト "+routeTalk(g.route)); }
   else for(const h of SEGS){ if(h.s0<=prog) continue; if(h.s0>prog+80*PXM()) break; if(h.route!==g.route){ sayOnce("r"+h.route,"ネクスト "+routeTalk(h.route)); break; } }
   /* 12/20-6・12/21-23：最後のルートを選んでいる間だけ、白地に赤い縁の「最後のルートです」を点滅（SAB） */
-  const ab=$("ahead"), lastR=isLastR(lockRoute!=null?lockRoute:g.route); ab.classList.toggle("lastBl",lastR);
-  if(lastR){ ab.textContent="🏁 最後のルートです"; ab.style.background="rgba(255,255,255,.72)"; ab.style.color="#d62828"; ab.style.border="4px solid #d62828"; ab.style.borderRadius="10px"; ab.style.padding="3px 10px"; }
-  else { ab.textContent=""; ab.style.background=""; ab.style.color=""; ab.style.border=""; ab.style.padding=""; }
+  $("ahead").textContent=isLastR(lockRoute!=null?lockRoute:g.route)?"最後のルートです":"";
   // ルートの声は1回だけ（手前で言っていれば、始まりでは言わない）
   if(!g.move && toM(prog-routeStart(g.route))<15) sayOnce("r"+g.route, routeTalk(g.route));
 }
@@ -946,7 +937,8 @@ $("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; doneH.add(nx.id)
 let hFlashPre="", hFlashT=null;
 /* 12/13-1：家の段を押すと家の一覧（前は地図の真ん中へ。一覧で家を押すと地図がその家へ飛ぶ） */
 $("hFlash").onclick=()=>openList(); $("nextHouse").onclick=()=>openList();
-function hBarUpd(){ const el2=$("hFlash"); if(!el2) return; const on=!!DATA&&STOPS.length>0;   /* 12/20-3：家モードでも出す */ el2.classList.toggle("on",on); if(!on) return; const t=nextStop();
+function hBarUpd(){ const el2=$("hFlash"); if(!el2) return; const on=!!DATA&&STOPS.length>0;   /* 12/20-3：家モードでも出す */ el2.classList.toggle("on",on); if(!on){ $("hLast").textContent=""; return; } const t=nextStop();
+  const o=houseOrder(), left=o.filter(s=>!doneH.has(s.id)); $("hLast").textContent=t&&(t===o[o.length-1]||(left.length===1&&left[0]===t))?"最後の家です":""; el2.classList.toggle("all",!t);   /* 12/23-11：番号の順で最後の家か、残り1軒の時。全部済んだらグレー（SAB） */
   /* 12/20-1：GPS のたびに中身を作り直すと、押している最中の段が消えて押せないことがある → 中身が変わった時だけ書き換える */
   const dH=t&&doneH.has(t.id), h2=t?`<span class="no" style="background:${dH?"#8a9099":colorOf(t)}">${esc(t.n||"・")}</span><span class="nm" style="color:${dH?"#8a9099":"inherit"}">${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`;   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号の丸と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
 function hFlash(pre){ hFlashPre=pre||""; hBarUpd(); clearTimeout(hFlashT); if(hFlashPre) hFlashT=setTimeout(()=>{ hFlashPre=""; hBarUpd(); },6000); }
@@ -1059,7 +1051,7 @@ const msKey=x=>[x.k,x.l,x.m||"",x.g||0,lgDayKey(x.s)].join("|");
 function msFin(k,l,now){ if(!msFinC) msFinC=new Map(ST.get("meas",[]).map(x=>[msKey(x),x.e-x.s])); return msFinC.get(msKey({k,l,m:MAPK,g:ST.get(CK("msG"),0),s:now})); }
 function msUpd(){ const on=msOn&&!!DATA; if($("app").classList.contains("ms")!==on){ $("app").classList.toggle("ms",on); window.dispatchEvent(new Event("resize")); }   /* 地図の高さが変わるので真ん中を合わせ直す */ if(!on) return; const R=msRun(), now=Date.now();
   /* どちらのモードでも同じ場所に同じ並び（開始・時間・終了）で出す。測っている途中で次のルート・家に変わったら、前の対象の計測をそこで終えて残す */
-  [["r","msR"],["h","msH"]].forEach(([k,row])=>{ const cur=msCurLabel(k); if(R[k]&&R[k].l!==cur) msEnd(R,k,now); const run=R[k], fin=run?null:msFin(k,cur,now), A=$("app").classList;
+  [["r","msR"],["h","msH"]].forEach(([k,row])=>{ const cur=msCurLabel(k); if(R[k]&&R[k].l!==cur) msEnd(R,k,now); const run=R[k], fin=run?null:k==="h"&&!cur&&STOPS.length?0:msFin(k,cur,now), A=$("app").classList;
     $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"Run",!!run); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; $(row+"E").disabled=!run; }); }
 function msSet(on){ msOn=on; ST.set("msOn",on); clearInterval(msTick); msTick=on?setInterval(msUpd,1000):null; msUpd();
   $("mMeas").textContent=on?"⏱ 計測モードをやめる":"⏱ 計測モードを始める"; }
