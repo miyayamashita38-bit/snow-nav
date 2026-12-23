@@ -427,7 +427,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-2";   // ナビの版（直したら上げる）
+const VER="12/24-3";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1067,7 +1067,7 @@ function msFin(k,l,now){ if(!msFinC) msFinC=new Map(ST.get("meas",[]).map(x=>[ms
 function msUpd(){ const on=msOn&&!!DATA; if($("app").classList.contains("ms")!==on){ $("app").classList.toggle("ms",on); window.dispatchEvent(new Event("resize")); }   /* 地図の高さが変わるので真ん中を合わせ直す */ if(!on) return; const R=msRun(), now=Date.now();
   /* どちらのモードでも同じ場所に同じ並び（開始・時間・終了）で出す。測っている途中で次のルート・家に変わったら、前の対象の計測をそこで終えて残す */
   [["r","msR"],["h","msH"]].forEach(([k,row])=>{ const cur=msCurLabel(k); if(R[k]&&R[k].l!==cur) msEnd(R,k,now); const run=R[k], fin=run?null:k==="h"&&!cur&&STOPS.length?0:msFin(k,cur,now), A=$("app").classList;
-    $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; if(k==="r"){ $("msRS").classList.toggle("auto",cur!==msFirst()); $("msRE").classList.toggle("auto",cur!==msLast()); } $(row+"E").disabled=!run; }); }
+    $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; if(k==="r"){ $("msRS").classList.toggle("auto",cur!==msFirst()); $("msRE").style.visibility=cur===msLast()?"":"hidden"; } $(row+"E").disabled=!run; }); }
 function msSet(on){ msOn=on; ST.set("msOn",on); clearInterval(msTick); msTick=on?setInterval(msUpd,1000):null; msUpd();
   $("mMeas").textContent=on?"⏱ 計測モードをやめる":"⏱ 計測モードを始める"; }
 /* 12/23-5：同じ日の同じ回に測り直したら最新で上書き。リセットすると次の回（g）になり、前の回は残る（SAB） */
@@ -1075,7 +1075,7 @@ function msEnd(R,k,now){ const n={k, ...R[k], e:now};
   ST.set("meas",[...ST.get("meas",[]).filter(x=>x.e>=now-60*864e5&&msKey(x)!==msKey(n)),n]); msFinC=null; delete R[k]; ST.set("msRun",R); return n; }
 /* 12/24-1：開始を押すのはルート1だけ。ルート2以降は選んだ時に自動で開始（SAB）。この回でまだ何も測っていない時（下見）と、測り終えたルートは自動では測らない＝記録を消さない。灰色の開始は押せば測る */
 const msFirst=()=>DATA.routes.length?"ルート"+DATA.routes[0].no:"";
-const msLast=()=>DATA.routes.length?"ルート"+DATA.routes[DATA.routes.length-1].no:"";   /* 12/24-2：終了が赤いのは最終ルートだけ。途中は灰色でも押せば止まる（休憩・切り上げ用、SAB） */
+const msLast=()=>DATA.routes.length?"ルート"+DATA.routes[DATA.routes.length-1].no:"";   /* 12/24-3：終了ボタンを出すのは最終ルートだけ（SAB）。場所は空けて時間の位置をそろえる */
 function msAuto(no){ if(!msOn) return; const l="ルート"+no, now=Date.now(), R=msRun(); if(R.r||l===msFirst()||msFin("r",l,now)!=null||!DATA.routes.some(r=>msFin("r","ルート"+r.no,now)!=null)) return; msStart("r",true); }
 function msStart(k,auto){ const R=msRun(), l=msCurLabel(k); if(R[k]||!l) return; R[k]={s:Date.now(), l, c:CAR||"", m:MAPK||"", g:ST.get(CK("msG"),0)}; ST.set("msRun",R); if(!auto) say(l+" 計測開始"); msUpd(); }
 function msStop(k){ const R=msRun(); if(!R[k]) return; const n=msEnd(R,k,Date.now()); say(n.l+" "+msDur(n.e-n.s)); msUpd(); }
