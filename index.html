@@ -242,16 +242,15 @@
   #bottom.rh #hFlash { flex:0 0 32vw !important; justify-content:center; }
   #bottom.rh #hFlash .nm { flex:0 1 auto !important; }
   #bottom.rh { padding-left:10px !important; padding-right:10px !important; }
-  /* 12/23-16：ふだんは縁を付けず、ルートの窓・家の窓そのものを点滅（SAB）。消えている間も字がうっすら読める */
+  /* 12/23-17：計測モードでもふだんでも縁を付けず、ルートの窓・家の窓そのものを点滅（SAB）。消えている間も字がうっすら読める */
   @keyframes wAll { 0%,55% { opacity:1; } 65%,90% { opacity:.2; } 100% { opacity:1; } }
   #top.r #routeNo, #bottom.rh #hFlash { border:0 !important; animation:wAll 1.2s infinite; }
-  /* 計測モードでは、太い縁を付けて点滅。字は消さず、縁だけ光らせる */
+  /* 時間の窓（計測の窓）は、太い縁だけを点滅。字は消さない */
   @keyframes wYl { 0%,49% { --wc:#ffd400; } 50%,100% { --wc:#fff; } }   /* 測る前＝黄色。!important の縁の色は変数で切り替える */
-  #app.ms #top.r #routeNo, #app.ms #bottom.rh #hFlash, .msRow { --wc:#ffd400; border:5px solid var(--wc) !important; box-shadow:0 0 0 3px var(--wc), 0 3px 0 #000 !important; animation:wYl 1.2s infinite; }
-  #app.ms #top.r #routeNo { box-shadow:inset 0 0 0 2px #fff, 0 0 0 3px var(--wc), 0 3px 0 #000 !important; }   /* 赤い下地でも点滅の縁が分かるよう、間に白い線 */
-  /* 12/23-10：計測中は、測っているルート（家）の窓と計測の窓を赤で点滅。測り終えたら両方ともグレーにして点滅を止める（SAB） */
+  .msRow { --wc:#ffd400; border:5px solid var(--wc) !important; box-shadow:0 0 0 3px var(--wc), 0 3px 0 #000 !important; animation:wYl 1.2s infinite; }
+  /* 12/23-10：計測中は時間の窓の縁を赤で点滅。測り終えたら、ルート（家）の窓と時間の窓をグレーにして点滅を止める（SAB） */
   @keyframes wRd { 0%,49% { --wc:#e00000; } 50%,100% { --wc:#fff; } }
-  #app.ms.rRun #top.r #routeNo, #app.ms.hRun #bottom.rh #hFlash, .msRow.run { animation-name:wRd; }
+  .msRow.run { animation-name:wRd; }
   #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all, .msRow.end { --wc:#7d848c; animation:none; }
   #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all { background:#c9ced4 !important; color:#5b636c !important; } #app.ms.hEnd #bottom.rh #hFlash .no { background:#7d848c !important; }
   /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さも 46→56px */
@@ -426,7 +425,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-16";   // ナビの版（直したら上げる）
+const VER="12/23-17";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1066,7 +1065,7 @@ function msFin(k,l,now){ if(!msFinC) msFinC=new Map(ST.get("meas",[]).map(x=>[ms
 function msUpd(){ const on=msOn&&!!DATA; if($("app").classList.contains("ms")!==on){ $("app").classList.toggle("ms",on); window.dispatchEvent(new Event("resize")); }   /* 地図の高さが変わるので真ん中を合わせ直す */ if(!on) return; const R=msRun(), now=Date.now();
   /* どちらのモードでも同じ場所に同じ並び（開始・時間・終了）で出す。測っている途中で次のルート・家に変わったら、前の対象の計測をそこで終えて残す */
   [["r","msR"],["h","msH"]].forEach(([k,row])=>{ const cur=msCurLabel(k); if(R[k]&&R[k].l!==cur) msEnd(R,k,now); const run=R[k], fin=run?null:k==="h"&&!cur&&STOPS.length?0:msFin(k,cur,now), A=$("app").classList;
-    $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"Run",!!run); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; $(row+"E").disabled=!run; }); }
+    $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; $(row+"E").disabled=!run; }); }
 function msSet(on){ msOn=on; ST.set("msOn",on); clearInterval(msTick); msTick=on?setInterval(msUpd,1000):null; msUpd();
   $("mMeas").textContent=on?"⏱ 計測モードをやめる":"⏱ 計測モードを始める"; }
 /* 12/23-5：同じ日の同じ回に測り直したら最新で上書き。リセットすると次の回（g）になり、前の回は残る（SAB） */
