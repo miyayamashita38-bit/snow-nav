@@ -182,12 +182,9 @@
   #tRes .tBack { display:block; width:100%; margin:6px 0 4px; min-height:44px; border-radius:10px; border:2px solid #fff; background:#1d63c9; color:#fff; font-size:15px; font-weight:800; }
   #tacoSheet .big { height:52px; margin:8px 0; flex:0 0 auto; }
   .tLogHd { font-weight:900; font-size:17px; margin-top:2px; }
-  #lgDay { display:flex; gap:8px; align-items:center; margin:4px 0 8px; } #lgDay .big { width:56px; flex:none; padding:0; } #lgDate { flex:1; text-align:center; font-size:20px; font-weight:800; }
-  #lgList { border-top:1px solid #ddd; max-height:calc(88vh - 250px); max-height:calc(88dvh - 250px); overflow:auto; }
   .lgRow { display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid #eee; font-size:17px; } .lgRow .tm { flex:none; width:52px; font-weight:800; color:#1d63c9; text-align:right; }
-  .lgCar { padding:6px 2px 2px; font-size:14px; font-weight:800; color:#666; }
-  #lgBtns { display:flex; gap:8px; margin-top:10px; } #lgBtns .big { flex:1; padding-left:2px; padding-right:2px; font-size:17px; white-space:nowrap; }
-  .lgRow .du { flex:none; margin-left:auto; color:#888; font-size:14px; white-space:nowrap; } #lgNow { text-align:center; font-size:13px; color:#666; margin:-2px 0 6px; } #lgTotal { text-align:center; font-size:16px; font-weight:700; color:#174a8c; margin:-2px 0 6px; }
+  #msBtns { display:flex; gap:8px; margin-top:10px; } #msBtns .big { flex:1; padding-left:2px; padding-right:2px; font-size:17px; white-space:nowrap; }
+  .lgRow .du { flex:none; margin-left:auto; color:#888; font-size:14px; white-space:nowrap; }
   #printLog { display:none; }
   /* 12/23-1：計測モード（SAB「各ルート・各家の所要時間を測りたい。ふだんは使わないので、入った時だけ」） */
   /* 12/23-3：計測の窓は2つ。ルート＝ルート表示のすぐ下、家＝家表示のすぐ上。地図を上下に縮めた所に入れ、地図の上のボタンとは重ねない。厚さはルート表示・家表示と同じ56px、どちらのモードでも同じ場所（SAB） */
@@ -202,13 +199,13 @@
   .msRow .msNx { width:48px; font-size:30px; line-height:1; background:#0096d6; } .msRow button:disabled { opacity:.35; }
   .msRow button.run { background:#d62828; } .msRow.run .tm { color:#d62828; }
   #msTabs .big { flex:1; font-size:17px; padding-left:2px; padding-right:2px; } #msTabs .big.sel { background:#1b8a3a; color:#fff; border-color:#1b8a3a; }
-  #msList .msSub { font-size:13px; color:#555; } .msUp { color:#d62828; font-weight:800; } .msDn { color:#1b8a3a; font-weight:800; }
+  #msList .msSub { font-size:13px; color:#555; } #msList .msAt { font-size:15px; font-weight:800; color:#1d63c9; white-space:nowrap; } .msUp { color:#d62828; font-weight:800; } .msDn { color:#1b8a3a; font-weight:800; }
   #msList .msH { margin:10px 0 4px; font-size:17px; font-weight:900; color:#1b8a3a; border-bottom:2px solid #1b8a3a; }
   #msList .lgRow button { flex:none; margin-left:6px; width:34px; height:30px; border-radius:6px; border:1px solid #aaa; background:#fff; color:#d62828; font-size:16px; }
   @media print { @page { size:A4 portrait; margin:12mm; } body > *:not(#printLog) { display:none !important; } html, body { background:#fff !important; height:auto !important; overflow:visible !important; }
     #printLog { display:block; color:#000; font-family:sans-serif; font-size:11pt; } #printLog h1 { font-size:16pt; margin:0 0 4px; } #printLog p { margin:0 0 8px; }
     #printLog table { border-collapse:collapse; width:100%; } #printLog th, #printLog td { border:1px solid #888; padding:3px 6px; text-align:left; } #printLog th { background:#eee; }
-    #printLog td.tm, #printLog td.du { white-space:nowrap; text-align:right; width:5em; } #printLog tr.car td { background:#f3f3f3; font-weight:700; } }
+    #printLog td.tm, #printLog td.du { white-space:nowrap; text-align:right; width:5em; } }
   #tLog { flex:1; min-height:50px; overflow:auto; border-top:1px solid #ddd; }
   .tRow { display:flex; align-items:center; gap:8px; padding:5px 2px; border-bottom:1px solid #eee; font-size:15px; line-height:1.3; }
   .tRow .tx { flex:1; } .tRow b { font-size:17px; } .tRow .tAt { font-size:15px; font-weight:800; color:#1d63c9; }
@@ -316,7 +313,6 @@
   <!-- 12/21-9：タコ開始・終了は地図の上からメニューへ（初期状態にリセットの下、SAB） -->
   <div id="tRow"><button class="tFab" id="tStartBtn">タコ開始</button><button class="tFab" id="tEndBtn">タコ終了</button></div>
   <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
-  <button class="big" id="mLog" style="background:#e8f1ff;border-color:#1d63c9">📋 今日のログ（時刻）</button><!-- 12/22-1：タコ・ルート変更・家の選択／済の時刻（SAB） -->
   <button class="big" id="mMeas" style="background:#e6f5ea;border-color:#1b8a3a">⏱ 計測モードを始める</button>
   <button class="big" id="msRes" style="background:#e6f5ea;border-color:#1b8a3a">📊 計測の結果</button>
   <button class="big" id="mEndUndo" style="display:none;background:#d62828;color:#fff;border-color:#d62828">↩ 作業を終える前に戻す</button>
@@ -342,20 +338,12 @@
   <div style="height:14px"></div>   <!-- 12/21-30：全部未実施は上のマップに戻るの横へ（SAB） -->
 </div></div>
 
-<div class="sheet" id="logSheet"><div class="box">
-  <div class="mTop"><h2>📋 ログ</h2><button class="big pri" id="lgClose">✕ 閉じる</button></div>
-  <div id="lgDay"><button class="big" id="lgPrev">◀</button><div id="lgDate"></div><button class="big" id="lgNext">▶</button></div>
-  <div id="lgTotal"></div><div id="lgNow"></div>
-  <div id="lgList"></div>
-  <div id="lgBtns"><button class="big" id="lgCopy">📋 コピー</button><button class="big" id="lgShare">📤 送る</button><button class="big" id="lgPrint">🖨 印刷</button></div>
-</div></div>
-
 <div class="sheet" id="msSheet"><div class="box">
   <div class="mTop"><h2>⏱ 計測の結果</h2><button class="big pri" id="msClose">✕ 閉じる</button></div>
   <div id="msTabs" style="display:flex;gap:8px;margin-bottom:8px"><button class="big" id="msTabD">📅 日ごと</button><button class="big" id="msTabT">📈 時間の変化</button></div>
   <div id="msDay" style="display:flex;gap:8px;align-items:center"><button class="big" id="msPrev">◀</button><div id="msDate" style="flex:1;text-align:center;font-size:18px;font-weight:800"></div><button class="big" id="msNext">▶</button></div>
   <div id="msList"></div>
-  <div id="lgBtns"><button class="big" id="msCopy">📋 コピー</button><button class="big" id="msPrint">🖨 印刷</button></div>
+  <div id="msBtns"><button class="big" id="msCopy">📋 コピー</button><button class="big" id="msPrint">🖨 印刷</button></div>
 </div></div>
 
 <div class="sheet" id="tacoSheet"><div class="box">
@@ -429,7 +417,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/23-4";   // ナビの版（直したら上げる）
+const VER="12/23-5";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -562,8 +550,8 @@ function colorOf(s){ const c=DATA.colors&&DATA.colors[s.c]; return c?c.edge:"#14
 function houseOrder(){ const a=STOPS.slice().sort((a,b)=>a.id-b.id); const st=ST.get("hstart:"+MK(),null); const k=a.findIndex(s=>s.id===st); return k>0?a.slice(k).concat(a.slice(0,k)):a; }
 // 12/06-7：順番で s の次の家（undone=true なら未実施の家だけ）
 function houseAfter(s,undone){ const o=houseOrder(), n=o.length, i=o.indexOf(s); for(let k=1;k<n;k++){ const t=o[(i+k)%n]; if(!undone||!doneH.has(t.id)) return t; } return null; }
-function setHcur(t){ if(t&&t.id!==hcur) logAct("🏠 "+hName(t)+" を選択"); hcur=t?t.id:null; if(t) ["n","a","go"].forEach(k=>said.delete(k+t.id)); saveProg(); }
-function setHouseStart(s){ ST.set("hstart:"+MK(),s.id); if(s.id!==hcur) logAct("🏠 "+hName(s)+" を選択"); hcur=s.id; saveProg(); ["n","a","go"].forEach(k=>said.delete(k+s.id)); say((s.n?s.n+"番 ":"")+(s.t||"")+" から始めます"); render(); }
+function setHcur(t){ hcur=t?t.id:null; if(t) ["n","a","go"].forEach(k=>said.delete(k+t.id)); saveProg(); }
+function setHouseStart(s){ ST.set("hstart:"+MK(),s.id); hcur=s.id; saveProg(); ["n","a","go"].forEach(k=>said.delete(k+s.id)); say((s.n?s.n+"番 ":"")+(s.t||"")+" から始めます"); render(); }
 /* 12/13-1：向かう家が済なら、その次の未実施の家（◀ 戻る・次 ▶ で済の家をわざと選んだときだけ、その家のまま）。前は済にした6番に赤い点滅・点線が残り続けた */
 let hcurPick=null;
 function nextStop(){ const c=hcur!=null&&STOPS.find(s=>s.id===hcur); if(c&&(!doneH.has(c.id)||hcurPick===c.id)) return c; if(c) return houseAfter(c,true); return houseOrder().find(s=>!doneH.has(s.id)); }   /* 12/12-10：道順モードも家モードと同じ次の家 */
@@ -909,7 +897,7 @@ function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12
   $("hState").textContent="今は "+(dn?"済":"未実施")+"　→ 押して選ぶ（家モードと共通）";
   // 済／未（まだ）を選ぶ。今の方を緑・青で塗る。済にした家もいつでも未に戻せる
   $("hDone").style.cssText="flex:1"+(dn?";background:#2e9d4a;color:#fff;border-color:#2e9d4a":""); $("hNot").style.cssText="flex:1"+(!dn?";background:#1d63c9;color:#fff;border-color:#1d63c9":"");   /* 12/12-10：id の重なりを直した */
-  const setSt=v=>{ if(v!==doneH.has(s.id)) logAct((v?"✅ ":"↩ ")+hName(s)+(v?" 済":" 未実施に戻す")); if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); const h0=hcur; if(v) skipDoneHcur(s); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); if(hcur!==h0) focusNext(); render(); };
+  const setSt=v=>{ if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); const h0=hcur; if(v) skipDoneHcur(s); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); if(hcur!==h0) focusNext(); render(); };
   $("hDone").onclick=()=>setSt(true); $("hNot").onclick=()=>setSt(false);
   $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
   closeSheets(); $("hSheet").classList.add("on"); }
@@ -953,7 +941,7 @@ function setMode(m){ if(m==="route"&&noRoutes()){ alert("この号車のデー�
   say(m==="house"?"家モードです":"道順モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
 
 $("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
-$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; if(!doneH.has(nx.id)) logAct("✅ "+hName(nx)+" 済"); doneH.add(nx.id); setHcur(houseAfter(nx,true)); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"済 →"); };
+$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; doneH.add(nx.id); setHcur(houseAfter(nx,true)); saveProg(); say((nx.n?nx.n+"番 ":"")+"済"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"済 →"); };
 /* 12/12-15：道順モードは、選んでいる（向かう）家を下のボタンのすぐ上の段にいつも出す（SAB「どの家が選択中か分かりやすく」）。押すとその家を地図の真ん中に */
 let hFlashPre="", hFlashT=null;
 /* 12/13-1：家の段を押すと家の一覧（前は地図の真ん中へ。一覧で家を押すと地図がその家へ飛ぶ） */
@@ -968,7 +956,7 @@ function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop
 $("hPrev").onclick=()=>hStep(-1);
 $("hNext").onclick=()=>hStep(1);
 $("hList").onclick=openList;
-$("hUndo").onclick=()=>{ const nx=nextStop(); if(!nx){ say("向かっている家がありません"); return; } if(doneH.has(nx.id)) logAct("↩ "+hName(nx)+" 未実施に戻す"); doneH.delete(nx.id); setHcur(houseAfter(nx,false)); say((nx.n?nx.n+"番 ":"")+"未実施"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"未実施 →"); };
+$("hUndo").onclick=()=>{ const nx=nextStop(); if(!nx){ say("向かっている家がありません"); return; } doneH.delete(nx.id); setHcur(houseAfter(nx,false)); say((nx.n?nx.n+"番 ":"")+"未実施"); focusNext(); render(); hFlash((nx.n?nx.n+"番 ":"")+"未実施 →"); };
 /* 12/21-2：現在地を選んでいる時にルートを選んだら、現在地を真ん中にしたまま、そのルート全体が入る縮尺に（SAB）。
    右の丸ボタンの列・下の丸ボタンの列・左上の磁石の分は空けて計算。小さなルートでも現在地ボタンの縮尺（stdZoom）より寄せない。GPS が無い時はルートの真ん中を中心に */
 function fitRouteAround(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return; const P=[]; S.forEach(g=>{ P.push(g.a,g.b); });
@@ -993,7 +981,7 @@ $("prevR").onclick=()=>{ if(navMode==="house"){ const last=houseOrder().filter(s
 // ルートを選ぶ（◀▶ボタン・上の「ルート n」を押して番号を入れる）
 /* 12/20-6：最後のルートか（帯の「最後のルートです」に使う） */
 const isLastR=no=>!!DATA.routes.length&&no===DATA.routes[DATA.routes.length-1].no;
-function jumpRoute(no){ if(no!==lockRoute) logAct("🛣 ルート "+no+" に変更"); prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
+function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); }
 /* 12/21-17：「ルートN」を押すと、ルートを選ぶ画面ではなく、今のルート全体を地図に映す（SAB）。全体図・現在地の選択はそのまま、8秒で戻る */
 /* 12/21-26：現在地でルートを変えた時は、選んだルートを真ん中に。縮尺は2種類だけ（SAB）：短いルート用（短い組のルートが全部入る）と長いルート用（一番長いルートも入る） */
 function routeBox(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return null; const xs=[], ys=[]; S.forEach(g=>{ xs.push(g.a[0],g.b[0]); ys.push(g.a[1],g.b[1]); });
@@ -1039,53 +1027,28 @@ $("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデ�
   ST.set("cal:"+MK(),[]); refit(); buildPath(); closeSheets(); render(); alert(`パソコンの位置合わせ（${DATA.geo.length}点・ずれ 約${Math.round(fit.err)}m）を使います。`); };
 $("mLoad").onclick=()=>$("file").click();
 // 古い画面が残っているときに最新を取り直す（データ・進み具合は携帯の中に残る）
-$("mLog").onclick=openLog; $("lgClose").onclick=closeSheets; $("logSheet").onclick=e=>{ if(e.target.id==="logSheet") closeSheets(); };
-$("lgPrev").onclick=()=>{ const D=lgDays(), i=D.indexOf(lgDay); if(i>0){ lgDay=D[i-1]; lgShow(); } }; $("lgNext").onclick=()=>{ const D=lgDays(), i=D.indexOf(lgDay); if(i<D.length-1){ lgDay=D[i+1]; lgShow(); } };
-$("lgCopy").onclick=async()=>{ const t=lgText(); try{ await navigator.clipboard.writeText(t); say("コピーしました"); alert("コピーしました。LINE やメールに貼り付けできます。"); }catch(e){ prompt("長押しでコピーしてください",t); } };
-$("lgPrint").onclick=lgPrint;
 $("mMeas").onclick=()=>{ if(msOn){ const R=msRun(); if((R.r||R.h)&&!confirm("測っている途中の分は残りません。計測モードをやめますか？")) return; ST.set("msRun",{}); msSet(false); closeSheets(); return; } msSet(true); closeSheets(); say("計測モード"); };
 $("msRB").onclick=()=>msBtn("r"); $("msHB").onclick=()=>msBtn("h"); $("msRN").onclick=()=>msNext("r"); $("msHN").onclick=()=>msNext("h"); $("msRes").onclick=openMs;
 $("msClose").onclick=closeSheets; $("msSheet").onclick=e=>{ if(e.target.id==="msSheet") closeSheets(); };
 $("msPrev").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i>0){ msDay=D[i-1]; msShow(); } }; $("msNext").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i<D.length-1){ msDay=D[i+1]; msShow(); } };
 $("msCopy").onclick=async()=>{ const t=msText(); try{ await navigator.clipboard.writeText(t); alert("コピーしました。LINE やメールに貼り付けできます。"); }catch(e){ prompt("長押しでコピーしてください",t); } };
 $("msPrint").onclick=msPrint; $("msTabD").onclick=()=>{ msView="d"; msShow(); }; $("msTabT").onclick=()=>{ msView="t"; msShow(); };
-$("lgShare").onclick=async()=>{ const t=lgText(); if(navigator.share){ try{ await navigator.share({text:t}); }catch(e){} } else $("lgCopy").onclick(); };
 $("mReload").onclick=()=>{ ST.set("reloadFrom",VER); const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
 function openList(){ const box=$("listBox"); box.innerHTML=""; $("lReset").style.display=""; resetBtnUI();
   $("listSheet").querySelector("h2").textContent=navMode==="house"?"家の一覧（番号の順）":"家の一覧（道順で通る順）";
   (navMode==="house"?houseOrder():STOPS).forEach(s=>{ const d=document.createElement("div"); d.className="it"+(DS().has(s.id)?" done":"");
     d.innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span><span class="nm">${esc(s.t||"（名前なし）")}${s.far&&navMode==="route"?'<br><span class="note">道順から離れています</span>':""}</span>`+(()=>{ const dn=DS().has(s.id); return `<button class="un" style="${dn?"":"background:#1d63c9;color:#fff;border:0"}">未実施</button> <button class="dn" style="${dn?"background:#2e9d4a;color:#fff;border:0":""}">済</button>`; })();
     // 未実施／済を選ぶ（今の方に色）。押しても一覧の位置はそのまま
-    const pick=v=>{ if(v!==DS().has(s.id)) logAct((v?"✅ ":"↩ ")+hName(s)+(v?" 済":" 未実施に戻す")); if(v) DS().add(s.id); else DS().delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); if(v) skipDoneHcur(s); saveProg(); render(); const bx=document.querySelector("#listSheet .box"), st=bx.scrollTop; openList(); bx.scrollTop=st; };
+    const pick=v=>{ if(v) DS().add(s.id); else DS().delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); if(v) skipDoneHcur(s); saveProg(); render(); const bx=document.querySelector("#listSheet .box"), st=bx.scrollTop; openList(); bx.scrollTop=st; };
     d.querySelector(".un").onclick=()=>pick(false); d.querySelector(".dn").onclick=()=>pick(true);
     /* 12/13-1：番号・名前を押すと、地図がその家を真ん中に飛ぶ（SAB） */
     [d.querySelector(".no"),d.querySelector(".nm")].forEach(x=>{ x.style.cursor="pointer"; x.onclick=()=>goHouse(s); });
     box.appendChild(d); });
   closeSheets(); $("listSheet").classList.add("on"); };
-/* 12/22-1：ログ（SAB「その日一日の各項目の時刻」）。ST "actlog" に {t:時刻, c:号車, m:地図, x:文字}、60日分まで */
-function logAct(x){ try{ const L=ST.get("actlog",[]), now=Date.now(); L.push({t:now, c:(typeof CAR!=="undefined"&&CAR)||"", m:(typeof MAPK!=="undefined"&&MAPK)||"", x}); const lim=now-60*864e5; ST.set("actlog",L.filter(e=>e.t>=lim).slice(-5000)); }catch(e){} }
 const hName=s=>s?((s.n?s.n+"番 ":"")+(s.t||"")).trim():"";
 function lgDayKey(ms){ const d=new Date(ms), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
-let lgDay=null;
-function lgDays(){ const S=new Set(ST.get("actlog",[]).map(e=>lgDayKey(e.t))); S.add(lgDayKey(Date.now())); return [...S].sort(); }
-function lgItems(){ return ST.get("actlog",[]).filter(e=>lgDayKey(e.t)===lgDay); }
 function lgClock(ms){ const d=new Date(ms); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
 function lgLabel(k){ const w="日月火水木金土"[new Date(k+"T12:00").getDay()]; return (k===lgDayKey(Date.now())?"今日 ":"")+(+k.slice(5,7))+"/"+(+k.slice(8))+"（"+w+"）"; }
-/* 12/22-11（SAB「所要時間を知りたい」）：前の記録からの時間と、最初から最後までの合計 */
-function lgDur(ms){ const m=Math.round(ms/60000); return m<60?m+"分":Math.floor(m/60)+"時間"+(m%60?m%60+"分":""); }
-function lgTotal(I){ return I.length>1?"最初 "+lgClock(I[0].t)+" 〜 最後 "+lgClock(I[I.length-1].t)+"　合計 "+lgDur(I[I.length-1].t-I[0].t):""; }
-function lgText(){ const I=lgItems(); let out=lgLabel(lgDay).replace("今日 ","")+" ログ", lc=null; if(I.length>1) out+="\n"+lgTotal(I); I.forEach((e,i)=>{ const c=e.m||e.c; if(c!==lc){ out+="\n【"+(c||"号車なし")+"】"; lc=c; } out+="\n"+lgClock(e.t)+" "+e.x+(i?"（+"+lgDur(e.t-I[i-1].t)+"）":""); }); return I.length?out:out+"\n（記録なし）"; }
-function lgPrint(){ const I=lgItems(); let p=$("printLog"); if(!p){ p=document.createElement("div"); p.id="printLog"; document.body.appendChild(p); } let lc=null, rows="";
-  I.forEach((e,i)=>{ const c=e.m||e.c; if(c!==lc){ rows+='<tr class="car"><td colspan="3">'+esc(c||"号車なし")+'</td></tr>'; lc=c; } rows+='<tr><td class="tm">'+lgClock(e.t)+'</td><td>'+esc(e.x)+'</td><td class="du">'+(i?lgDur(e.t-I[i-1].t):"")+'</td></tr>'; });
-  p.innerHTML='<h1>除雪 作業ログ　'+esc(lgLabel(lgDay).replace("今日 ",""))+'</h1><p>'+(I.length?esc(lgTotal(I))||"記録 1件":"この日の記録はありません。")+'</p>'+(I.length?'<table><tr><th>時刻</th><th>内容</th><th>所要時間</th></tr>'+rows+'</table><p style="margin-top:6px;font-size:9pt;color:#555">所要時間＝前の記録からの時間</p>':"");
-  setTimeout(()=>window.print(),50); }
-function lgShow(){ const I=lgItems(), D=lgDays(), i=D.indexOf(lgDay); $("lgDate").textContent=lgLabel(lgDay); $("lgPrev").disabled=i<=0; $("lgNext").disabled=i>=D.length-1;
-  const box=$("lgList"); box.innerHTML=I.length?"":'<div class="note" style="padding:10px 2px">この日の記録はまだありません。</div>'; let lc=null;
-  I.forEach((e,i)=>{ const c=e.m||e.c; if(c!==lc){ const h=document.createElement("div"); h.className="lgCar"; h.textContent=c||"号車なし"; box.appendChild(h); lc=c; } const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span class="tm">'+lgClock(e.t)+'</span><span>'+esc(e.x)+'</span>'+(i?'<span class="du">+'+lgDur(e.t-I[i-1].t)+'</span>':""); box.appendChild(d); });
-  $("lgTotal").textContent=lgTotal(I); lgNow();
-  box.scrollTop=box.scrollHeight; }
-/* 12/22-12（SAB「1〜2時間ずれている気がする」）：携帯の今の時刻と時間帯を出す。日本時間なら UTC+9 */
-function lgNow(){ const z=-new Date().getTimezoneOffset()/60, tz=(Intl.DateTimeFormat().resolvedOptions().timeZone||""); $("lgNow").innerHTML="携帯の今の時刻 <b>"+lgClock(Date.now())+"</b>　"+(z===9?"日本時間（UTC+9）":'<span style="color:#c62828;font-weight:800">⚠ 日本時間ではありません（UTC'+(z>=0?"+":"")+z+" "+esc(tz)+"）</span>"); }
 /* 12/23-1：計測モード。ルートと家を別々に、開始〜終了の時間を測って残す（号車ごと・60日分） */
 var msOn=ST.get("msOn",false), msTick=null;   // var：読み込み中に render から呼ばれても止まらないように
 const msRun=()=>ST.get("msRun",{});   // 測っている途中 {r:{s,l}, h:{s,l}}
@@ -1101,21 +1064,25 @@ function msUpd(){ const on=msOn&&!!DATA; if($("app").classList.contains("ms")!==
 function msSet(on){ msOn=on; ST.set("msOn",on); clearInterval(msTick); msTick=on?setInterval(msUpd,1000):null; msUpd();
   $("mMeas").textContent=on?"⏱ 計測モードをやめる":"⏱ 計測モードを始める"; }
 function msBtn(k){ const R=msRun(), now=Date.now();
-  if(R[k]){ const e=R[k], L=ST.get("meas",[]); L.push({k, l:e.l, s:e.s, e:now, c:CAR||"", m:MAPK||""}); ST.set("meas",L.filter(x=>x.e>=now-60*864e5)); logAct("⏱ "+e.l+" 計測終了 "+msDur(now-e.s)); say(e.l+" "+msDur(now-e.s)); delete R[k]; }
-  else { const l=msCurLabel(k); if(!l) return; R[k]={s:now, l}; logAct("⏱ "+l+" 計測開始"); say(l+" 計測開始"); }
+  if(R[k]){ const e=R[k], n={k, l:e.l, s:e.s, e:now, c:CAR||"", m:MAPK||"", g:ST.get(CK("msG"),0)};
+    ST.set("meas",[...ST.get("meas",[]).filter(x=>x.e>=now-60*864e5&&!(x.k===k&&x.l===n.l&&x.m===n.m&&(x.g||0)===n.g&&lgDayKey(x.s)===lgDayKey(n.s))),n]);   /* 12/23-5：同じ日の同じ回に測り直したら最新で上書き。リセットすると次の回（g）になり、前の回は残る（SAB） */ say(e.l+" "+msDur(now-e.s)); delete R[k]; }
+  else { const l=msCurLabel(k); if(!l) return; R[k]={s:now, l}; say(l+" 計測開始"); }
   ST.set("msRun",R); msUpd(); }
+function msNewRound(){ ST.set(CK("msG"),Date.now()); ST.set("msRun",{}); }   /* リセットで次の回へ。測りかけは残さない */
 function msNext(k){ if(k==="h"){ hStep(1); return; } const no=nextRouteNo(); if(no==null) return;
   if(navMode==="house"){ prog=routeStart(no); setLock(no); saveProg(); say("ルート"+no); render(); } else jumpRoute(no); }   /* 家モードでは地図を動かさず、ルートの番号だけ進める */
 let msDay=null;
 function msItems(){ return ST.get("meas",[]).filter(x=>lgDayKey(x.s)===msDay); }
 function msDays(){ const S=new Set(ST.get("meas",[]).map(x=>lgDayKey(x.s))); S.add(lgDayKey(Date.now())); return [...S].sort(); }
-function msGroups(){ const I=msItems(), G=[]; ["r","h"].forEach(k=>{ const A=I.filter(x=>x.k===k).sort((a,b)=>a.s-b.s); if(A.length) G.push({k, t:k==="r"?"ルート":"家", A, sum:A.reduce((a,x)=>a+x.e-x.s,0)}); }); return G; }
+function msRound(x){ const S=[...new Set(ST.get("meas",[]).filter(y=>(y.m||"")===(x.m||"")&&lgDayKey(y.s)===lgDayKey(x.s)).map(y=>y.g||0))].sort((p,q)=>p-q); return S.length>1?S.indexOf(x.g||0)+1:0; }   /* その日の何回目か（1回だけの日は 0＝表示しない） */
+const msRdTxt=x=>{ const n=msRound(x); return n?n+"回目":""; };
+function msGroups(){ const M=new Map(); msItems().sort((a,b)=>a.s-b.s).forEach(x=>{ const n=msRound(x), key=n+(x.k==="r"?"a":"b"); if(!M.has(key)) M.set(key,{t:(n?n+"回目　":"")+(x.k==="r"?"ルート":"家"), A:[], sum:0}); const g=M.get(key); g.A.push(x); g.sum+=x.e-x.s; }); return [...M.keys()].sort().map(k=>M.get(k)); }
 /* 12/23-2（SAB「時間の変化を見たい。要はプラス何分とか時間の増減を知りたい」）：同じ地図の同じルート・同じ家の前回と比べた増減 */
 let msView="d";
 function msDate(ms){ const d=new Date(ms); return (d.getMonth()+1)+"/"+d.getDate()+"（"+"日月火水木金土"[d.getDay()]+"）"; }
 function msPrevOf(x){ let p=null; ST.get("meas",[]).forEach(y=>{ if(y.k===x.k&&y.l===x.l&&(y.m||"")===(x.m||"")&&y.s<x.s&&(!p||y.s>p.s)) p=y; }); return p; }
 function msDiff(x){ const p=msPrevOf(x); return p?(x.e-x.s)-(p.e-p.s):null; }
-function msDiffTxt(d){ return d==null?"":(d>0?"+":d<0?"−":"±")+msDur(Math.abs(d)); }
+function msDiffTxt(d){ if(d==null) return ""; const s=Math.round(d/1000); return (s>0?"+":s<0?"−":"±")+msDur(Math.abs(d)); }
 function msDiffHtml(d){ return d==null?'<span class="msSub">初回</span>':'<span class="'+(d>0?"msUp":"msDn")+'">'+msDiffTxt(d)+'</span>'; }
 function msTrend(){ const M=MAPK||"", A=ST.get("meas",[]).filter(x=>(x.m||"")===M), out=[];
   ["r","h"].forEach(k=>{ const by=new Map(); A.filter(x=>x.k===k).forEach(x=>{ if(!by.has(x.l)) by.set(x.l,[]); by.get(x.l).push(x); });
@@ -1123,28 +1090,28 @@ function msTrend(){ const M=MAPK||"", A=ST.get("meas",[]).filter(x=>(x.m||"")===
     [...by.entries()].sort((a,b)=>no(a[0])-no(b[0])||a[0].localeCompare(b[0])).forEach(([l,X])=>{ X.sort((a,b)=>a.s-b.s); out.push({k, t:k==="r"?"ルート":"家", l, X}); }); });
   return out; }
 const msD=x=>x.e-x.s;
+const msSpan=x=>lgClock(x.s)+"〜"+lgClock(x.e);   /* 実際の時刻（開始〜終了）。計測の窓には出さず、記録にだけ出す（SAB） */
 function msTrendShow(box){ const T=msTrend(); box.innerHTML=T.length?"":'<div class="note" style="padding:10px 2px">この地図の計測はまだありません。</div>'; let lk=null;
   T.forEach(g=>{ if(g.k!==lk){ const h=document.createElement("div"); h.className="msH"; h.textContent=g.t; box.appendChild(h); lk=g.k; }
     const n=document.createElement("div"); n.style.cssText="font-size:17px;font-weight:900;margin-top:8px"; n.innerHTML=esc(g.l)+(g.X.length>1?'　<span style="font-size:14px">最初と比べて '+msDiffHtml(msD(g.X[g.X.length-1])-msD(g.X[0]))+'</span>':""); box.appendChild(n);
-    g.X.forEach((x,i)=>{ const r=document.createElement("div"); r.className="lgRow"; r.innerHTML='<span class="tm" style="width:6.5em">'+msDate(x.s)+'</span><span style="font-weight:800">'+msDur(msD(x))+'</span><span class="du">'+(i?msDiffHtml(msD(x)-msD(g.X[i-1])):'<span class="msSub">初回</span>')+'</span>'; box.appendChild(r); }); }); }
+    g.X.forEach((x,i)=>{ const r=document.createElement("div"); r.className="lgRow"; r.innerHTML='<span class="tm" style="width:6.5em">'+msDate(x.s)+'<br><span class="msAt">'+msSpan(x)+'</span></span><span class="msSub">'+msRdTxt(x)+'</span><span style="font-weight:800">'+msDur(msD(x))+'</span><span class="du">'+(i?msDiffHtml(msD(x)-msD(g.X[i-1])):'<span class="msSub">初回</span>')+'</span>'; box.appendChild(r); }); }); }
 function msShow(){ $("msTabD").classList.toggle("sel",msView==="d"); $("msTabT").classList.toggle("sel",msView==="t"); $("msDay").style.display=msView==="d"?"flex":"none";
   if(msView==="t"){ msTrendShow($("msList")); return; } const D=msDays(), i=D.indexOf(msDay); $("msDate").textContent=lgLabel(msDay); $("msPrev").disabled=i<=0; $("msNext").disabled=i>=D.length-1;
   const box=$("msList"), G=msGroups(); box.innerHTML=G.length?"":'<div class="note" style="padding:10px 2px">この日の計測はまだありません。</div>';
   G.forEach(g=>{ const h=document.createElement("div"); h.className="msH"; h.textContent=g.t+"（"+g.A.length+"件・合計 "+msDur(g.sum)+"）"; box.appendChild(h);
-    g.A.forEach(x=>{ const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span class="tm">'+lgClock(x.s)+'</span><span>'+esc(x.l)+'</span><span class="du" style="color:#1b1f24;font-weight:800;font-size:16px;text-align:right;line-height:1.2">'+msDur(x.e-x.s)+'<br>'+msDiffHtml(msDiff(x))+'</span>';
-      const b=document.createElement("button"); b.textContent="✕"; b.onclick=()=>{ if(!confirm(x.l+"（"+lgClock(x.s)+"・"+msDur(x.e-x.s)+"）の計測を消しますか？")) return; ST.set("meas",ST.get("meas",[]).filter(y=>!(y.s===x.s&&y.k===x.k))); msShow(); }; d.appendChild(b); box.appendChild(d); }); }); }
-function msText(){ if(msView==="t"){ const T=msTrend(); let o=(MAPK||"")+" 時間の変化"; T.forEach(g=>{ o+="\n【"+g.l+"】"; g.X.forEach((x,i)=>{ o+="\n"+msDate(x.s)+" "+msDur(msD(x))+(i?"（"+msDiffTxt(msD(x)-msD(g.X[i-1]))+"）":""); }); }); return T.length?o:o+"\n（記録なし）"; }
-  let out=lgLabel(msDay).replace("今日 ","")+" 計測の結果"; const G=msGroups(); G.forEach(g=>{ out+="\n【"+g.t+"】合計 "+msDur(g.sum); g.A.forEach(x=>{ const df=msDiff(x); out+="\n"+lgClock(x.s)+" "+x.l+"　"+msDur(x.e-x.s)+(df!=null?"（前回より "+msDiffTxt(df)+"）":""); }); }); return G.length?out:out+"\n（記録なし）"; }
+    g.A.forEach(x=>{ const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span style="font-weight:800">'+esc(x.l)+'<br><span class="msAt">'+msSpan(x)+'</span></span><span class="du" style="color:#1b1f24;font-weight:800;font-size:16px;text-align:right;line-height:1.2">'+msDur(x.e-x.s)+'<br>'+msDiffHtml(msDiff(x))+'</span>';
+      const b=document.createElement("button"); b.textContent="✕"; b.onclick=()=>{ if(!confirm(x.l+"（"+msSpan(x)+"・"+msDur(x.e-x.s)+"）の計測を消しますか？")) return; ST.set("meas",ST.get("meas",[]).filter(y=>!(y.s===x.s&&y.k===x.k))); msShow(); }; d.appendChild(b); box.appendChild(d); }); }); }
+function msText(){ if(msView==="t"){ const T=msTrend(); let o=(MAPK||"")+" 時間の変化"; T.forEach(g=>{ o+="\n【"+g.l+"】"; g.X.forEach((x,i)=>{ o+="\n"+msDate(x.s)+" "+msSpan(x)+" "+(msRdTxt(x)&&msRdTxt(x)+" ")+msDur(msD(x))+(i?"（"+msDiffTxt(msD(x)-msD(g.X[i-1]))+"）":""); }); }); return T.length?o:o+"\n（記録なし）"; }
+  let out=lgLabel(msDay).replace("今日 ","")+" 計測の結果"; const G=msGroups(); G.forEach(g=>{ out+="\n【"+g.t+"】合計 "+msDur(g.sum); g.A.forEach(x=>{ const df=msDiff(x); out+="\n"+msSpan(x)+" "+x.l+"　"+msDur(x.e-x.s)+(df!=null?"（前回より "+msDiffTxt(df)+"）":""); }); }); return G.length?out:out+"\n（記録なし）"; }
 function msPrint(){ let p=$("printLog"); if(!p){ p=document.createElement("div"); p.id="printLog"; document.body.appendChild(p); }
   if(msView==="t"){ const T=msTrend();
-    p.innerHTML='<h1>除雪 時間の変化　'+esc(MAPK||"")+'</h1>'+(T.length?'<table><tr><th>ルート・家</th><th>日付</th><th>所要時間</th><th>前回より</th></tr>'+T.map(g=>g.X.map((x,i)=>'<tr>'+(i?'':'<td rowspan="'+g.X.length+'"><b>'+esc(g.l)+'</b></td>')+'<td class="tm">'+msDate(x.s)+'</td><td class="du" style="width:7em">'+msDur(msD(x))+'</td><td class="du" style="width:7em">'+(i?msDiffTxt(msD(x)-msD(g.X[i-1])):"初回")+'</td></tr>').join("")).join("")+'</table><p style="margin-top:6px;font-size:9pt;color:#555">＋は前回より時間がかかった、−は前回より速かった</p>':'<p>この地図の計測はありません。</p>');
+    p.innerHTML='<h1>除雪 時間の変化　'+esc(MAPK||"")+'</h1>'+(T.length?'<table><tr><th>ルート・家</th><th>日付・時刻</th><th>所要時間</th><th>前回より</th></tr>'+T.map(g=>g.X.map((x,i)=>'<tr>'+(i?'':'<td rowspan="'+g.X.length+'"><b>'+esc(g.l)+'</b></td>')+'<td class="tm">'+msDate(x.s)+' '+msSpan(x)+' '+msRdTxt(x)+'</td><td class="du" style="width:7em">'+msDur(msD(x))+'</td><td class="du" style="width:7em">'+(i?msDiffTxt(msD(x)-msD(g.X[i-1])):"初回")+'</td></tr>').join("")).join("")+'</table><p style="margin-top:6px;font-size:9pt;color:#555">＋は前回より時間がかかった、−は前回より速かった</p>':'<p>この地図の計測はありません。</p>');
     setTimeout(()=>window.print(),50); return; }
   const G=msGroups();
-  p.innerHTML='<h1>除雪 計測の結果　'+esc(lgLabel(msDay).replace("今日 ",""))+'</h1>'+(G.length?G.map(g=>'<p style="margin-top:10px"><b>'+g.t+'</b>（'+g.A.length+'件・合計 '+msDur(g.sum)+'）</p><table><tr><th>開始</th><th>'+g.t+'</th><th>所要時間</th><th>前回より</th></tr>'+g.A.map(x=>'<tr><td class="tm">'+lgClock(x.s)+'</td><td>'+esc(x.l)+(x.m?'<span style="color:#666">（'+esc(x.m)+'）</span>':'')+'</td><td class="du" style="width:7em">'+msDur(x.e-x.s)+'</td><td class="du" style="width:7em">'+(msDiffTxt(msDiff(x))||"初回")+'</td></tr>').join("")+'</table>').join(""):'<p>この日の計測はありません。</p>');
+  p.innerHTML='<h1>除雪 計測の結果　'+esc(lgLabel(msDay).replace("今日 ",""))+'</h1>'+(G.length?G.map(g=>'<p style="margin-top:10px"><b>'+g.t+'</b>（'+g.A.length+'件・合計 '+msDur(g.sum)+'）</p><table><tr><th>時刻</th><th>'+g.t+'</th><th>所要時間</th><th>前回より</th></tr>'+g.A.map(x=>'<tr><td class="tm" style="width:8em">'+msSpan(x)+'</td><td>'+esc(x.l)+(x.m?'<span style="color:#666">（'+esc(x.m)+'）</span>':'')+'</td><td class="du" style="width:7em">'+msDur(x.e-x.s)+'</td><td class="du" style="width:7em">'+(msDiffTxt(msDiff(x))||"初回")+'</td></tr>').join("")+'</table>').join(""):'<p>この日の計測はありません。</p>');
   setTimeout(()=>window.print(),50); }
 function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msView="d"; msShow(); $("msSheet").classList.add("on"); }
 msSet(msOn);
-function openLog(){ closeSheets(); lgDay=lgDayKey(Date.now()); lgShow(); $("logSheet").classList.add("on"); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
 // ---- データの読み込み ----
@@ -1241,8 +1208,8 @@ function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
 function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sH=$("tSt").value; r.eKm=$("tEkm").value; r.eH=$("tEt").value; delete r.sT; delete r.eT; if(!r.sH&&!r.sKm) r.date=tToday(); return r; }
 /* 12/13-10：開始・終了の数字を入れた時刻を自動で覚え、履歴にだけ出す（SAB）。sAt＝開始を最初に入れた時刻、eAt＝終了を最初に入れた時刻（空に戻すと消える） */
 function tStamp(r){ const has=(a,b)=>!!(String(a||"").trim()||String(b||"").trim());
-  if(has(r.sKm,r.sH)){ if(!r.sAt){ r.sAt=Date.now(); logAct("🟢 タコ開始"); } } else delete r.sAt;
-  if(has(r.eKm,r.eH)){ if(!r.eAt){ r.eAt=Date.now(); logAct("🔴 タコ終了"); } } else delete r.eAt; return r; }
+  if(has(r.sKm,r.sH)){ if(!r.sAt){ r.sAt=Date.now(); } } else delete r.sAt;
+  if(has(r.eKm,r.eH)){ if(!r.eAt){ r.eAt=Date.now(); } } else delete r.eAt; return r; }
 function tClock(ms){ if(!ms) return "－"; const d=new Date(ms); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
 function tShow(stamp){ const r=stamp===true?tStamp(tRead()):tRead(); tCurSave(r);   /* 時刻は打ち込んだときだけ記録（画面を開いただけでは付けない） */ tBtnUpd(); const c=tCalc(r);
   ["tSkm","tSt","tEkm","tEt"].forEach(k=>$(k).classList.toggle("filled",!!$(k).value.trim()));   /* 12/13-1：入れた欄は薄い緑 */
@@ -1311,16 +1278,16 @@ function endDay(){ if(!DATA) return;
   if(!confirm("⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道順モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
   { const c=tCurGet(); if((tNum(c.sKm)!=null||tNum(c.sH)!=null)&&tNum(c.eKm)==null&&tNum(c.eH)==null&&!confirm("⚠ 稼働記録の「終了」がまだ入っていません。\n\nこのまま作業終了すると、開始だけが履歴に入ります。\n（閉じたいだけなら右上の「✕ 閉じる」）\n\n作業終了しますか？")) return; }   // 12/06-40
   const r=tCurGet(), has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||"").trim()), at=Date.now();
-  logAct("🌙 作業終了");
+  
   if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
-  ST.set("endUndo@"+MAPK,{at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, logged:has});
+  ST.set("endUndo@"+MAPK,{at, doneH:[...doneH], done:[...done], hcur, prog, lock:lockRoute, taco:r, logged:has, msG:ST.get(CK("msG"),0)}); msNewRound();   /* 12/23-5：作業終了も計測の回の区切り（「戻す」で元の回に） */
   doneH=new Set(); done=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
   ST.set("taco-cur@"+(CAR||"-"),null); tBtnUpd(); openTaco();   /* 12/13-6：作業終了の後も稼働記録の画面のまま（入力欄は空、履歴に今日の分、赤い戻すボタン）SAB */
   following=true; updFollow(); const p=pointAt(0); centerOn(p[0],p[1]); render();
   endToast("🌙 お疲れさまでした", (has?"稼働記録を履歴に残しました<br>":"")+"家の済を全部「未実施」に<br>道順をルート1に戻しました", "#26324a");
   sayLater("お疲れさまでした"); }
 function endUndo(){ const u=endUndoGet(); if(!u) return; if(!confirm("作業を終える前の状態（済・道順の位置・稼働記録の入力）に戻します。よろしいですか？")) return;
-  doneH=new Set(u.doneH); done=new Set(u.done); hcur=u.hcur; prog=u.prog; setLock(u.lock); saveProg();
+  doneH=new Set(u.doneH); done=new Set(u.done); hcur=u.hcur; prog=u.prog; setLock(u.lock); ST.set(CK("msG"),u.msG||0); saveProg();
   if(u.logged){ const L=ST.get("taco-log",[]), i=L.findIndex(x=>x.eid===u.at); if(i>=0){ L.splice(i,1); ST.set("taco-log",L); } }
   const tOn=$("tacoSheet").classList.contains("on"); ST.set("taco-cur@"+(CAR||"-"),u.taco); ST.set("endUndo@"+MAPK,null); tBtnUpd(); closeSheets(); if(tOn) openTaco(); render();   /* 12/13-6：稼働記録の画面から戻したときは画面のまま */
   endToast("↩ 元に戻しました", "作業を終える前の状態です", "#1d63c9"); sayLater("元に戻しました"); }
@@ -1329,9 +1296,9 @@ function endToast(h,sub,bg){ const t=document.createElement("div");
   t.innerHTML='<div style="font-size:26px;white-space:nowrap">'+h+'</div><div style="font-size:17px;font-weight:700;margin-top:8px">'+sub+'</div><div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
   t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },6000); }
 /* 12/20-5：メニューの「進み具合をリセット」（SAB）。今の地図の家の済を全部 未実施・道順をルート1・向かう家と始める家を最初の家に。地図・位置合わせ・稼働記録・障害物・設定は残す */
-$("mReset").onclick=()=>{ if(!DATA) return; if(!confirm("⚠ 初期状態にリセットします（"+(CAR||"")+"｜"+(DATA.name||"")+"）\n\n・家の済 → 全部「未実施」\n・道順 → ルート1の始まり\n・向かう家 → 最初の家\n・稼働記録の今日の入力（タコ開始・終了）→ 空に\n\n地図・位置合わせ・稼働記録の履歴・障害物・設定は残ります。\nよろしいですか？")) return;
+$("mReset").onclick=()=>{ if(!DATA) return; if(!confirm("⚠ 初期状態にリセットします（"+(CAR||"")+"｜"+(DATA.name||"")+"）\n\n・家の済 → 全部「未実施」\n・道順 → ルート1の始まり\n・向かう家 → 最初の家\n・稼働記録の今日の入力（タコ開始・終了）→ 空に\n・計測 → 次の回へ（測りかけは残りません）\n\n地図・位置合わせ・稼働記録の履歴・計測の記録・障害物・設定は残ります。\nよろしいですか？")) return;
   doneH=new Set(); done=new Set(); hcur=null; hcurPick=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); ST.set("hstart:"+MK(),null); said.clear(); saveProg();
-  ST.set("taco-cur@"+(CAR||"-"),null); tBtnUpd();   /* 12/20-9：稼働記録の今日の入力（タコ開始・終了）も空に（SAB）。履歴は残す */
+  ST.set("taco-cur@"+(CAR||"-"),null); msNewRound(); tBtnUpd();   /* 12/20-9：稼働記録の今日の入力（タコ開始・終了）も空に（SAB）。履歴は残す */
   closeSheets(); following=true; updFollow(); const p=here||pointAt(0); view.z=stdZoom(); centerOn(p[0],p[1]); render();
   endToast("↺ リセットしました","家の済を全部「未実施」に<br>道順をルート1に戻しました<br>タコの入力を空にしました","#d62828"); sayLater("リセットしました"); };
 $("tSave").onclick=endDay; $("tUndo").onclick=endUndo; $("mEndUndo").onclick=endUndo;   // 12/06-35：稼働記録の「履歴に残す」と「今日の作業を終える」を1つに
