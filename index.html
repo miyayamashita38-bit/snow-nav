@@ -431,7 +431,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-8";   // ナビの版（直したら上げる）
+const VER="12/24-9";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -589,14 +589,14 @@ function drawRoutes(){ const R=DATA&&DATA.routeSvg;
   // 番号が混ざらないように：道順モードは家の番号を隠す、家モードは道順の番号を隠す（名前はどちらも出す）
   const HS=DATA.houseSvg||{}, HM=navMode==="house";
   let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r) return; if(i+1===cur) cu+=r.halo+r.case+r.line+r.badge; else { h+=r.halo; c+=r.case; l+=r.line; b+=r.badge; } });   // 今のルートは番号も一緒に点滅
-  /* 12/21-21：今のルートの番号の丸のまわりに黄色い輪（点滅していても場所が分かるように、SAB） */
-  let ring=""; const cr=R[cur-1]; if(cr&&cr.badge) for(const m of cr.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)"/g)){ const x=+m[1], y=+m[2], rr=+m[3]; ring+=`<circle cx="${x}" cy="${y}" r="${rr*1.5}" fill="none" stroke="#1b1f24" stroke-width="${rr*0.62}"/><circle cx="${x}" cy="${y}" r="${rr*1.5}" fill="none" stroke="#ffd400" stroke-width="${rr*0.42}"/>`; }
-  /* 12/21-24：黄色い輪も半透明にして、向かう家の赤い輪と同じ点滅に（SAB） */
+  /* 12/24-9：今のルートの線を黄色で縁取り、一緒に点滅（暗い運転席で分かるように、SAB）。外側に細い黒を付けて白い地図でも見える。太さ --ol は draw() で画面に合わせる */
+  const cs=(R[cur-1]||{}).case||"", edge=(col,w)=>cs.replace(/stroke="#[^"]*"/g,'stroke="'+col+'"').replace(/stroke-width="([\d.]+)"/g,(m,v)=>'style="stroke-width:calc('+v+'px + '+w+' * var(--ol))"');
+  cu=edge("#1b1f24",2.6)+edge("#ffd400",2)+cu;
   rv.innerHTML=h+c+l+`<g class="blink" style="animation-delay:-${(performance.now()%1200)/1000}s">${cu}</g>`+(HM?"":b)+(HM?(HS.num||""):"")+(HS.lab||""); }
 function draw(){
   ov.innerHTML="";
   const sw=1/view.z;   // 画面上で同じ太さに見せる
-  drawRoutes();
+  rv.style.setProperty("--ol",Math.min(4.5*sw,4)+"px"); drawRoutes();
   $("noRoute").style.display=(navMode==="route"&&!hasRSvg())?"block":"none";   // 12/06-43：道順は除雪マップで描いた本物の絵だけ。無いデータは案内だけ出す
   /* 12/13-1：済の家の灰色を大きく（SAB「丸が小さすぎる」）：道順モード＝家の形全体を灰色、家モード＝番号の丸全体を灰色 */
   drawDoneGray();
