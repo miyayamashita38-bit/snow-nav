@@ -189,6 +189,7 @@
   /* 12/23-6：窓の中は左から 開始・経過時間・終了（SAB「押し間違いを減らす」）。押せない方は薄くする。何を測るかは上のルート表示・下の家表示に連動。夜の運転席から見えるよう大きく */
   .msRow .tm { flex:0 0 128px; text-align:center; font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; -webkit-text-stroke:1px currentColor; }
   .msRow button { flex:1; height:46px; border-radius:10px; border:3px solid #1b1f24; font-size:30px; line-height:1; font-weight:900; color:#fff; background:#1b8a3a; padding:0; } .msRow button.end { background:#d62828; } .msRow button.auto, .msRow button:disabled { background:#c9ced4; border-color:#aab0b7; }
+  .msRow .msSp { flex:1; }   /* 12/24-8：家の終了ボタンはなくす（SAB）。✔ を押すと計測もそこで終わる。時間の位置はルートの段とそろえる */
   .msRow.run .tm { color:#d62828; }
   .msRow.end { background:#c9ced4; } .msRow.end .tm { color:#5b636c; } .msRow.end button { background:#9aa1a9 !important; border-color:#7d848c !important; }
   #msTabs .big { flex:1; font-size:17px; padding-left:2px; padding-right:2px; } #msTabs .big.sel { background:#1b8a3a; color:#fff; border-color:#1b8a3a; }
@@ -300,7 +301,7 @@
     <div id="simBar">テスト中：地図をタップした所が現在地になります</div>
     <div id="welcome"></div>
   </div>
-  <div id="msHw"><div id="hLast" class="lastB"></div><div class="msRow" id="msH"><button id="msHS">開始</button><span class="tm" id="msHT"></span><button id="msHE" class="end">終了</button></div></div>
+  <div id="msHw"><div id="hLast" class="lastB"></div><div class="msRow" id="msH"><button id="msHS">開始</button><span class="tm" id="msHT"></span><span class="msSp"></span></div></div>
   <div id="bottom">
     <button id="prevR">◀ ルート</button>
     <button id="doneBtn" class="main">✔&#xFE0E;</button>
@@ -430,7 +431,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-7";   // ナビの版（直したら上げる）
+const VER="12/24-8";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1024,7 +1025,7 @@ $("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデ�
 $("mLoad").onclick=()=>$("file").click();
 // 古い画面が残っているときに最新を取り直す（データ・進み具合は携帯の中に残る）
 $("mMeas").onclick=()=>{ if(msOn){ const R=msRun(); if((R.r||R.h)&&!confirm("測っている途中の分は残りません。計測モードをやめますか？")) return; ST.set("msRun",{}); msSet(false); closeSheets(); return; } msSet(true); closeSheets(); say("計測モード"); };
-$("msRS").onclick=()=>msStart("r"); $("msHS").onclick=()=>msStart("h"); $("msRE").onclick=()=>msStop("r"); $("msHE").onclick=()=>msStop("h"); $("msRes").onclick=openMs;
+$("msRS").onclick=()=>msStart("r"); $("msHS").onclick=()=>msStart("h"); $("msRE").onclick=msStop; $("msRes").onclick=openMs;
 $("msClose").onclick=closeSheets; $("msSheet").onclick=e=>{ if(e.target.id==="msSheet") closeSheets(); };
 $("msPrev").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i>0){ msDay=D[i-1]; msShow(); } }; $("msNext").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i<D.length-1){ msDay=D[i+1]; msShow(); } };
 $("msPrint").onclick=msPrint; $("msTabD").onclick=()=>{ msView="d"; msShow(); }; $("msTabT").onclick=()=>{ msView="t"; msShow(); };
@@ -1057,7 +1058,7 @@ function msFin(k,l,now){ if(!msFinC) msFinC=new Map(ST.get("meas",[]).map(x=>[ms
 function msUpd(){ const on=msOn&&!!DATA; if($("app").classList.contains("ms")!==on){ $("app").classList.toggle("ms",on); window.dispatchEvent(new Event("resize")); }   /* 地図の高さが変わるので真ん中を合わせ直す */ if(!on) return; const R=msRun(), now=Date.now();
   /* どちらのモードでも同じ場所に同じ並び（開始・時間・終了）で出す。測っている途中で次のルート・家に変わったら、前の対象の計測をそこで終えて残す */
   [["r","msR"],["h","msH"]].forEach(([k,row])=>{ const cur=msCurLabel(k); if(R[k]&&R[k].l!==cur) msEnd(R,k,now); const run=R[k], fin=run?null:k==="h"&&!cur&&STOPS.length?0:msFin(k,cur,now), A=$("app").classList;
-    $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; if(k==="r"){ $("msRS").classList.toggle("auto",cur!==msFirst()); $("msRE").style.visibility=cur===msLast()?"":"hidden"; } $(row+"E").disabled=!run; }); }
+    $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; if(k==="r"){ $("msRS").classList.toggle("auto",cur!==msFirst()); $("msRE").style.visibility=cur===msLast()?"":"hidden"; $("msRE").disabled=!run; } }); }
 function msSet(on){ msOn=on; ST.set("msOn",on); clearInterval(msTick); msTick=on?setInterval(msUpd,1000):null; msUpd();
   $("mMeas").textContent=on?"⏱ 計測モードをやめる":"⏱ 計測モードを始める"; }
 /* 12/23-5：同じ日の同じ回に測り直したら最新で上書き。リセットすると次の回（g）になり、前の回は残る（SAB） */
@@ -1068,7 +1069,7 @@ const msFirst=()=>DATA.routes.length?"ルート"+DATA.routes[0].no:"";
 const msLast=()=>DATA.routes.length?"ルート"+DATA.routes[DATA.routes.length-1].no:"";   /* 12/24-3：終了ボタンを出すのは最終ルートだけ（SAB）。場所は空けて時間の位置をそろえる */
 function msAuto(no){ if(!msOn) return; const l="ルート"+no, now=Date.now(), R=msRun(); if(R.r||l===msFirst()||msFin("r",l,now)!=null||!DATA.routes.some(r=>msFin("r","ルート"+r.no,now)!=null)) return; msStart("r",true); }
 function msStart(k,auto){ const R=msRun(), l=msCurLabel(k); if(R[k]||!l) return; R[k]={s:Date.now(), l, c:CAR||"", m:MAPK||"", g:ST.get(CK("msG"),0)}; ST.set("msRun",R); if(!auto) say(l+" 計測開始"); msUpd(); }
-function msStop(k){ const R=msRun(); if(!R[k]) return; const n=msEnd(R,k,Date.now()); say(n.l+" "+msDur(n.e-n.s)); msUpd(); }
+function msStop(){ const R=msRun(); if(!R.r) return; const n=msEnd(R,"r",Date.now()); say(n.l+" "+msDur(n.e-n.s)); msUpd(); }
 function msNewRound(){ ST.set(CK("msG"),Date.now()); ST.set("msRun",{}); }   /* リセットで次の回へ。測りかけは残さない */
 /* 12/23-12：計測の記録を Google スプレッドシートへ、ボタンを押した時だけ送る（SAB）。URL と合言葉はこの携帯の中だけ。送った記録には z を付け、測り直すと z のない新しい記録になるので次に送った時に同じ行を書き直す */
 let msBusy=false, msErr="";
