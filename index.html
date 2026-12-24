@@ -460,7 +460,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-16";   // ナビの版（直したら上げる）
+const VER="12/24-17";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -914,7 +914,7 @@ function sosShow(){ const b=$("sosBtn"), on=ST.get("sosOn",false), show=on||SO?"
   const set=!!ST.get("locSet",null), tel=ST.get("sosTel",""), hm=t=>new Date(t).toTimeString().slice(0,5);
   b.className="fab"+(SO?" "+sosCol(SO.type)+(SO.ack?"":" wait"):""); $("sosGo").className="big "+sosCol(sosKind); $("sosPick").style.display=SO||sosKind?"none":""; $("sosAsk").style.display=!SO&&sosKind?"":"none"; $("sosQ").textContent=sosKind; $("sosNow").style.display=SO?"":"none";
   document.querySelectorAll(".sosK").forEach(x=>{ x.disabled=!set; x.style.opacity=set?"":".4"; }); $("sosNote").textContent=set?"選ぶ → 送る":"メニューの「位置の共有設定」をすると使えます";
-  if(SO){ $("sosSt").className=sosCol(SO.type); $("sosSt").textContent=SO.type+"　"+hm(SO.t)+"\n"+(SO.ack?"✔ 事務所が確認 "+hm(SO.ack):SO.sent?"届いた・確認待ち":"まだ届いていない・送信中"); $("sosSt").style.whiteSpace="pre-line"; $("sosOff").textContent=SO.ack?"済んだ":"取り消し"; }
+  if(SO){ $("sosSt").className=sosCol(SO.type); $("sosSt").textContent=SO.type+"　"+hm(SO.t)+"\n"+(SO.ack?"✔ 事務所が確認 "+hm(SO.ack):SO.sent?"届いた・確認待ち":"まだ届いていない・送信中"); $("sosSt").style.whiteSpace="pre-line"; $("sosOff").textContent=SO.ack?"対応完了":"取り消し"; }
   $("sosTel").style.display=tel?"":"none"; if(tel) $("sosTel").href="tel:"+tel; }
 document.querySelectorAll(".sosK").forEach(x=>x.onclick=()=>{ sosKind=x.textContent; sosShow(); }); $("sosGo").onclick=()=>{ if(sosKind) sosSend(sosKind); }; $("sosBack").onclick=()=>{ sosKind=""; sosShow(); };
 $("mSosOn").onclick=()=>{ ST.set("sosOn",!ST.get("sosOn",false)); sosShow(); };
