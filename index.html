@@ -113,6 +113,11 @@
   #obsBtn { left:10px; right:auto; top:62px; width:52px; height:48px; border-radius:24px; padding:0; background:#ffd400; font-size:14px; line-height:1; color:#1b1f24; border:3px solid #1b1f24; }
   @keyframes obsBl { 0%,100% { opacity:1; } 50% { opacity:.25; } }
   .obsBl { animation:obsBl .8s infinite; }   /* 12/11-4：近づいた障害物の点滅 */
+  /* 12/24-15：緊急の知らせ（SAB） */
+  #sosBtn { background:#d62828; color:#fff; border:3px solid #fff; padding:0; font-size:17px; line-height:1; }
+  #sosBtn.wait { background:#b36b00; animation:obsBl .8s infinite; } #sosBtn.ok { background:#1b8a3a; }
+  #sosSheet .sosK { height:70px; font-size:26px; } #sosQ { font-size:26px; font-weight:900; text-align:center; margin:10px 0; } #sosSheet #sosGo { height:84px; font-size:32px; background:#d62828; color:#fff; border-color:#d62828; }
+  #sosSt { border-radius:12px; padding:14px; font-size:22px; font-weight:900; line-height:1.4; text-align:center; color:#fff; background:#d62828; } #sosSt.sent { background:#b36b00; } #sosSt.ok { background:#1b8a3a; }
   #obsBtn.wait { background:#ff8c00; color:#fff; }
   #obsBar { position:absolute; left:8px; right:70px; bottom:68px; background:#fff; border:3px solid #ff8c00; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:800; display:none; }
   #obsBar button { margin-left:8px; height:40px; border-radius:10px; border:2px solid #1b1f24; background:#fff; font-size:16px; font-weight:800; padding:0 12px; }
@@ -295,6 +300,7 @@
     <button class="fab" id="allBtn" style="top:224px;font-size:15px;line-height:1.05">全体<br>図</button>
     <button class="fab" id="menuBtn" style="top:8px">☰</button>
     <button class="fab" id="obsBtn"><span id="obsIc" style="font-size:20px">⚠</span><br>印</button>
+    <button class="fab" id="sosBtn">緊急</button>
     <button id="firstTaco" class="lastB">タコ開始</button>
     <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
     <button id="oriBtn"></button>
@@ -420,6 +426,14 @@
   <div class="note" id="osInfo"></div>
 </div></div>
 
+<div class="sheet" id="sosSheet"><div class="box">
+  <div class="mTop"><h2>緊急</h2><button class="big" id="sosX">✕ 閉じる</button></div>
+  <div id="sosPick"><button class="big sosK">故障</button><button class="big sosK">はまった</button><button class="big sosK">事故・けが</button><div class="note" id="sosNote"></div></div>
+  <div id="sosAsk"><div id="sosQ"></div><button class="big" id="sosGo">送る</button><button class="big" id="sosBack">戻る</button></div>
+  <div id="sosNow"><div id="sosSt"></div><button class="big" id="sosOff"></button></div>
+  <a class="big" id="sosTel" style="line-height:54px;text-align:center;text-decoration:none;color:#1b1f24;box-sizing:border-box">📞 事務所に電話</a>
+</div></div>
+
 <div class="sheet" id="locSet"><div class="box">
   <div class="mTop"><h2>📡 位置の共有設定</h2><button class="big pri" id="lcClose">✕ 閉じる</button></div>
   <div style="font-size:16px;font-weight:700">事務所からもらった位置送信のリンク</div>
@@ -443,7 +457,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-14";   // ナビの版（直したら上げる）
+const VER="12/24-15";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -879,6 +893,28 @@ function locSend(){ const S=ST.get("locSet",null); if(!S||locBusy||locErr==="key
   const body={k:S.k,car,pts:LQ.slice(0,n).filter(q=>q[1]).map(q=>q[1]),run:!end}; if(LQ[n-1][2]) body.pg=LQ[n-1][2]; if(locBat){ body.bat=Math.round(locBat.level*100); body.chg=locBat.charging; }
   locBusy=true; locTry=Date.now(); fetch(locUrl(),{method:"POST",body:JSON.stringify(body),keepalive:document.hidden,signal:AbortSignal.timeout(30000)}).then(r=>r.json()).then(j=>{
     if(j.ok){ LQ.splice(0,n); locSaveQ(); locSent=Date.now(); if(LQ.length) locTry=0; } else if(j.err==="key") locErr="key"; }).catch(()=>{}).then(()=>{ locBusy=false; locTick(); }); }
+/* 12/24-15：緊急の知らせ（SAB）。誤報を防ぐため2ステップ（種類を選ぶ→送る）。届くまで送り直す。事務所が「確認した」を押すと緑になる。
+   SO＝今の知らせ {id,type,t,car,p,sent,ack}、SQ＝まだ届いていない分（取り消しも含む）。台本が受け取った印（同じ id）を返した時だけ「届いた」にする */
+let sosKind="", SO=ST.get("sos",null), SQ=ST.get("sosQ",[]), sosBusy=false, sosPoll=0, sosTry=0;
+function sosSave(){ ST.set("sos",SO); ST.set("sosQ",SQ); sosShow(); }
+const sosPos=()=>locLast&&Date.now()-locLast.t<600000?[+locLast.lat.toFixed(6),+locLast.lng.toFixed(6),Math.round(locLast.acc)]:null;
+function sosSend(type){ sosKind=""; SO={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),type,t:Date.now(),car:CAR?locCar():"号車不明",p:sosPos(),sent:0,ack:0}; SQ.push({...SO}); sosTry=0; sosSave(); sosTick(); }
+function sosTick(){ const S=ST.get("locSet",null); if(!S||sosBusy) return; const now=Date.now(), done=()=>{ sosBusy=false; };
+  if(SO&&!SO.p&&sosPos()){ SO.p=sosPos(); SQ.push({...SO}); sosSave(); }   // 送った時に場所が分からなかったら、分かった時に送る
+  if(SQ.length){ if(now-sosTry<5000) return; sosTry=now; sosBusy=true; const m=SQ[0];
+    fetch(locUrl(),{method:"POST",body:JSON.stringify({k:S.k,car:m.car,sos:{id:m.id,type:m.type,t:m.t,p:m.p,off:m.off||0}}),signal:AbortSignal.timeout(20000)}).then(r=>r.json()).then(j=>{ if(!j.ok||j.sos!==m.id) return;
+      SQ.shift(); sosTry=0; ST.set("sosTel",j.tel||""); if(SO&&SO.id===m.id){ SO.sent=1; SO.ack=j.ack||0; } sosSave(); }).catch(()=>{}).then(done); return; }
+  if(now-sosPoll<(SO?10000:6*3600e3)) return; sosPoll=now; sosBusy=true; const id=SO?SO.id:"";
+  fetch(locUrl()+"?k="+encodeURIComponent(S.k)+"&mode=sos&id="+id,{signal:AbortSignal.timeout(20000)}).then(r=>r.json()).then(j=>{ if(!j.ok) return; ST.set("sosTel",j.tel||""); if(SO&&SO.id===id){ SO.ack=j.ack||0; if(j.off) SO=null; } sosSave(); }).catch(()=>{}).then(done); }
+function sosShow(){ const b=$("sosBtn"), set=!!ST.get("locSet",null), tel=ST.get("sosTel",""), hm=t=>new Date(t).toTimeString().slice(0,5);
+  b.className="fab"+(SO?SO.ack?" ok":" wait":""); $("sosPick").style.display=SO||sosKind?"none":""; $("sosAsk").style.display=!SO&&sosKind?"":"none"; $("sosQ").textContent=sosKind; $("sosNow").style.display=SO?"":"none";
+  document.querySelectorAll(".sosK").forEach(x=>{ x.disabled=!set; x.style.opacity=set?"":".4"; }); $("sosNote").textContent=set?"選ぶ → 送る":"メニューの「位置の共有設定」をすると使えます";
+  if(SO){ $("sosSt").className=SO.ack?"ok":SO.sent?"sent":""; $("sosSt").textContent=SO.type+"　"+hm(SO.t)+"\n"+(SO.ack?"事務所が確認 "+hm(SO.ack):SO.sent?"届いた・確認待ち":"まだ届いていない・送信中"); $("sosSt").style.whiteSpace="pre-line"; $("sosOff").textContent=SO.ack?"済んだ":"取り消し"; }
+  $("sosTel").style.display=tel?"":"none"; if(tel) $("sosTel").href="tel:"+tel; }
+document.querySelectorAll(".sosK").forEach(x=>x.onclick=()=>{ sosKind=x.textContent; sosShow(); }); $("sosGo").onclick=()=>{ if(sosKind) sosSend(sosKind); }; $("sosBack").onclick=()=>{ sosKind=""; sosShow(); };
+$("sosBtn").onclick=()=>{ closeSheets(); sosKind=""; sosShow(); $("sosSheet").classList.add("on"); }; $("sosX").onclick=closeSheets;
+$("sosOff").onclick=()=>{ SQ.push({...SO,off:1}); SO=null; sosTry=0; sosSave(); sosTick(); };
+setInterval(sosTick,1000); sosShow();
 setInterval(locTick,3000); document.addEventListener("visibilitychange",()=>{ if(document.hidden&&ST.get("locOn",null)) locSend(); });
 function locShow(){ const S=ST.get("locSet",null); $("lcInfo").textContent=locErr==="key"?"⚠ 合言葉が違います。新しいリンクを貼り付けてください。":S?"設定してあります。":"まだ設定していません。"; $("lcOff").style.display=S?"":"none"; }
 
@@ -1329,14 +1365,14 @@ function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r
 // 右の列（＋・－・現在地・全体図・☰・タコ開始・タコ終了）は地図の高さに合わせて間隔を詰める
 /* 12/20-15：北が上（向きのボタン）は地図の左上へ（SAB）。その下に印のボタン・GPS の表示、赤い帯はその右、回っている時の北の印はその下。下の列は 全体図 … 現在地 */
 /* 12/20-10：全体図を地図の一番下の列の左端（北が上はその右）、現在地を一番下の列の右端へ（SAB）。右の列は ☰・＋・－・タコ開始・タコ終了 */
-function layoutFabs(){ const ids=["menuBtn","zIn","zOut"], H=$("vp").clientHeight; if(!H) return;   /* 12/21-6：タコ開始・終了は下の列へ（SAB）。右の列は ☰・＋・－ の3つ */
+function layoutFabs(){ const ids=["menuBtn","zIn","zOut","sosBtn"], H=$("vp").clientHeight; if(!H) return;   /* 12/21-6：タコ開始・終了は下の列へ（SAB）。右の列は ☰・＋・－・緊急 */
   const one=(H-22)/(ids.length+1), two=one<34, step=Math.max(34,Math.min(54,two?(H-22)/4:one)), h=Math.round(step-6);   /* 下の列の1つ分をあけて右の列を並べる。低すぎるときは右の列を2列に */
   ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=3?i-3:i; b.style.right=two&&i>=3?"68px":""; b.style.top=Math.round(8+j*step+(!two&&i>=3?6:0))+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; });
   [["allBtn","10px",""],["obsBtn","10px","",14+h],["follow","","10px"],["oriBtn","10px","",8]].forEach(([k,l,r,up])=>{ const b=$(k); b.style.top=up?up+"px":"auto"; b.style.bottom=up?"auto":"10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; const tf=b.classList.contains("tFab"); b.style.borderRadius=(tf?10:h/2)+"px"; if(tf) b.style.fontSize=(h<40?11:13)+"px"; });   /* 12/24-7：印は方位磁針の下へ（全体図・現在地との押し間違いを防ぐ、SAB）。下の列＝全体図・現在地 */
   /* 12/21-7：タコ開始・終了は左の列（全体図の上に 終了→開始 の順で積む、SAB） */
    /* 12/11-3：下の列も＋－と同じ大きさ */
   const G=$("gps"); G.style.top=(20+2*h)+"px"; G.style.left="4px";   /* 12/21-8：GPS は一番左に寄せる（SAB） */ G.style.right="auto"; if(G.offsetTop+G.offsetHeight>H-14-h){ G.style.left="66px"; G.style.top=(H-10-G.offsetHeight)+"px"; }   /* 12/24-7：背の低い画面では全体図の右へ */ $("warn").style.left="70px"; $("locB").style.top=G.style.top; $("locB").style.left=(parseInt(G.style.left)+22)+"px"; placeNorth();   /* 12/21-3：GPS は印のボタンの下、北の印はその下 */
-  const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; }
+  const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; $("sosBtn").style.fontSize=(sm?14:17)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
 /* 12/13-12：入力欄を押している間は .typing（離れたら少し待って戻す＝作業終了ボタンを押した瞬間に並びが変わって押し外さないように） */
