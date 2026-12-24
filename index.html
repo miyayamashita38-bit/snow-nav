@@ -427,7 +427,7 @@
   <button class="big pri" id="lcSave" style="background:#1d63c9;border-color:#1d63c9">保存してつなぐ</button>
   <button class="big" id="lcOff" style="color:#c62828;border-color:#e58b8b">位置の共有をやめる</button>
   <div class="note" id="lcInfo"></div>
-  <div class="note">タコ開始を入れると、この携帯の位置を事務所へ送ります。タコ終了で止まります。<br>送っている間は、地図の左に「送信中」と出ます。</div>
+  <div class="note">タコ開始を入れると、この携帯の位置とルート・済の数を事務所へ送ります。タコ終了で止まります。<br>送っている間は、地図の左に「送信中」と出ます。</div>
 </div></div>
 
 <input type="file" id="file" style="display:none"><!-- 12/17-1：種類で絞らない（LINE で届いた .json が灰色で選べない機種があるかもしれないため）。中身は読むときに確かめる -->
@@ -443,7 +443,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-13";   // ナビの版（直したら上げる）
+const VER="12/24-14";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -854,26 +854,29 @@ function startGPS(){
 let lastFix=null;
 
 /* 12/24-13：位置の共有（SAB）。タコ開始〜タコ終了の間、事務所の「ローダー位置モニター」へ位置を送る（送り方は位置送信ページ driver.html と同じ）。
-   LQ＝まだ送っていない分 [号車, [時刻,緯度,経度,誤差,時速,向き]]、2つ目が null は「終了」。電波がない間はここにためる */
+   12/24-14：進み具合（今のルート・ルートの数・済の家・家の数）も一緒に送る。
+   LQ＝まだ送っていない分 [号車, [時刻,緯度,経度,誤差,時速,向き], 進み具合]、2つ目が null は「終了」。電波がない間はここにためる */
 let LQ=ST.get("locQ",[]), locLast=null, locRec=null, locSent=0, locTry=0, locBusy=false, locErr="", locBat=null;
+const locProg=()=>[SEGS.length?segAt(prog).route:"",DATA.routes.length,STOPS.filter(s=>doneH.has(s.id)).length,STOPS.length];
 const locCar=()=>{ const m=/^(\d+)号車$/.exec(carNorm(CAR)); return m?m[1].padStart(2,"0")+"号車":carNorm(CAR); };
 const locUrl=()=>"https://script.google.com/macros/s/"+ST.get("locSet",null).a+"/exec";
 function locWant(){ if(!ST.get("locSet",null)||!DATA||!CAR||sim) return null; const r=tCurGet(), has=(a,b)=>!!(String(a||"").trim()||String(b||"").trim());
   return has(r.sKm,r.sH)&&!has(r.eKm,r.eH)&&r.sAt&&Date.now()-r.sAt<16*3600e3?locCar():null; }   // 終了の入れ忘れは16時間で止める
 function locSaveQ(){ if(LQ.length>6000) LQ=LQ.slice(-6000); ST.set("locQ",LQ); }
-function locPush(car,t){ const f=locLast; LQ.push([car,[t,+f.lat.toFixed(6),+f.lng.toFixed(6),Math.round(f.acc),f.spd==null?"":Math.round(f.spd*36)/10,f.hdg==null||isNaN(f.hdg)?"":Math.round(f.hdg)]]); locRec={t,lat:f.lat,lng:f.lng}; locSaveQ(); }
+function locPush(car,t){ const f=locLast; LQ.push([car,[t,+f.lat.toFixed(6),+f.lng.toFixed(6),Math.round(f.acc),f.spd==null?"":Math.round(f.spd*36)/10,f.hdg==null||isNaN(f.hdg)?"":Math.round(f.hdg)],ST.get("locPg",null)]); locRec={t,lat:f.lat,lng:f.lng}; locSaveQ(); }
 function locFix(p){ const c=p.coords, t=p.timestamp||Date.now(); locLast={t,lat:c.latitude,lng:c.longitude,acc:c.accuracy,spd:c.speed,hdg:c.heading};
   const car=ST.get("locOn",null); if(!car||c.accuracy>150) return;
   const d=locRec?Math.hypot((c.latitude-locRec.lat)*110540,(c.longitude-locRec.lng)*111320*Math.cos(c.latitude*Math.PI/180)):1e9;
   if(d>=Math.max(8,c.accuracy*0.5)||t-locRec.t>=60000) locPush(car,t); }
 function locTick(){ const on=ST.get("locOn",null), want=locWant();
-  if(on!==want){ if(on) LQ.push([on,null]); locSaveQ(); locRec=null; ST.set("locOn",want); locTry=0; if(want&&navigator.getBattery) navigator.getBattery().then(b=>locBat=b).catch(()=>{}); }
-  if(want&&locLast&&locLast.acc<=150&&Date.now()-locLast.t<120000&&(!locRec||Date.now()-locRec.t>=60000)) locPush(want,Date.now());   // 止まっていても1分ごと
+  if(on!==want){ if(on) LQ.push([on,null,ST.get("locPg",null)]); locSaveQ(); locRec=null; ST.set("locOn",want); locTry=0; if(want&&navigator.getBattery) navigator.getBattery().then(b=>locBat=b).catch(()=>{}); }
+  const pg=want&&locProg(), chg=want&&JSON.stringify(pg)!==JSON.stringify(ST.get("locPg",null)); if(chg) ST.set("locPg",pg);
+  if(want&&locLast&&locLast.acc<=150&&Date.now()-locLast.t<120000&&(chg||!locRec||Date.now()-locRec.t>=60000)) locPush(want,Date.now());   // 止まっていても1分ごと、進み具合が変わった時はすぐ
   if(LQ.length&&Date.now()-locTry>=15000) locSend();
   const b=$("locB"), bad=locErr==="key", wait=LQ.length>20||(LQ.length&&Date.now()-Math.max(locSent,LQ[0][1]?LQ[0][1][0]:0)>180000), s=!want&&!bad?"":bad?"送れません":wait?"電波待ち":"送信中";
   b.style.display=s?"block":"none"; b.textContent=s; b.style.background=bad?"#d62828":wait?"#b36b00":""; }
 function locSend(){ const S=ST.get("locSet",null); if(!S||locBusy||locErr==="key"||!LQ.length) return; const car=LQ[0][0]; let n=0, end=false; while(n<LQ.length&&n<300&&LQ[n][0]===car&&!end) end=!LQ[n++][1];
-  const body={k:S.k,car,pts:LQ.slice(0,n).filter(q=>q[1]).map(q=>q[1]),run:!end}; if(locBat){ body.bat=Math.round(locBat.level*100); body.chg=locBat.charging; }
+  const body={k:S.k,car,pts:LQ.slice(0,n).filter(q=>q[1]).map(q=>q[1]),run:!end}; if(LQ[n-1][2]) body.pg=LQ[n-1][2]; if(locBat){ body.bat=Math.round(locBat.level*100); body.chg=locBat.charging; }
   locBusy=true; locTry=Date.now(); fetch(locUrl(),{method:"POST",body:JSON.stringify(body),keepalive:document.hidden,signal:AbortSignal.timeout(30000)}).then(r=>r.json()).then(j=>{
     if(j.ok){ LQ.splice(0,n); locSaveQ(); locSent=Date.now(); if(LQ.length) locTry=0; } else if(j.err==="key") locErr="key"; }).catch(()=>{}).then(()=>{ locBusy=false; locTick(); }); }
 setInterval(locTick,3000); document.addEventListener("visibilitychange",()=>{ if(document.hidden&&ST.get("locOn",null)) locSend(); });
