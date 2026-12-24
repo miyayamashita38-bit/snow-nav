@@ -116,7 +116,7 @@
   /* 12/24-15：緊急の知らせ（SAB） */
   #sosBtn { background:#d62828; color:#fff; border:3px solid #fff; padding:0; font-size:17px; line-height:1; }
   .cY { background:#ffd400 !important; color:#1b1f24 !important; border-color:#1b1f24 !important; } .cR { background:#d62828 !important; color:#fff !important; border-color:#d62828 !important; }   /* 12/24-16：故障・損壊・スタック＝黄、事故・けが＝赤に統一（SAB） */
-  #sosRow { display:flex; gap:8px; } #sosRow .big { flex:1.7; min-width:0; font-size:19px; } #sosRow #mSos { flex:1; background:#d62828; color:#fff; border-color:#d62828; } #mSosOn.on { background:#1d63c9; color:#fff; border-color:#1d63c9; }   /* 緊急はメニューから。緊急モードがオンの時だけ地図にもボタンを出す（SAB） */
+  #sosRow { display:flex; gap:8px; } #sosRow .big { flex:1.7; min-width:0; font-size:19px; } #sosRow #mSos { flex:1.2; padding:0; background:repeating-linear-gradient(-45deg,#ffd400 0 11px,#1b1f24 11px 22px); } #mSos span { display:inline-block; background:#ffd400; color:#1b1f24; font-size:23px; font-weight:900; line-height:1; padding:6px 9px; border-radius:6px; border:2px solid #1b1f24; } #mSosOn.on { background:#1d63c9; color:#fff; border-color:#1d63c9; }   /* 緊急はメニューから。緊急モードがオンの時だけ地図にもボタンを出す（SAB） */
   #sosBtn.wait { animation:obsBl .8s infinite; }
   #sosSheet .sosK { height:70px; font-size:26px; } #sosQ { font-size:26px; font-weight:900; text-align:center; margin:10px 0; } #sosSheet #sosGo { height:84px; font-size:32px; }
   #sosSt { border-radius:12px; padding:14px; font-size:22px; font-weight:900; line-height:1.4; text-align:center; }
@@ -321,7 +321,7 @@
 
 <div class="sheet" id="menu"><div class="box">
   <div class="mTop"><h2>メニュー</h2><button class="big pri" id="mClose">✕ 閉じる</button></div>
-  <div id="sosRow"><button class="big" id="mSos">🚨 緊急</button><button class="big" id="mSosOn"></button></div>
+  <div id="sosRow"><button class="big" id="mSos"><span>緊急</span></button><button class="big" id="mSosOn"></button></div>
   <button class="big" id="mReset" style="background:#fff;color:#d62828;border-color:#d62828">↺ 初期状態にリセット</button><!-- 12/20-5：今の地図の済・道順・向かう家を最初に戻す（SAB）。12/20-5 メニューの一番上に（SAB） -->
   <!-- 12/21-9：タコ開始・終了は地図の上からメニューへ（初期状態にリセットの下、SAB） -->
   <div id="tRow"><button class="tFab" id="tStartBtn">タコ開始</button><button class="tFab" id="tEndBtn">タコ終了</button></div>
@@ -460,7 +460,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-18";   // ナビの版（直したら上げる）
+const VER="12/24-19";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
