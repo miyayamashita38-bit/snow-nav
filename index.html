@@ -431,7 +431,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-10";   // ナビの版（直したら上げる）
+const VER="12/24-11";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -588,7 +588,7 @@ function drawRoutes(){ const R=DATA&&DATA.routeSvg;
   const cur=navMode==="route"&&SEGS.length?segAt(prog).route:0, key=navMode+cur; if(rvKey===key) return; rvKey=key;
   // 番号が混ざらないように：道順モードは家の番号を隠す、家モードは道順の番号を隠す（名前はどちらも出す）
   const HS=DATA.houseSvg||{}, HM=navMode==="house";
-  let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r) return; if(i+1===cur) cu+=r.halo+r.case+r.line+r.badge; else { h+=r.halo; c+=r.case; l+=r.line; b+=r.badge; } });   // 今のルートは番号も一緒に点滅
+  let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r) return; if(i+1===cur) cu+=r.case+r.line+r.badge; /* 白い縁（halo）は黄色を隠すので今のルートには付けない（12/24-11） */ else { h+=r.halo; c+=r.case; l+=r.line; b+=r.badge; } });   // 今のルートは番号も一緒に点滅
   /* 12/24-9：今のルートの線を黄色で縁取り、一緒に点滅（暗い運転席で分かるように、SAB）。外側に細い黒を付けて白い地図でも見える。太さ --ol は draw() で、どの縮尺でも画面で6px（SAB「全部太めに統一」） */
   const cs=(R[cur-1]||{}).case||"", edge=(col,w)=>cs.replace(/stroke="#[^"]*"/g,'stroke="'+col+'"').replace(/stroke-width="([\d.]+)"/g,(m,v)=>'style="stroke-width:calc('+v+'px + '+w+' * var(--ol))"');
   cu=edge("#1b1f24",2.5)+edge("#ffd400",2)+cu;
