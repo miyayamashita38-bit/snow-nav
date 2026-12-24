@@ -114,7 +114,8 @@
   @keyframes obsBl { 0%,100% { opacity:1; } 50% { opacity:.25; } }
   .obsBl { animation:obsBl .8s infinite; }   /* 12/11-4：近づいた障害物の点滅 */
   /* 12/24-15：緊急の知らせ（SAB） */
-  #sosBtn { background:#d62828; color:#fff; border:3px solid #fff; padding:0; font-size:17px; line-height:1; }
+  #sosBtn { background:repeating-linear-gradient(-45deg,#ffd400 0 8px,#1b1f24 8px 16px); color:#1b1f24; border:3px solid #1b1f24; padding:0; font-size:17px; line-height:1; overflow:hidden; } #sosBtn span { display:block; background:#ffd400; padding:4px 0; }
+  #sosBtn.cY span, #sosBtn.cR span { background:none; }
   .cY { background:#ffd400 !important; color:#1b1f24 !important; border-color:#1b1f24 !important; } .cR { background:#d62828 !important; color:#fff !important; border-color:#d62828 !important; }   /* 12/24-16：故障・損壊・スタック＝黄、事故・けが＝赤に統一（SAB） */
   #sosRow { display:flex; gap:8px; } #sosRow .big { flex:1.7; min-width:0; font-size:19px; } #sosRow #mSos { flex:1.2; padding:0; background:repeating-linear-gradient(-45deg,#ffd400 0 11px,#1b1f24 11px 22px); } #mSos span { display:inline-block; background:#ffd400; color:#1b1f24; font-size:23px; font-weight:900; line-height:1; padding:6px 9px; border-radius:6px; border:2px solid #1b1f24; } #mSosOn.on { background:#1d63c9; color:#fff; border-color:#1d63c9; }   /* 緊急はメニューから。緊急モードがオンの時だけ地図にもボタンを出す（SAB） */
   #sosBtn.wait { animation:obsBl .8s infinite; }
@@ -302,7 +303,7 @@
     <button class="fab" id="allBtn" style="top:224px;font-size:15px;line-height:1.05">全体<br>図</button>
     <button class="fab" id="menuBtn" style="top:8px">☰</button>
     <button class="fab" id="obsBtn"><span id="obsIc" style="font-size:20px">⚠</span><br>印</button>
-    <button class="fab" id="sosBtn" style="display:none">緊急</button>
+    <button class="fab" id="sosBtn" style="display:none"><span>緊急</span></button>
     <button id="firstTaco" class="lastB">タコ開始</button>
     <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
     <button id="oriBtn"></button>
@@ -460,7 +461,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/24-19";   // ナビの版（直したら上げる）
+const VER="12/24-20";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
