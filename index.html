@@ -1,0 +1,1490 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1f24">
+<meta name="robots" content="noindex, nofollow">
+<title>除雪ナビ</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#1b1f24; color:#111; font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif; overflow:hidden; touch-action:none; }
+  #app { position:fixed; inset:0; display:flex; flex-direction:column; }
+  #top { background:#1b1f24; color:#fff; padding:6px 10px 8px; flex:0 0 auto; }
+  #modeBar { display:flex; gap:5px; margin-bottom:6px; }
+  /* 12/12-14：号車・道モード・家モードの厚みを下の「◀ ルート N ▼ ▶」と同じ 40px に（SAB「薄く」） */
+  #modeBar button, #modeBar button.r, #modeBar button.h { border-width:3px !important; }
+  /* 12/12-14：ボタンの厚さは全部 40px に統一（上の号車・モード、ルートの ◀ ルート N ▼ ▶、下の家の操作） */
+  #top.r #routeNo { height:40px; box-sizing:border-box; display:flex; align-items:center; }
+  #bottom.rh button { height:40px !important; }
+  /* 12/06-37：手袋で押せるようにモードのボタンを大きく（12/11-2：高さは号車ボタンと同じ52）、ほかの上の帯を少し小さく */
+  #modeBar button { border-radius:12px; border:3px solid #555; white-space:nowrap; }
+  .carRow { display:flex; gap:8px; align-items:center; margin:8px 0; }
+  .carRow .big { margin:0; flex:1; height:auto; min-height:58px; padding:6px 10px; text-align:left; line-height:1.3; }
+  .carRow .big.cur { background:#2e9d4a; color:#fff; border-color:#2e9d4a; }
+  .carRow .del { flex:0 0 auto; height:58px; padding:0 12px; border-radius:12px; border:2px solid #d62828; background:#fff; color:#d62828; font-size:17px; font-weight:800; }
+  #top.r { border-bottom:6px solid #f08c00; } #top.h { border-bottom:6px solid #1d63c9; }
+  #routeRow { display:flex; align-items:center; gap:8px; }
+  /* 12/12-12：道モードは上＝ルートを選ぶ（◀ ルート N ▼ ▶）、下＝家を選ぶ（SAB） */
+  .rArrow { display:none; }
+  #top.r .rArrow { display:block; flex:0 0 46px; height:40px; border:3px solid #f08c00; border-radius:12px; background:#2b3038; color:#fff; font-size:20px; font-weight:900; padding:0; box-shadow:0 3px 0 #000; }
+  #top.r .rArrow:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
+  #top.r #routeRow { gap:6px; }
+  /* 12/13-1：ルートの ◀ ▶ を大きく（SAB「小さくて押しづらい」）。プラウの箱は「プラウ」を小さくして幅を空ける */
+  #top.r .rArrow { flex:1 1 0; min-width:0; height:46px; border-width:4px; }
+  #top.r #routeNo { font-size:clamp(17px,5.4vw,23px); padding:0 6px 0 8px; flex:0 1 auto; min-width:0; }
+  #top.r #routeNo::after { font-size:13px !important; }
+  #routeNo { font-size:23px; font-weight:900; white-space:nowrap; }
+  /* 12/06-6：道モードのルート番号は押せるボタンとわかるように縁取り＋▼ */
+  #top.r #routeNo { background:#2b3038; border:3px solid #f08c00; border-radius:12px; padding:0 8px 0 10px; line-height:1.25; box-shadow:0 3px 0 #000; cursor:pointer; }
+  #top.r #routeNo::after { content:""; font-size:16px; color:#f08c00; vertical-align:middle; }
+  #top.r #routeNo:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
+  /* 12/21-18：道モードの次ルートの帯は地図の上に重ねる（SAB「ルートを変えると地図が上下に動く」＝帯が出たり消えたりして上の段の高さが変わっていた） */
+  #top { position:relative; z-index:30; }
+  /* 12/23-11：「最終ルート」「最後の家」。同じ書式で、地図の上のボタンの間に大きく点滅（SAB）。測り終えたらグレーで点滅なし */
+  .lastB { position:absolute; width:fit-content; margin:0 auto; white-space:nowrap; background:rgba(255,255,255,.9); color:#d62828; border:5px solid #d62828; border-radius:12px; padding:11px 7px; font-size:clamp(22px,6.67vw,27px); line-height:1.2; font-weight:900; -webkit-text-stroke:1px currentColor; pointer-events:none; } .lastB:empty { display:none; }
+  /* 12/24-1：最終ルートの右に「タコ終了」も点滅（押し忘れ防止、SAB）。タコ終了を入れたら消える */
+  #lastRow { position:absolute; left:64px; right:64px; top:100%; margin-top:40px; display:flex; justify-content:center; gap:6px; pointer-events:none; } #lastRow .lastB { position:static; margin:0; padding:11px 5px; font-size:clamp(18px,5.6vw,24px); }
+  /* 12/24-4：タコ開始を入れるまで、地図の一番下の列（全体図と現在地の間）で点滅（SAB） */
+  #firstTaco { display:none; left:70px; right:70px; bottom:10px; height:48px; padding:0 14px; font-size:24px; background:#1b8a3a; color:#fff; border:3px solid #fff; pointer-events:auto; }
+  #lastTaco { display:none; background:#d62828; color:#fff; border-color:#fff; pointer-events:auto; } #hLast { left:70px; right:70px; bottom:100%; margin-bottom:9px; }
+  #app.ms.rEnd #ahead, #app.ms.hEnd #hLast { opacity:1; color:#5b636c; border-color:#7d848c; }
+  #vp { position:relative; flex:1; overflow:hidden; background:#e9ecef; }
+  /* 12/12-15：道モードで家のボタンを押したら、向かう家の番号・名前を下のボタンのすぐ上に出す（SAB） */
+  #hFlash { flex:0 0 auto; display:none; align-items:center; gap:8px; background:#1b1f24; color:#fff; border-top:3px solid #ff2d55; padding:4px 10px; height:40px; box-sizing:border-box; font-size:20px; font-weight:900; white-space:nowrap; overflow:hidden; cursor:pointer; }
+  #hFlash.on { display:flex; }
+  #hFlash .no { flex:0 0 auto; min-width:30px; height:30px; border-radius:15px; display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:19px; }
+  #hFlash .nm { overflow:hidden; text-overflow:ellipsis; }
+  #hFlash .st { flex:0 0 auto; margin-left:auto; font-size:16px; color:#ffd84d; }
+  #world { position:absolute; left:0; top:0; transform-origin:0 0; }
+  #world img, #world svg { position:absolute; left:0; top:0; display:block; }
+  #noRoute { position:absolute; left:8px; right:70px; bottom:68px; background:rgba(38,50,74,.92); color:#fff; border-radius:10px; padding:8px 10px; font-size:16px; font-weight:800; display:none; text-align:center; pointer-events:none; line-height:1.35; } #noRoute small { font-size:13px; font-weight:700; }
+  #warn { position:absolute; left:8px; right:70px; top:42px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
+  .fab { position:absolute; right:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
+  #bottom { flex:0 0 auto; display:flex; gap:8px; padding:6px 8px; background:#1b1f24; padding-bottom:max(6px, env(safe-area-inset-bottom)); }
+  #bottom button { flex:1; height:46px; border:0; border-radius:12px; font-size:18px; white-space:nowrap; font-weight:900; background:#fff; color:#111; }
+  /* 12/12-10：道モードでも家の操作（SAB「道モードだけでほとんど完結したい」）。上＝ルート、下＝家 */
+  #bottom.rh button { height:52px; font-size:16px; padding:0 2px; }
+  /* 12/13-14：「一覧▼」はやめ、下の向かう家の段をボタンと分かるように枠で囲む（SAB） */
+  #hFlash { height:46px; margin:4px 8px 0; border:3px solid #ffd84d; border-radius:12px; background:#2b3038; box-shadow:0 3px 0 #000; padding:2px 10px; }
+  #hFlash:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
+  /* 12/21-13：向かう家の段は必要な大きさだけ（文字の長さの幅・低く・すき間を詰める、SAB） */
+  #hFlash { width:fit-content; max-width:calc(100% - 16px); height:36px; padding:0 8px; gap:6px; font-size:18px; border-width:2px; }
+  #hFlash .no { min-width:26px; height:26px; border-radius:13px; font-size:16px; }
+  #hFlash .st { margin-left:4px; font-size:15px; }
+  /* 12/06-18：タコグラフの開始・終了ボタン（忘れ防止）。開始がまだ＝緑で点滅、開始済み＝灰色✓、終了がまだ＝赤、終了済み＝灰色✓ */
+  .tFab { font-size:13px; line-height:1.1; border-radius:12px; color:#fff; }
+  #tRow { display:flex; gap:8px; margin:6px 0; } #tRow .tFab { flex:1; height:56px; font-size:20px; font-weight:900; border:3px solid #1b1f24; border-radius:12px; }   /* 12/21-9 */
+  .tFab.st { background:#2e9d4a; } .tFab.en { background:#d62828; } .tFab.ok { background:#9aa0a6; color:#fff; }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; z-index:50; }
+  .sheet.on { display:flex; }
+  /* 12/10-1：障害物の印 */
+  /* 12/11-2：方位磁石（北が上）の右隣に。右の列の下だと道モードで隠れていた */
+  #allBtn, #follow { padding:0; font-size:21px; line-height:1; white-space:nowrap; -webkit-text-stroke:.8px currentColor; background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24; }   /* 12/21-10 */   /* 12/20-13：現在地も全体図と同じ色に（SAB） */   /* 12/20-12：開いた直後から紺地（前は押すまで白地だった） */
+  #obsBtn { left:10px; right:auto; top:62px; width:52px; height:48px; border-radius:24px; padding:0; background:#ffd400; font-size:14px; line-height:1; color:#1b1f24; border:3px solid #1b1f24; }
+  /* 12/24-15：緊急の知らせ（SAB） */
+  #sosBtn { background:repeating-linear-gradient(-45deg,#ffd400 0 8px,#1b1f24 8px 16px); color:#1b1f24; border:3px solid #1b1f24; padding:0; font-size:17px; line-height:1; overflow:hidden; } #sosBtn span { display:block; background:#ffd400; padding:4px 0; }
+  #sosBtn.cY span, #sosBtn.cR span { background:none; }
+  .cY { background:#ffd400 !important; color:#1b1f24 !important; border-color:#1b1f24 !important; } .cR { background:#d62828 !important; color:#fff !important; border-color:#d62828 !important; }   /* 12/24-16：故障・損壊・スタック＝黄、事故・けが＝赤に統一（SAB） */
+  #sosRow { display:flex; gap:8px; } #sosRow .big { flex:1 1 0; min-width:0; padding:0; font-size:22px; } #sosRow #mSos { flex:4 1 0; background:repeating-linear-gradient(-45deg,#ffd400 0 11px,#1b1f24 11px 22px); } #mSos span { display:inline-block; background:#ffd400; color:#1b1f24; font-size:23px; font-weight:900; line-height:1; padding:6px 9px; border-radius:6px; border:2px solid #1b1f24; } #mSosOn.on { background:#1d63c9; color:#fff; border-color:#1d63c9; }   /* 緊急はメニューから。緊急モードがオンの時だけ地図にもボタンを出す（SAB） */
+  #sosSheet .sosK { height:70px; font-size:26px; } #sosQ { font-size:26px; font-weight:900; text-align:center; margin:10px 0; } #sosSheet #sosGo { height:84px; font-size:32px; }
+  #sosSt { border-radius:12px; padding:14px; font-size:22px; font-weight:900; line-height:1.4; text-align:center; }
+  #obsBtn.wait { background:#ff8c00; color:#fff; }
+  #obsBar { position:absolute; left:8px; right:70px; bottom:68px; background:#fff; border:3px solid #ff8c00; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:800; display:none; }
+  #obsBar button { margin-left:8px; height:40px; border-radius:10px; border:2px solid #1b1f24; background:#fff; font-size:16px; font-weight:800; padding:0 12px; }
+  .obsTypes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 10px; }
+  .obsTypes button { height:54px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:18px; font-weight:800; }
+  .obsTypes button.on { border:4px solid #ff8c00; background:#fff3d6; }
+  .obsView { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px; }
+  .obsView button { height:50px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:15px; font-weight:800; line-height:1.15; padding:0 2px; }
+  #vp.tx #gps { box-shadow:0 0 0 4px #14b856; } body.ck #vp.tx #gps { box-shadow:0 0 0 4px var(--g); }
+  #gpsRow { position:absolute; top:7px; left:66px; right:66px; display:flex; justify-content:center; gap:10px; pointer-events:none; } #gps, #locB { padding:4px 9px; border-radius:6px; font-size:15px; line-height:1.1; font-weight:800; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.3); background:rgba(255,255,255,.7); } #locB { background:#1b8a3a; color:#fff; }   /* 12/27-9：GPS は地図の一番上に横書き（SAB） */
+  #lcRow { display:flex; gap:8px; } #lcRow .big { flex:1 1 0; min-width:0; padding:0; }   /* 12/27-9：オンとオフの対（SAB） */
+  #lcRow .big.on, .obsView button.on { border-color:#1d63c9; background:#1d63c9; color:#fff; }
+  .obsIn { width:100%; box-sizing:border-box; height:50px; font-size:19px; border:2px solid #9aa3ad; border-radius:10px; padding:0 10px; margin:4px 0 8px; }
+  #obsCnt { border:2px solid #1b1f24; border-radius:12px; background:#fff8d6; padding:8px 12px; margin:4px 0 10px; font-weight:800; }
+  #obsCnt .tot { font-size:20px; } #obsCnt .tot b { font-size:30px; margin:0 3px 0 8px; }
+  #obsCnt .kd { display:flex; flex-wrap:wrap; gap:2px 14px; font-size:15px; } #obsCnt .kd span { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+  #obsCnt .pl { font-size:15px; margin-top:6px; padding-top:6px; border-top:1px solid #cdbf7a; } #obsCnt .sub { font-size:13px; font-weight:700; color:#555; margin-top:2px; }
+  #obsSync { font-size:14px; color:#555; margin-top:6px; }
+  .sheet .box { background:#fff; width:100%; max-height:88vh; max-height:88dvh; overflow:auto; border-radius:16px 16px 0 0; padding:16px; font-size:18px; line-height:1.55; }
+  .sheet h2 { margin:0 0 10px; font-size:22px; }
+  .big { display:block; width:100%; height:58px; margin:8px 0; border-radius:12px; border:2px solid #1b1f24; background:#fff; font-size:20px; font-weight:800; }
+  .big.pri { background:#1b1f24; color:#fff; }
+  .mTop { display:flex; align-items:center; gap:10px; margin-bottom:4px; } .mTop h2 { flex:1; margin:0; } .mTop .big { width:auto; flex:0 0 auto; height:50px; margin:0; padding:0 18px; }   /* 12/06-19：閉じるは一番上の行 */
+  .sheet .box > .big, .sheet .box > div > .big { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 8px; }   /* 12/06-15：メニューなどのボタンは1行 */
+  .note { font-size:15px; color:#555; }
+  /* 12/27-1：点滅は全部これ1つ。0.6秒ごとに body の bk を付け外しする（前は CSS アニメーションが何もしない時も地図を描き続け、携帯が重かった） */
+  body.bk .blink { opacity:0; } body.bk .lastB { opacity:.15; } body.bk .obsBl, body.bk #sosBtn.wait { opacity:.25; } body.bk .tPulse { opacity:.45; transform:scale(.92); }
+  body.bk #top.r #routeNo, body.bk #bottom.rh #hFlash { opacity:.2; }
+  #calBar { position:absolute; left:8px; right:8px; bottom:8px; background:#fff; border:3px solid #8a3fd1; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:700; display:none; }
+  #calBar button { height:48px; font-size:18px; font-weight:800; border-radius:10px; border:2px solid #1b1f24; background:#fff; margin-top:6px; padding:0 12px; }
+  /* 12/06-24：地図の向きの切替（左下）。今の向きを絵で出す：北が上＝赤い針のコンパス、進行方向が上＝青い矢印 */
+  #oriBtn { position:absolute; left:10px; bottom:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  #oriBtn svg { width:var(--ori,30px); height:var(--ori,30px); display:block; } #oriBtn span { font-size:10px; font-weight:900; line-height:1; margin-top:1px; color:#111; white-space:nowrap; }
+  #warn .wTap { font-size:16px; margin-top:4px; background:rgba(255,255,255,.22); border-radius:8px; padding:3px 6px; }
+  /* 12/06-38：ルートを一覧から選ぶ */
+  #simBar { position:absolute; left:8px; bottom:8px; background:#ffd84d; border-radius:8px; padding:4px 10px; font-size:15px; font-weight:800; display:none; }
+  #welcome { position:absolute; inset:0; background:#fff; padding:24px 18px; font-size:18px; line-height:1.7; overflow:auto; display:none; }
+  #welcome h1 { font-size:26px; margin:0 0 12px; }
+  .list .it { display:flex; align-items:center; gap:10px; padding:8px 4px; border-bottom:1px solid #eee; }
+  .list .it.done .nm, .list .it.done .no { opacity:.4; } .list .it.done .nm { text-decoration:line-through; }
+  .list .no { min-width:40px; height:40px; border-radius:20px; color:#fff; font-weight:900; display:inline-flex; align-items:center; justify-content:center; }
+  .list .nm { flex:1; }
+  .list button { height:42px; font-size:16px; border-radius:8px; border:1px solid #999; background:#fff; padding:0 10px; }
+  /* 稼働記録（タコグラフ）12/06-17：スクロールせず1画面に収める */
+  #tacoSheet .box { height:100vh; height:100dvh; max-height:none; border-radius:0; display:flex; flex-direction:column; padding:10px 12px; padding-bottom:max(10px, env(safe-area-inset-bottom)); overflow:hidden; }
+  #tacoSheet .mTop h2 { font-size:20px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } #tacoSheet .mTop .big { margin:0; }
+  .tGrid { display:grid; grid-template-columns:auto 1fr 1fr; gap:6px 8px; align-items:center; margin:8px 0 6px; }
+  .tHd { font-weight:900; text-align:center; font-size:20px; line-height:28px; }
+  .tGrid { grid-template-columns:auto 1fr 1fr !important; gap:0 6px !important; align-items:stretch !important; }
+  /* 12/13-12：数字を打っている間（キーボードが出ている間）は、作業終了を入力欄のすぐ下に移し、戻すは隠す（携帯では上が画面の外に押し出され、戻すだけ見えていた、SAB） */
+  #tacoSheet.typing .tGrid, #tacoSheet.typing #tOk { order:1; } #tacoSheet.typing #tSave { order:2; margin-top:4px; }
+  #tacoSheet.typing .tLogHd, #tacoSheet.typing #tLog { order:4; } #tacoSheet.typing #tUndo { display:none !important; }
+  .tCol { display:flex; flex-direction:column; gap:6px; padding:5px 5px 6px; border:4px solid transparent; border-radius:14px; }
+  .tCol.tLbs { padding:0 0 6px; } .tLbs .tLb { height:50px; display:flex; flex-direction:column; justify-content:center; }
+  #tColS.act { border-color:#2e9d4a; background:#e8f6ec; box-shadow:0 0 0 3px rgba(46,157,74,.25); }
+  #tColE.act { border-color:#d62828; background:#fdecec; box-shadow:0 0 0 3px rgba(214,40,40,.22); }
+  .tCol:not(.act):not(.tLbs) { opacity:.55; }
+  .tLb { font-weight:900; font-size:17px; line-height:1.15; text-align:center; } .tLb small { display:block; font-size:12px; color:#555; font-weight:700; }
+  .tIn { font-size:21px; font-weight:800; height:50px; width:100%; min-width:0; box-sizing:border-box; border:2px solid #1b1f24; border-radius:10px; padding:0 8px; }
+  /* 12/13-1：押した入力欄がはっきり分かるように（SAB「選択しても表示が変わらない」）：黄色の地・青の太い枠・外に青い光 */
+  .tIn:focus { outline:none; background:#fff3b0; border:4px solid #1d63c9; box-shadow:0 0 0 4px rgba(29,99,201,.35); padding:0 6px; }
+  .tIn.filled:not(:focus) { background:#d9f2df url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13l5 5L20 6' fill='none' stroke='%231b8a3a' stroke-width='4'/%3E%3C/svg%3E") no-repeat right 5px center/20px; border-color:#1b8a3a; padding-right:26px; }   /* 12/27-2：入れ終わった欄は緑と ✓ */
+  #tacoSheet #tOk { height:60px; margin:6px 0; background:#1b8a3a; border-color:#1b8a3a; color:#fff; font-size:28px; font-weight:900; } #tacoSheet #tOk.e { background:#d62828; border-color:#d62828; } #tacoSheet #tOk.ng { background:#ffd400; border-color:#1b1f24; color:#1b1f24; font-size:22px; }
+  .tIn::placeholder { color:#c5cad1; font-weight:600; font-size:17px; }   /* 例の数字を薄く（入れた数字と見分ける） */
+  /* 12/27-2：走行・稼働の帯はボタンと紛らわしいのでなくす（SAB）。結果は 終了 OK の表示と履歴に出る。ここは注意の文字だけ */
+  #tRes:empty, #tacoSheet.typing #tRes { display:none; } #tRes .ok { color:#1b1f24; font-size:22px; font-weight:900; text-align:center; } #tRes { color:#c62828; font-size:16px; font-weight:800; line-height:1.4; }
+  #tRes .tBack { display:block; width:100%; margin:6px 0 4px; min-height:44px; border-radius:10px; border:2px solid #1d63c9; background:#1d63c9; color:#fff; font-size:15px; font-weight:800; }
+  #tacoSheet .big { height:52px; margin:8px 0; flex:0 0 auto; } #tacoSheet button { box-shadow:0 4px 0 rgba(0,0,0,.45); } #tacoSheet button:active { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.45); }
+  .tLogHd { font-weight:900; font-size:17px; margin-top:2px; }
+  .lgRow { display:flex; gap:10px; padding:7px 2px; border-bottom:1px solid #eee; font-size:17px; } .lgRow .tm { flex:none; width:52px; font-weight:800; color:#1d63c9; text-align:right; }
+  .lgRow .du { flex:none; margin-left:auto; color:#888; font-size:14px; white-space:nowrap; }
+  #printLog { display:none; }
+  /* 12/23-1：計測モード（SAB「各ルート・各家の所要時間を測りたい。ふだんは使わないので、入った時だけ」） */
+  /* 12/23-3：計測の窓は2つ。ルート＝ルート表示のすぐ下、家＝家表示のすぐ上。地図を上下に縮めた所に入れ、地図の上のボタンとは重ねない。厚さはルート表示・家表示と同じ56px、どちらのモードでも同じ場所（SAB） */
+  .msRow { flex:none; display:none; align-items:center; gap:4px; height:56px; box-sizing:border-box; background:#fff; color:#1b1f24; border-radius:12px; padding:0 3px; } #app.ms .msRow { display:flex; }
+  #msR { margin-top:8px; } #msHw { flex:none; position:relative; z-index:30; background:#1b1f24; padding:0 10px; } #app.ms #msHw { padding-top:6px; padding-bottom:3px; }
+  /* 12/23-6：窓の中は左から 開始・経過時間・終了（SAB「押し間違いを減らす」）。押せない方は薄くする。何を測るかは上のルート表示・下の家表示に連動。夜の運転席から見えるよう大きく */
+  .msRow .tm { flex:0 0 128px; text-align:center; font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; -webkit-text-stroke:1px currentColor; }
+  .msRow button { flex:1; height:46px; border-radius:10px; border:3px solid #1b1f24; font-size:30px; line-height:1; font-weight:900; color:#fff; background:#1b8a3a; padding:0; } .msRow button.auto, .msRow button:disabled { background:#c9ced4; border-color:#aab0b7; }
+  /* 12/27-4：計測中は ✔ が「完了」になって家の計測の段の右へ（済＋計測の終わり）。家の段はルートの段と同じ形（SAB） */
+  .msRow.run .tm { color:#d62828; }
+  .msRow.end { background:#c9ced4; } .msRow.end .tm { color:#5b636c; } .msRow.end button { background:#9aa1a9 !important; border-color:#7d848c !important; }
+  #msTabs .big { flex:1; font-size:17px; padding-left:2px; padding-right:2px; } #msTabs .big.sel { background:#1b8a3a; color:#fff; border-color:#1b8a3a; }
+  #msList .msSub { font-size:13px; color:#555; } #msList .msAt { font-size:15px; font-weight:800; color:#1d63c9; white-space:nowrap; } .msUp { color:#d62828; font-weight:800; } .msDn { color:#1b8a3a; font-weight:800; }
+  /* 12/23-13：送る・印刷のボタンは結果の上に横1列で（SAB） */
+  #msBtns { display:grid; grid-template-columns:1fr 1.25fr 1fr; gap:8px; } #msBtns .big { width:100%; margin:0; padding:0 2px; font-size:17px; white-space:nowrap; }
+  #msGsRow { display:flex; align-items:center; gap:8px; margin:6px 0 10px; } #msGsRow .note { flex:1; margin:0; } #msGsRow .big { flex:none; width:auto; margin:0; padding:0 12px; height:40px; min-height:0; font-size:15px; }
+  #msList .msH { margin:10px 0 4px; font-size:17px; font-weight:900; color:#1b8a3a; border-bottom:2px solid #1b8a3a; }
+  @media print { @page { size:A4 portrait; margin:12mm; } body > *:not(#printLog) { display:none !important; } html, body { background:#fff !important; height:auto !important; overflow:visible !important; }
+    #printLog { display:block; color:#000; font-family:sans-serif; font-size:11pt; } #printLog h1 { font-size:16pt; margin:0 0 4px; } #printLog p { margin:0 0 8px; }
+    #printLog table { border-collapse:collapse; width:100%; } #printLog th, #printLog td { border:1px solid #888; padding:3px 6px; text-align:left; } #printLog th { background:#eee; }
+    #printLog td.tm, #printLog td.du { white-space:nowrap; text-align:right; width:5em; } }
+  #tLog { flex:1; min-height:50px; overflow:auto; border-top:1px solid #ddd; }
+  .tRow { display:flex; align-items:center; gap:8px; padding:5px 2px; border-bottom:1px solid #eee; font-size:15px; line-height:1.3; }
+  .tRow .tx { flex:1; } .tRow b { font-size:17px; } .tRow .tAt { font-size:15px; font-weight:800; color:#1d63c9; }
+  .tRow button { height:36px; border-radius:8px; border:2px solid #d62828; color:#d62828; background:#fff; font-weight:800; padding:0 10px; }
+  /* ==== 12/20-15：薄暗い運転席でも目立つボタンの色（SAB）。白地・暗い地のボタンをやめ、はっきりした色＋白い縁＋白い太字に ==== */
+  /* 地図の操作（☰・＋・－・全体図・現在地・北が上）＝オレンジ。選んでいる時（現在地・全体図）は青地・黄色の枠 */
+  .fab:not(.tFab), #oriBtn { background:#ef7d00; color:#fff; border:3px solid #fff !important; box-shadow:0 2px 8px rgba(0,0,0,.6); }
+  #oriBtn span { color:#fff !important; }
+  /* 12/21-10：☰・＋・－・全体図・現在地は白の半透明の地（地図が透けて見える）に黒い字と黒い縁。選んでいる全体図・現在地だけ青（SAB） */
+  /* 12/21-12：地図の上のボタンは全部、下が透けて見える半透明（磁石・印・GPS・北の印も、SAB） */
+  #oriBtn { background:rgba(255,255,255,.7) !important; } #obsBtn { background:rgba(255,212,0,.7) !important; } #north { background:rgba(255,255,255,.7) !important; }
+  .fab:not(.tFab) { background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24 !important; box-shadow:0 2px 6px rgba(0,0,0,.35); }
+  #oriBtn { background:rgba(255,255,255,.7) !important; border:3px solid #1b1f24 !important; padding:0 !important; }   /* 12/20-16：磁石のボタンは白地（SAB）、白い地図の上でも見えるよう黒い縁 */
+  #oriBtn svg { width:100% !important; height:100% !important; }   /* 12/20-16：磁石の絵をボタンいっぱいに（SAB） */   /* 12/20-16：文字をやめて磁石の絵だけ（SAB）、絵をボタンいっぱいに */   /* 白い縁の分だけ絵を小さく（「北が上」が切れないように） */
+  .fab.tFab { border:3px solid #fff !important; }
+  #obsBtn { border:3px solid #fff !important; }
+  /* 上：号車＝白地に黒、選んでいないモード＝明るめの灰に白字、ルートの ◀ ▶・ルート N ＝オレンジ */
+  #modeBar button.on.r { background:#1440a0 !important; color:#ffc72c !important; border-color:#ffc72c !important; }   /* 12/21-10：道モード（選んでいる時）は青に黄色（SAB） */
+  #modeBar button.on.h { background:#ef7d00 !important; color:#fff !important; border-color:#fff !important; }   /* 12/21-11：家モード（選んでいる時）はオレンジ（SAB） */
+  #modeBar button:not(.on) { background:#5a636e !important; color:#fff !important; border-color:#c9ced4 !important; }
+  #top.r .rArrow { background:#fff !important; border-color:#fff !important; color:#1b1f24 !important; }   /* 12/21-10：◀・▶ は白地に黒い字（SAB） */
+  #top.r #routeNo { background:var(--pc,#fff) !important; color:var(--pt,#111) !important; }
+  #top.r #routeNo::after { color:#1b1f24 !important; }
+  /* 下：戻る・次＝水色、未実施＝赤、済＝緑。全部に白い縁 */
+  #bottom button { border:3px solid #fff !important; }
+  /* 12/21-14：下の家の段をルートの段と同じ並び・同じ色に（SAB）：◀ ｜ 番号 名前 ▼ ｜ ▶ ｜ 未実施 ｜ ✓済。「向かう家」の文字はなし */
+  #bottom.rh { display:flex !important; gap:6px; align-items:center; }
+  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 46px; height:46px !important; padding:0; background:#fff !important; color:#1b1f24 !important; border-color:#fff !important; }
+  #bottom.rh #hPrev { order:1; } #bottom.rh #hNext { order:3; } #bottom.rh #doneBtn { order:5; }
+  /* 12/21-20：あいた分は ✓済 を大きく、家のボタンは文字の長さのまま（SAB） */
+  #bottom.rh #hFlash { flex:0 1 auto !important; } #bottom.rh #doneBtn { flex:1 1 auto !important; }   /* 12/21-19：未実施ボタンはなくす（SAB。地図の家を押して「未実施」で戻せる） */
+  #bottom.rh #doneBtn { flex:0 0 auto; height:46px !important; padding:0 7px; font-size:16px; }
+  #bottom.rh #hFlash { order:2; flex:1 1 auto; min-width:0; width:auto; max-width:none; margin:0; height:46px; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; padding:0 6px; gap:5px; box-shadow:0 3px 0 #000; font-size:19px; }
+  #bottom.rh #hFlash .nm { flex:1 1 auto; min-width:0; } #bottom.rh #hFlash .st { margin-left:0; font-size:14px; color:#6b7280; } #bottom.rh #hFlash .dn { flex:0 0 auto; font-size:13px; }
+  #bottom #doneBtn { background:#1fa84a !important; color:#fff !important; }
+  /* 12/21-28：家のボタンをルートのボタンと同じ大きさに（SAB）。◀▶ も上と同じ幅、残りが ✓済 */
+  #top.r #routeNo { flex:0 0 42vw !important; justify-content:center; }
+  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 20vw !important; }
+  #bottom.rh #hFlash { flex:0 0 32vw !important; justify-content:center; }
+  #bottom.rh #hFlash .nm { flex:0 1 auto !important; }
+  #bottom.rh { padding-left:10px !important; padding-right:10px !important; }
+  /* 12/23-17：計測モードでもふだんでも縁を付けず、ルートの窓・家の窓そのものを点滅（SAB）。消えている間も字がうっすら読める */
+  #top.r #routeNo, #bottom.rh #hFlash { border:0 !important; }
+  /* 時間の窓（計測の窓）は、太い縁だけを点滅。字は消さない */
+  .msRow { --wc:#ffd400; border:5px solid var(--wc) !important; box-shadow:0 0 0 3px var(--wc), 0 3px 0 #000 !important; }
+  /* 12/23-10：計測中は時間の窓の縁を赤で点滅。測り終えたら、ルート（家）の窓と時間の窓をグレーにして点滅を止める（SAB） */
+  .msRow.run { --wc:#e00000; } body.bk .msRow { --wc:#fff; }
+  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all, .msRow.end { --wc:#7d848c !important; opacity:1 !important; }
+  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all { background:#c9ced4 !important; color:#5b636c !important; } #app.ms.hEnd #bottom.rh #hFlash .no { background:#7d848c !important; }
+  /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さも 46→56px */
+  #top.r #routeNo, #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:56px !important; }
+  #top.r #routeNo { font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:1px currentColor; padding:0 4px !important; letter-spacing:-.5px; }
+  #bottom.rh #hFlash { height:56px !important; font-size:clamp(22px,7vw,28px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; padding:0 4px !important; gap:4px !important; }
+  #bottom.rh #doneBtn { font-size:46px !important; font-weight:900; -webkit-text-stroke:1px currentColor; line-height:1; }   /* 12/22-6：済ボタンは ✓ だけ大きく（SAB） */
+  #bottom.rh #hFlash .no { min-width:34px !important; height:34px !important; border-radius:17px !important; font-size:22px !important; -webkit-text-stroke:0; }   /* 上の段と左右の端をそろえる */
+  #bottom.rh #doneBtn { flex:1 1 0 !important; min-width:0; }
+  /* 12/27-5：号車はメニューの一番上へ移し、一番上の列は道モード・家モードの2等分（SAB） */
+  #modeBar button { box-sizing:border-box; flex:1 1 50% !important; min-width:0; overflow:hidden; padding:0 3px !important; }
+  #modeBar button { height:56px !important; font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; }
+  #menu .mTop h2 { flex:0 0 auto; } #menu .mTop #carBtn { flex:1 1 0; min-width:0; padding:0 4px; font-size:22px; font-weight:900; white-space:nowrap; overflow:hidden; } #menu #carBtn::after { content:" ▼"; font-size:.7em; } #menu .mTop #mClose { padding:0 12px; }
+  #top.h #routeNo { flex:0 0 auto; display:flex; align-items:center; height:56px; box-sizing:border-box; padding:0 12px; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; box-shadow:0 3px 0 #000; font-size:clamp(28px,9vw,36px) !important; font-weight:900; -webkit-text-stroke:1.2px currentColor; letter-spacing:-.5px; }   /* 12/22-9・12/22-10：家モードの「済 0/27」を太く大きく、左に寄せてボタンのように囲む（右はあけておく、SAB） */
+  /* 12/22-7：◀▶ の矢印を太く大きく（SAB） */
+  #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext { font-size:38px !important; font-weight:900; -webkit-text-stroke:2px currentColor; line-height:1; padding:0 !important; }
+  .fab.sel { background:rgba(29,99,201,.7) !important; color:#fff !important; box-shadow:0 0 0 4px #ffd400, 0 2px 8px rgba(0,0,0,.35) !important; }
+  #app.ms #bottom.rh #hPrev, #app.ms #bottom.rh #hNext { flex:1 1 0 !important; min-width:0; } #app.ms #bottom.rh #hFlash { flex:0 0 var(--rw,42vw) !important; }
+  /* 計測の段はルートも家も 開始＝赤・終了（完了）＝緑。次に押すボタンだけを光らせて点滅し、ほかは暗くする。測る前の完了は暗くても押せば済になる（SAB） */
+  .msRow button:first-child:not(:disabled):not(.auto) { background:#c62828; } body.ck .msRow button:first-child:not(:disabled):not(.auto) { border-color:#ff8a80; }
+  #msH:not(.run):not(.end) #doneBtn { background:#c9ced4; border-color:#aab0b7; color:#4b535b; } body.ck #msH:not(.run):not(.end) #doneBtn { background:#1a2420; border-color:#4a5a52; color:#8a9a92; }
+  body.bk .msRow:not(.run):not(.end) button:first-child:not(:disabled):not(.auto), body.bk .msRow.run button:last-child:not(:disabled) { opacity:.25; }
+  /* ==== 12/27-3：コックピット画面（SAB「戦闘機のコックピットをイメージ」）。色の意味は FAA AC 25-11B 5.8 に合わせる：
+     緑＝ふだん、水色＝選んでいる物、白＝今の値・自分の位置、マゼンタ＝向かう家、琥珀＝注意、赤＝警報。純粋な青・透ける地・広い白は使わない ==== */
+  body.ck { --g:#46e08a; --c:#5fe3f5; --a:#ffb52e; --w:#f2f5f3; --p:#05090a; --b:#0c1512; }
+  body.ck #top, body.ck #bottom, body.ck #app, body.ck #msHw { background:var(--p); } body.ck #vp { background:#0a0f0e; }
+  body.ck #top.r, body.ck #top.h { border-bottom:2px solid var(--g); }
+  body.ck #modeBar button, body.ck #top.r .rArrow, body.ck #bottom.rh #hPrev, body.ck #bottom.rh #hNext, body.ck #oriBtn, body.ck #north, body.ck .fab:not(.tFab):not(#sosBtn) { background:var(--b) !important; color:var(--g) !important; border:2px solid var(--g) !important; border-radius:7px !important; box-shadow:none !important; }
+  body.ck #modeBar button:not(.on) { background:var(--b) !important; color:#8fb3a0 !important; border-color:#3f6b54 !important; }
+  body.ck #modeBar button.on, body.ck .fab.sel:not(.tFab):not(#sosBtn) { background:#0b343c !important; color:var(--c) !important; border:3px solid var(--c) !important; }
+  body.ck #sosBtn { border-radius:7px !important; box-shadow:none; }   /* 12/27-8：緊急もほかのボタンと同じ四角（SAB） */
+  body.ck #obsBtn.fab:not(.tFab):not(#sosBtn) { color:var(--a) !important; border-color:var(--a) !important; }
+  body.ck #north * { color:var(--g) !important; }
+  body.ck #top.r #routeNo, body.ck #bottom.rh #hFlash, body.ck #top.h #routeNo { border-radius:7px; box-shadow:none; }
+  body.ck #bottom.rh #hFlash, body.ck #top.h #routeNo { background:var(--b) !important; color:var(--w) !important; border:2px solid var(--w) !important; }
+  body.ck #bottom.rh #doneBtn { background:#15803d !important; color:#fff !important; border:2px solid var(--g) !important; border-radius:7px; }
+  body.ck #gps, body.ck #locB { background:var(--b) !important; color:var(--g); border:1px solid var(--g); box-shadow:none; } body.ck #gps.mid, body.ck #gps.bad { color:var(--a); border-color:var(--a); }
+  body.ck .lastB { background:var(--b); color:var(--a); border:3px solid var(--a); border-radius:7px; } body.ck #firstTaco { background:var(--b); color:var(--g); border-color:var(--g); } body.ck #lastTaco { background:var(--b); color:var(--a); border-color:var(--a); }
+  body.ck .msRow { --wc:var(--a); background:var(--b); color:var(--w); border-width:3px !important; border-radius:7px; box-shadow:none !important; } body.ck .msRow.run { --wc:#ff5a4f; } body.ck.bk .msRow { --wc:#3a4540; } body.ck .msRow.run .tm { color:var(--w); } body.ck .msRow.end .tm { color:#9fb0a8; }
+  body.ck .msRow button { background:#15803d; border:2px solid var(--g); border-radius:5px; } body.ck .msRow button:disabled, body.ck .msRow button.auto { background:#1a2420; border-color:#4a5a52; color:#8a9a92; }
+  body.ck #app.ms.rEnd #top.r #routeNo, body.ck #app.ms.hEnd #bottom.rh #hFlash, body.ck #bottom.rh #hFlash.all { background:#1a2420 !important; color:#9fb0a8 !important; border-color:#4a5a52 !important; }
+  /* メニューなどの画面も黒い地に */
+  body.ck .sheet .box, body.ck #welcome, body.ck #calBar, body.ck #obsBar, body.ck #listSheet .box > div:first-child { background:#0d1311 !important; color:var(--w); } body.ck .sheet button, body.ck #obsBar button, body.ck #calBar button { color:var(--w); }
+  body.ck .big, body.ck .list button, body.ck .obsTypes button, body.ck .obsView button, body.ck #obsBar button, body.ck #calBar button, body.ck .carRow .del, body.ck .tRow button { background:#15201b; border-color:#6b8878; }
+  body.ck .big.pri { background:#2a3832; border-color:#a9b8b0; } body.ck #mTaco, body.ck #mMeas, body.ck #msRes, body.ck #mReset, body.ck #oaPoles { background:#15201b !important; } body.ck #mReset, body.ck .carRow .del, body.ck .tRow button, body.ck #oeDel, body.ck .msUp { color:#ff9a90 !important; border-color:#ff9a90 !important; }
+  body.ck #mTaco { border-color:var(--a) !important; } body.ck #mMeas, body.ck #msRes { border-color:var(--g) !important; }
+  body.ck .note, body.ck #obsSync, body.ck .tLb small, body.ck #obsCnt .sub, body.ck #msList .msSub { color:#a9b8b0; } body.ck #msList .msAt, body.ck .tRow .tAt { color:var(--c); } body.ck .msDn, body.ck #msList .msH { color:var(--g); border-color:var(--g); }
+  body.ck .carRow .big.cur, body.ck #msTabs .big.sel, body.ck #lcRow .big.on, body.ck .obsView button.on, body.ck .obsTypes button.on, body.ck #mSosOn.on { background:#0b343c; color:var(--c); border-color:var(--c); }
+  body.ck #obsCnt { background:#15201b; border-color:#6b8878; } body.ck .list .it, body.ck .tRow, body.ck #tLog { border-color:#33423b; }
+  body.ck .tIn, body.ck .obsIn { background:#05090a; color:var(--w); border-color:#a9b8b0; } body.ck .tIn:focus { background:#0b343c; border-color:var(--c); box-shadow:none; } body.ck .tIn.filled:not(:focus) { background-color:#10291b; border-color:var(--g); } body.ck .tIn::placeholder, body.ck .obsIn::placeholder { color:#7d8c84; }
+  body.ck #tColS.act { background:#0e1f16; border-color:var(--g); box-shadow:none; } body.ck #tColE.act { background:#241210; border-color:#ff9a90; box-shadow:none; } body.ck #tColS .tHd { color:var(--g) !important; } body.ck #tColE .tHd { color:#ff9a90 !important; } body.ck .tCol:not(.act):not(.tLbs) { opacity:.75; }
+  body.ck .tFab.st, body.ck .list .dn[style*="2e9d4a"], body.ck #tacoSheet #tOk:not(.e):not(.ng), body.ck #hDone[style*="2e9d4a"] { background:#15803d !important; } body.ck #oaHere { color:#1b1f24 !important; }
+  body.ck #tRes { color:var(--a); } body.ck #tRes .ok { color:var(--w); } body.ck #tacoSheet #tOk.ng { color:#1b1f24; } body.ck #sosTel { color:var(--w) !important; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="modeBar"><button id="tModeR" class="r">道モード</button><button id="tModeH" class="h">家モード</button></div>
+    <div id="routeRow"><button id="rPrev" class="rArrow">◀</button><div id="routeNo">ルート -</div><button id="rNext" class="rArrow">▶</button></div>
+    <div id="lastRow"><div id="ahead" class="lastB"></div><button id="lastTaco" class="lastB">タコ終了</button></div>
+    <div class="msRow" id="msR"><button id="msRS">開始</button><span class="tm" id="msRT"></span><button id="msRE">終了</button></div>
+  </div>
+  <div id="vp">
+    <div id="world"><img id="mapImg" alt=""><svg id="rv" xmlns="http://www.w3.org/2000/svg"></svg><svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="gpsRow"><div id="gps">GPS待ち</div><div id="locB" style="display:none"></div></div>
+    <div id="north" style="position:absolute;left:10px;top:42px;width:46px;height:46px;border-radius:23px;background:rgba(255,255,255,.92);box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center"><div style="font-size:15px;font-weight:900;line-height:1;text-align:center;color:#d62828">▲<br><span style="color:#111">北</span></div></div>
+    <div id="warn"></div>
+    <div id="noRoute">このデータには道順がありません<br><small>除雪マップで「📱 携帯ナビ用に書き出す」をし直して読み込んでください</small></div>
+    <button class="fab" id="zIn" style="top:62px">＋</button>
+    <button class="fab" id="zOut" style="top:116px">－</button>
+    <button class="fab" id="follow">現地</button>
+    <button class="fab" id="allBtn">全体</button>
+    <button class="fab" id="menuBtn" style="top:8px">☰</button>
+    <button class="fab" id="obsBtn"><span id="obsIc" style="font-size:20px">⚠</span><br>印</button>
+    <button class="fab" id="sosBtn" style="display:none"><span>緊急</span></button>
+    <button id="firstTaco" class="lastB">タコ開始</button>
+    <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
+    <button id="oriBtn"></button>
+    <div id="calBar"></div>
+    <div id="simBar">テスト中：地図をタップした所が現在地になります</div>
+    <div id="welcome"></div>
+  </div>
+  <div id="msHw"><div id="hLast" class="lastB"></div><div class="msRow" id="msH"><button id="msHS">開始</button><span class="tm" id="msHT"></span></div></div>
+  <div id="bottom" class="rh">
+    <button id="doneBtn">✔&#xFE0E;</button>
+    <button id="hPrev">◀</button><div id="hFlash"></div><button id="hNext">▶</button>
+  </div>
+</div>
+
+<div class="sheet" id="menu"><div class="box">
+  <div class="mTop"><h2>メニュー</h2><button class="big" id="carBtn">-</button><button class="big pri" id="mClose">✕ 閉じる</button></div>
+  <div id="sosRow"><button class="big" id="mSos"><span>緊急</span></button><button class="big" id="mSosOn"></button></div>
+  <button class="big" id="mReset" style="background:#fff;color:#d62828;border-color:#d62828">↺ 初期状態にリセット</button><!-- 12/20-5：今の地図の済・道順・向かう家を最初に戻す（SAB）。12/20-5 メニューの一番上に（SAB） -->
+  <!-- 12/21-9：タコ開始・終了は地図の上からメニューへ（初期状態にリセットの下、SAB） -->
+  <div id="tRow"><button class="tFab" id="tStartBtn">タコ開始</button><button class="tFab" id="tEndBtn">タコ終了</button></div>
+  <button class="big" id="mTaco" style="background:#fff3d6;border-color:#c77a00">🕐 稼働記録（タコグラフ）</button>
+  <button class="big" id="mMeas" style="background:#e6f5ea;border-color:#1b8a3a">⏱ 計測モードを始める</button>
+  <button class="big" id="msRes" style="background:#e6f5ea;border-color:#1b8a3a">📊 計測の結果</button>
+  <button class="big" id="mEndUndo" style="display:none;background:#d62828;color:#fff;border-color:#d62828">↩ 作業を終える前に戻す</button>
+  <button class="big" id="mCk"></button>
+  <button class="big" id="mVoice">🔊 声の案内：オン</button>
+  <button class="big" id="mLoad">📂 地図データを読み込む</button>
+  <button class="big" id="mCal">🎯 位置合わせ</button>
+  <button class="big" id="mCalPC" style="display:none">💻 PCの位置合わせを使う</button>
+  <button class="big" id="mObsSet">⚠️ 障害物の共有設定</button>
+  <button class="big" id="mLocSet">📡 位置の共有設定</button>
+  <div class="note">GPS の縁が太い緑＝位置を送信中</div>
+  <button class="big" id="mReload">↻ ナビを最新版に更新</button>
+  <div class="note" id="mInfo"></div>
+</div></div>
+
+<div class="sheet" id="carSheet"><div class="box">
+  <div class="mTop"><h2>号車を選ぶ</h2><button class="big pri" id="cClose">✕ 閉じる</button></div>
+  <div id="carList"></div>
+  <div class="note">号車ごとに、地図・位置合わせ・済の記録・今のルートを別々に覚えています。</div>
+  <button class="big" id="cLoad">📂 別の号車を読み込む</button>
+</div></div>
+<div class="sheet" id="listSheet"><div class="box" style="padding-top:0;padding-bottom:0">
+  <!-- 12/21-5：マップに戻るを一番上（見出しと一緒に固定）、全部 未実施にするを一番下へ（SAB） -->
+  <div style="position:sticky;top:0;background:#fff;padding:16px 0 8px;z-index:2;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid #ddd"><h2 style="margin:0;font-size:19px;line-height:1.5">家の一覧（道順で通る順）</h2><div style="display:flex;gap:8px"><button class="big pri" id="lClose" style="margin:0;flex:1 1 0;min-width:0;height:44px;min-height:0;font-size:18px;padding:0 4px">マップに戻る</button><button class="big" id="lReset" style="margin:0;flex:1 1 0;min-width:0;height:44px;min-height:0;font-size:18px;padding:0 4px;background:#d62828;color:#fff;border-color:#d62828;font-weight:900">全部未実施</button></div></div>
+  <div class="list" id="listBox"></div>
+  <div style="height:14px"></div>   <!-- 12/21-30：全部未実施は上のマップに戻るの横へ（SAB） -->
+</div></div>
+
+<div class="sheet" id="msSheet"><div class="box">
+  <div class="mTop"><h2>⏱ 計測の結果</h2><button class="big pri" id="msClose">✕ 閉じる</button></div>
+  <div id="msBtns"><button class="big" id="msPrint">🖨 印刷</button><button class="big" id="msGs">📊 シートへ</button><button class="big" id="msCsv">📄 CSV</button></div>
+  <div id="msGsRow"><div class="note" id="msGsInfo"></div><button class="big" id="msGsSet">⚙ 設定</button></div>
+  <div id="msTabs" style="display:flex;gap:8px;margin-bottom:8px"><button class="big" id="msTabD">📅 日ごと</button><button class="big" id="msTabT">📈 時間の変化</button></div>
+  <div id="msDay" style="display:flex;gap:8px;align-items:center"><button class="big" id="msPrev">◀</button><div id="msDate" style="flex:1;text-align:center;font-size:18px;font-weight:800"></div><button class="big" id="msNext">▶</button></div>
+  <div id="msList"></div>
+</div></div>
+<div class="sheet" id="msGsSheet"><div class="box">
+  <div class="mTop"><h2>📊 スプレッドシートの設定</h2><button class="big pri" id="mgClose">✕ 閉じる</button></div>
+  <div class="note">最初の1回だけ入れます。あとは「計測の結果」の「📊 シートへ」を押した時だけ、まだ送っていない記録を送ります。</div>
+  <div style="font-size:16px;font-weight:700">Apps Script の URL</div>
+  <input class="obsIn" id="mgApi" placeholder="https://script.google.com/macros/s/…/exec">
+  <div style="font-size:16px;font-weight:700">合言葉</div>
+  <input class="obsIn" id="mgKey" type="password">
+  <button class="big pri" id="mgSave" style="background:#1d63c9;border-color:#1d63c9">保存してつなぐ</button>
+  <div class="note" id="mgInfo"></div>
+</div></div>
+
+<div class="sheet" id="tacoSheet"><div class="box">
+  <div class="mTop"><h2>🕐 稼働記録（<span id="tCar"></span>）</h2><button class="big pri" id="tClose">✕ 閉じる</button></div>
+  <!-- 12/13-7：数字のキーボードで隠れないように、作業終了は一番上（SAB） -->
+  <button class="big pri" id="tSave" style="background:#1d63c9;border-color:#1d63c9">🌙 履歴に残して作業終了</button>
+  <!-- 12/13-4：開始・終了を列ごとの枠に。今書く方の列を太い枠で囲み「ここに記入」（SAB） -->
+  <div class="tGrid">
+    <div class="tCol tLbs"><div class="tHd" style="visibility:hidden">-</div><div class="tLb">距離<small>km</small></div><div class="tLb">時間<small>メーター</small></div></div>
+    <div class="tCol" id="tColS" data-c="s"><div class="tHd" style="color:#1b8a3a">開始</div><input id="tSkm" enterkeyhint="next" class="tIn" inputmode="decimal" placeholder="例 12345.6"><input id="tSt" enterkeyhint="done" class="tIn" inputmode="decimal" placeholder="例 1234.5"></div>
+    <div class="tCol" id="tColE" data-c="e"><div class="tHd" style="color:#d62828">終了</div><input id="tEkm" enterkeyhint="next" class="tIn" inputmode="decimal" placeholder="例 12367.9"><input id="tEt" enterkeyhint="done" class="tIn" inputmode="decimal" placeholder="例 1238.6"></div>
+  </div>
+  <button class="big" id="tOk">OK</button>
+  <div id="tRes"></div>
+  <!-- 12/13-9：戻すは下（数字のキーボードが出ている間は隠れてよい、SAB） -->
+  <button class="big" id="tUndo" style="display:none;background:#d62828;color:#fff;border-color:#d62828">↩ 作業を終える前に戻す</button>
+  <div class="tLogHd">履歴</div>
+  <div id="tLog"></div>
+</div></div>
+
+<div class="sheet" id="hSheet"><div class="box">
+  <div class="mTop"><h2 id="hTitle" class="list" style="display:flex;align-items:center;gap:10px;min-width:0"></h2><button class="big pri" id="hClose">✕ 閉じる</button></div>
+  <div id="hState" style="font-size:20px;font-weight:800"></div>
+  <div style="display:flex;gap:8px"><button class="big" id="hDone" style="flex:1">✓ 済</button><button class="big" id="hNot" style="flex:1">未実施</button></div>
+  <button class="big" id="hStart">▶ この家から始める</button>
+</div></div>
+
+<!-- 12/10-1：障害物の印（付ける・直す・消す） -->
+<div class="sheet" id="obsAdd"><div class="box">
+  <div class="mTop"><h2>⚠️ 障害物・ポールの印</h2><button class="big pri" id="oaClose">✕ 閉じる</button></div>
+  <div id="obsCnt"></div><!-- 12/17-2：この地図の障害物の総数（SAB） -->
+  <button class="big pri" id="oaHere" style="background:#ff8c00;border-color:#ff8c00">📍 今いる場所に付ける</button>
+  <button class="big" id="oaTap">👆 地図をタップして付ける</button>
+  <div style="font-weight:800;margin:10px 0 4px">障害物の出し方</div>
+  <div class="obsView" id="oaView"></div>
+  <button class="big" id="oaPoles"></button>
+  <div class="note">付けた印は、事務所の除雪区域図と、ほかの運転手の携帯にも出ます。付けた印を押すと、種類（マンホール・グレーチング・金属製ポール・竹製ポールなど）や名前を直したり、消したりできます。ポールは声で知らせません。</div>
+  <div id="obsSync"></div>
+</div></div>
+<div class="sheet" id="obsEd"><div class="box">
+  <div class="mTop"><h2 id="oeTitle">障害物</h2><button class="big pri" id="oeClose">✕ 閉じる</button></div>
+  <div style="font-size:16px;font-weight:700">種類</div>
+  <div class="obsTypes" id="oeTypes"></div>
+  <div style="font-size:16px;font-weight:700">名前</div>
+  <input class="obsIn" id="oeName" placeholder="例：マンホール（店の前）">
+  <div style="font-size:16px;font-weight:700">メモ</div>
+  <input class="obsIn" id="oeMemo" placeholder="例：プラウを上げる">
+  <button class="big pri" id="oeSave" style="background:#1d63c9;border-color:#1d63c9">💾 保存する</button>
+  <div style="display:flex;gap:8px"><button class="big" id="oeMove" style="flex:1;font-size:17px;padding:0 4px">📍 ここへ動かす</button><button class="big" id="oeDel" style="flex:1;color:#c62828;border-color:#e58b8b">🗑 消す</button></div>
+  <div class="note" id="oeInfo"></div>
+</div></div>
+<div class="sheet" id="obsSet"><div class="box">
+  <div class="mTop"><h2>⚠️ 障害物の共有設定</h2><button class="big pri" id="osClose">✕ 閉じる</button></div>
+  <div style="font-size:16px;font-weight:700">Apps Script の URL</div>
+  <input class="obsIn" id="osApi" placeholder="https://script.google.com/macros/s/…/exec">
+  <div style="font-size:16px;font-weight:700">合言葉</div>
+  <input class="obsIn" id="osKey" type="password">
+  <button class="big pri" id="osSave" style="background:#1d63c9;border-color:#1d63c9">保存してつなぐ</button>
+  <div class="note" id="osInfo"></div>
+</div></div>
+
+<div class="sheet" id="sosSheet"><div class="box">
+  <div class="mTop"><h2>緊急</h2><button class="big" id="sosX">✕ 閉じる</button></div>
+  <div id="sosPick"><button class="big sosK cY">故障・損壊・スタック</button><button class="big sosK cR">事故・けが</button><div class="note" id="sosNote"></div></div>
+  <div id="sosAsk"><div id="sosQ"></div><button class="big" id="sosGo">送る</button><button class="big" id="sosBack">戻る</button></div>
+  <div id="sosNow"><div id="sosSt"></div><button class="big" id="sosOff"></button></div>
+  <a class="big" id="sosTel" style="line-height:54px;text-align:center;text-decoration:none;color:#1b1f24;box-sizing:border-box">📞 事務所に電話</a>
+</div></div>
+
+<div class="sheet" id="locSet"><div class="box">
+  <div class="mTop"><h2>📡 位置の共有設定</h2><button class="big pri" id="lcClose">✕ 閉じる</button></div>
+  <div style="font-size:16px;font-weight:700">事務所からもらった位置送信のリンク</div>
+  <input class="obsIn" id="lcLink" type="password" autocomplete="off" placeholder="ここに貼り付け">
+  <div id="lcRow"><button class="big" id="lcSave">位置共有オン</button><button class="big" id="lcOff">位置共有オフ</button></div>
+  <div class="note" id="lcInfo"></div>
+  <div class="note">タコ開始を入れると、この携帯の位置とルート・済の数を事務所へ送ります（オンの時）。作業終了で止まります。</div>
+</div></div>
+
+<input type="file" id="file" style="display:none"><!-- 12/17-1：種類で絞らない（LINE で届いた .json が灰色で選べない機種があるかもしれないため）。中身は読むときに確かめる -->
+
+<script>
+"use strict";
+/* ===== 除雪ナビ：データはこの携帯の中（IndexedDB）にだけ保存。送るのは、障害物の共有・計測の記録・位置の共有を設定した時だけ ===== */
+const $=id=>document.getElementById(id);
+const NS="http://www.w3.org/2000/svg";
+function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); if(p) p.appendChild(e); return e; }
+
+// ---- 保存 ----
+function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
+async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
+async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
+const VER="12/27-13";   // ナビの版（直したら上げる）
+const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
+
+let DATA=null;           // 書き出したデータ
+let SEGS=[], TOTAL=0;     // 道順をつないだ線（区間ごと、s0＝始まりまでの長さ px）
+let STOPS=[];            // 家（道順で通る順、s＝道順の上の位置）
+// 号車ごとに地図を切り替える：地図は IndexedDB の "data:号車"、一覧は "maps"、今の号車は ST "car"。進み具合は「名前@号車」で号車ごとに覚える
+/* 12/12-18：1つの号車に地図を2枚以上入れられるように（3号車＝湯の里会・湯の里ビレッジ、SAB）。
+   MAPK＝今の地図の名札（前からの地図は号車のまま、同じ号車の2枚目からは「号車｜地図の名前」）、CAR＝号車（障害物・タコの記録に使う） */
+let MAPK=ST.get("car",null), CAR=null;
+const keyOf=m=>m.key||m.car;
+function CK(k){ return k+"@"+MAPK; }
+function MK(){ return MAPK||(DATA&&DATA.name); }   // 位置合わせ・始める家の記録の名前
+let prog=0;              // 道順の上の今の位置（px）
+let doneH=new Set();     // 済の家（どちらのモードも共通、自分で押したときだけ）
+let hcur=null;           // 12/06-7：家モードで今向かっている家（◀ 戻る・次 ▶ で選ぶ）。null＝始める家から数えて最初の未実施
+function loadState(){ prog=ST.get(CK("prog"),0); doneH=new Set(ST.get(CK("doneH"),[])); hcur=ST.get(CK("hcur"),null); lockRoute=ST.get(CK("lock"),null); }
+let voiceOn=ST.get("voice",true);
+let sim=false, calMode=false;
+let here=null, herePrev=null, acc=null;
+let fit=null;            // 緯度経度 → 地図
+let view={z:1,tx:0,ty:0}, following=true;
+const said=new Set();
+
+// ---- 位置合わせ（緯度経度 → 地図の位置）：除雪マップと同じ計算 ----
+function geoFit(P){ if(!P||P.length<2) return null; const n=P.length;
+  const lat0=P.reduce((s,p)=>s+p.lat,0)/n, lng0=P.reduce((s,p)=>s+p.lng,0)/n, kx=111320*Math.cos(lat0*Math.PI/180), ky=110540;
+  const W=(lat,lng)=>[(lng-lng0)*kx, -(lat-lat0)*ky];
+  const ws=P.map(p=>W(p.lat,p.lng)), wm=[0,1].map(j=>ws.reduce((s,w)=>s+w[j],0)/n), zm=[P.reduce((s,p)=>s+p.x,0)/n, P.reduce((s,p)=>s+p.y,0)/n];
+  let ar=0, ai=0, den=0;
+  P.forEach((p,k)=>{ const u=ws[k][0]-wm[0], v=ws[k][1]-wm[1], X=p.x-zm[0], Y=p.y-zm[1]; ar+=X*u+Y*v; ai+=Y*u-X*v; den+=u*u+v*v; });
+  if(den<1) return null; ar/=den; ai/=den;
+  const f=(lat,lng)=>{ const w=W(lat,lng), u=w[0]-wm[0], v=w[1]-wm[1]; return [zm[0]+ar*u-ai*v, zm[1]+ai*u+ar*v]; };
+  let err=0; P.forEach(p=>{ const q=f(p.lat,p.lng); err+=Math.hypot(q[0]-p.x,q[1]-p.y); });
+  const pxm=Math.hypot(ar,ai);   // 1m が何 px か
+  const inv=(x,y)=>{ const X=x-zm[0], Y=y-zm[1], d2=ar*ar+ai*ai, u=(ar*X+ai*Y)/d2+wm[0], v=(-ai*X+ar*Y)/d2+wm[1]; return [lat0-v/ky, lng0+u/kx]; };   // 地図 → 緯度経度（障害物の印用）
+  return {f, inv, pxm, ar, ai, err:err/n/pxm, span:Math.max(...ws.map(a=>Math.max(...ws.map(b=>Math.hypot(a[0]-b[0],a[1]-b[1])))))}; }
+// 位置合わせの点：携帯で2点以上合わせてあればそれ、なければパソコンの除雪マップで合わせた点（書き出しに入っている）
+function phoneCal(){ return ST.get("cal:"+MK(), null)||[]; }
+function calPts(){ const p=phoneCal(); if(p.length>=2 || calMode) return p.length||!(DATA&&DATA.geo&&DATA.geo.length)?p:DATA.geo.slice(); return (DATA&&DATA.geo&&DATA.geo.length>=2)?DATA.geo:p; }
+function calSource(){ const p=phoneCal(); return p.length>=2?"携帯":(DATA&&DATA.geo&&DATA.geo.length>=2?"パソコン":"なし"); }
+function refit(){ fit=geoFit(calPts()); }
+const PXM=()=>fit?fit.pxm:(DATA?DATA.w/700:1);   // 位置合わせ前は地図の幅を約700mと仮定（テスト用）
+const toM=px=>px/PXM();
+function fmtM(m){ return m<1000?Math.round(m/5)*5+"m":(m/1000).toFixed(1)+"km"; }
+// 地図の上の向き → 方角（北・北東…）。位置合わせの回転を考える
+function compass(dx,dy){ let u=dx, v=dy; if(fit){ const d2=fit.ar*fit.ar+fit.ai*fit.ai; u=(fit.ar*dx+fit.ai*dy)/d2; v=(-fit.ai*dx+fit.ar*dy)/d2; }
+  const b=(Math.atan2(u,-v)*180/Math.PI+360)%360; return ["北","北東","東","南東","南","南西","西","北西"][Math.round(b/45)%8]; }
+let navMode=ST.get("mode","route");   // "route"＝道順パターン／"house"＝家を回るパターン
+
+// ---- 道順をつなぐ ----
+function buildPath(){
+  SEGS=[]; let s=0, last=null;
+  DATA.routes.forEach(r=>{ r.segs.forEach((g,gi)=>{
+    const pts=g.pts;
+    if(last && gi===0){ const a=last, b=pts[0], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L>0.5){ SEGS.push({a,b,s0:s,L,route:r.no,plow:null,move:true}); s+=L; } }
+    for(let i=0;i<pts.length-1;i++){ const a=pts[i], b=pts[i+1], L=Math.hypot(b[0]-a[0],b[1]-a[1]); if(L<0.01) continue; SEGS.push(g.plow==="mv"?{a,b,s0:s,L,route:r.no,plow:null,move:true}:{a,b,s0:s,L,route:r.no,plow:g.plow,first:i===0&&gi===0}); s+=L; }   // 12/06-8：mv＝離れた道への移動（線なし）
+    last=pts[pts.length-1]; }); });
+  TOTAL=s;
+  // 家：道順の線のいちばん近い所（最初に通る所）
+  const near=25*PXM()>18?25*PXM():18;
+  STOPS=DATA.stops.map((h,i)=>{ let best=null, bd=1e9, firstS=null;
+      for(const g of SEGS){ if(g.move) continue; const q=proj(g,h.x,h.y); if(q.d<bd){ bd=q.d; best=q.s; } if(q.d<near && firstS==null) firstS=q.s; }
+      return Object.assign({id:i, s:firstS!=null?firstS:best, far:bd>near*2.5}, h); })
+    .sort((a,b)=>a.s-b.s);
+}
+function proj(g,x,y){ const dx=g.b[0]-g.a[0], dy=g.b[1]-g.a[1]; let t=((x-g.a[0])*dx+(y-g.a[1])*dy)/(g.L*g.L); t=Math.max(0,Math.min(1,t));
+  const px=g.a[0]+dx*t, py=g.a[1]+dy*t; return {d:Math.hypot(x-px,y-py), s:g.s0+Math.min(g.L*t,g.L-1e-6), x:px, y:py}; }   /* 12/20-4：区間の終わりちょうどだと次の区間（次のルート）と見なされたので、ほんの少し手前に */
+function segAt(s){ if(!SEGS.length){ const c=DATA?[DATA.w/2,DATA.h/2]:[0,0]; return {a:c,b:c,s0:0,L:1,route:0,plow:null,move:true}; }   // 12/12-2：道順0本（家だけのデータ）でも止まらない
+  let lo=0, hi=SEGS.length-1; while(lo<hi){ const m=(lo+hi+1)>>1; if(SEGS[m].s0<=s) lo=m; else hi=m-1; } return SEGS[lo]; }
+function pointAt(s){ const g=segAt(Math.max(0,Math.min(TOTAL,s))); const t=Math.max(0,Math.min(1,(s-g.s0)/g.L)); return [g.a[0]+(g.b[0]-g.a[0])*t, g.a[1]+(g.b[1]-g.a[1])*t]; }
+function routeStart(no){ const g=SEGS.find(g=>g.route===no && !g.move); return g?g.s0:0; }
+function routeTalk(no){ const q=(DATA.plows||{})[firstPlow(no)]; return "ルート"+no+(q?"、プラウ "+(q.say||q.nm):""); }
+function firstPlow(no){ const g=SEGS.find(g=>g.route===no && !g.move); return g?g.plow:null; }
+
+// 現在地から道順の上の位置を決める：今の位置より少し後ろ〜先の範囲だけ探す（行き帰りで同じ道を通るため）
+// ボタンでルートを選んだあとは、そのルートが終わるまで他のルートへ飛ばない（同じ道を別のルートでも通るため）
+let lockRoute=null;
+function setLock(no){ lockRoute=no; ST.set(CK("lock"),no); }
+function locate(x,y,global){
+  const back=40*PXM(), fwd=global?TOTAL:250*PXM(); let best=null; const cand=[];
+  /* 12/20-4：ルートは自分で ◀▶・一覧で変えるまで、いつも今のルートだけを探す（近くの別のルートへ勝手に変わっていた、SAB） */
+  const lk=lockRoute!=null?lockRoute:segAt(prog).route;
+  for(const g of SEGS){ if(!global && (g.s0+g.L<prog-back || g.s0>prog+fwd)) continue; if(!global && g.route!==lk) continue;
+    const q=proj(g,x,y); cand.push(q); if(!best||q.d<best.d) best=q; }
+  // 往復で同じ道を2回通るときは、いちばん近い道の候補（15m 以内）のうち、道順で今の位置にいちばん近い方（＝先に通る方）にする
+  if(!global && best){ const tol=best.d+15*PXM(); let bc=1e18;
+    cand.forEach(q=>{ if(q.d>tol) return; const c=q.s>=prog? q.s-prog : (prog-q.s)*2; if(c<bc){ bc=c; best=q; } }); }
+  // （12/20-4 からは、ルートの終わりでも固定のまま）
+  return best; }
+
+// ---- 声 ----
+// 声の読み方（Google の声は漢字を音読みしがちなので、読むときだけひらがなに。画面の文字はそのまま）
+const YOMI=[["この先","このさき"],["縁石","えんせき"],["段差","だんさ"],["北東","ほくとう"],["南東","なんとう"],["南西","なんせい"],["北西","ほくせい"],["道モード","みちモード"],["道順","みちじゅん"],["家モード","いえモード"],["全部の家","ぜんぶのいえ"],["戻す家","もどすいえ"],["済みました","すみました"],["未に戻す","みじっしにもどす"],["未実施","みじっし"],["済","すみ"],["未","みじっし"],["次は","つぎは"],["北を上","きたをうえ"],["向きを上","むきをうえ"],["進む","すすむ"],["北へ","きたへ"],["東へ","ひがしへ"],["南へ","みなみへ"],["西へ","にしへ"],["最後","さいご"],["最初","さいしょ"],["声の案内","こえのあんない"]];
+function yomi(t){ t=String(t); for(const [k,v] of YOMI) t=t.split(k).join(v); return t; }
+// 12/06-34：Android の Chrome は声の順番待ちが止まったまま次の声を出さないことがある → 止まっていたら取り消してから話す。
+// 話す前に作った声を捨てられないよう SAYQ に持っておく。声のエラーは画面の下に小さく出す（原因を調べるため）
+const SAYQ=[];
+function say(t){ if(voiceOn&&window.speechSynthesis) setTimeout(()=>sayNow(t),50); }   /* 12/27-1：先に画面を変えてから話す */
+function sayNow(t){
+  try{ const ss=speechSynthesis; if(ss.paused) ss.resume(); if(ss.pending && !ss.speaking) ss.cancel();
+    const u=new SpeechSynthesisUtterance(yomi(t)); u.lang="ja-JP"; u.rate=1.05; u.volume=1;
+    u.onend=()=>{ const i=SAYQ.indexOf(u); if(i>=0) SAYQ.splice(i,1); };
+    u.onerror=e=>{ const i=SAYQ.indexOf(u); if(i>=0) SAYQ.splice(i,1); if(e.error!=="interrupted"&&e.error!=="canceled"&&e.error!=="not-allowed") voiceErr(e.error); };
+    SAYQ.push(u); if(SAYQ.length>20) SAYQ.shift(); ss.speak(u); }catch(e){ voiceErr(e.message); } }
+function voiceErr(m){ let b=document.getElementById("vErr"); if(!b){ b=document.createElement("div"); b.id="vErr"; b.style.cssText="position:fixed;left:8px;right:8px;bottom:90px;z-index:99998;background:#ffd84d;color:#111;border-radius:8px;padding:6px 10px;font-size:14px;font-weight:800;text-align:center"; b.onclick=()=>b.remove(); document.body.appendChild(b); } b.textContent="🔇 声が出ませんでした（"+m+"）タップで消す"; }
+// 12/06-33：確認の画面（confirm）を閉じた直後に話すと Android で声が出ないことがあるので、少し待ってから話す
+function sayLater(t,ms){ setTimeout(()=>say(t),ms||700); }
+function sayOnce(key,t){ if(said.has(key)) return; said.add(key); say(t); }
+
+// ---- 画面 ----
+const vp=$("vp"), world=$("world"), rv=$("rv"), ov=$("ov"), img=$("mapImg");
+// 地図の向き：north＝北が上／head＝進む向きが上（現在地を中心に地図を回す）
+let orient=ST.get("orient","north"), headAng=0;
+/* 12/21-16：地図を指で動かしても「全体図」「現在地」の選択は外さない（SAB）。動かしている間と指を離して8秒はその場所のまま、そのあと選んでいる方へ自動で戻る（ボタンを押せばすぐ戻る） */
+let userPan=0; const PAN_HOLD=8000; const panning=()=>userPan&&Date.now()-userPan<PAN_HOLD;
+setInterval(()=>{ if(!userPan||panning()||ptrs.size) return; userPan=0; if(!DATA) return; if(allOn){ fitAll(); draw(); } else if(following){ const p=here||pointAt(prog); centerOn(p[0],p[1]); draw(); } },1000);
+function rotated(){ return orient==="head" && following && here && !calMode && !panning(); }
+function placeNorth(){ const G=$("obsBtn"), nb=$("north"); nb.style.left="10px"; nb.style.top=(G.offsetTop+G.offsetHeight+8)+"px"; }
+function applyView(){ const r=vp.getBoundingClientRect(), nb=$("north");
+  if(rotated()){ world.style.transform=`translate(${r.width/2}px,${r.height*0.68}px) rotate(${-headAng}deg) scale(${view.z}) translate(${-here[0]}px,${-here[1]}px)`;
+    nb.style.display="flex"; placeNorth(); nb.firstChild.style.transform=`rotate(${-headAng - northOffset()}deg)`; }
+  else { world.style.transform=`translate(${view.tx}px,${view.ty}px) scale(${view.z})`; nb.style.display="none"; } }
+// 地図の上が真北からどれだけ回っているか（位置合わせから）
+function northOffset(){ if(!fit) return 0; return Math.atan2(-fit.ai, fit.ar)*180/Math.PI; }
+function centerOn(x,y){ if(allOn){ allOn=false; updFollow(); } const r=vp.getBoundingClientRect(); view.tx=r.width/2-x*view.z; view.ty=r.height*0.58-y*view.z; applyView(); }
+function fitAll(){ const r=vp.getBoundingClientRect(); view.z=Math.min(r.width/DATA.w, r.height/DATA.h); view.tx=(r.width-DATA.w*view.z)/2; view.ty=(r.height-DATA.h*view.z)/2; applyView(); }
+/* 12/27-3：コックピット画面の地図。明るさだけを逆にする（白い地 → 黒、色の種類は残す）。読み込んだ時に1回だけ作るので、走っている間は重くならない */
+let CKON=ST.get("cockpit",true), ckKey=0;
+const ckRGB=(r,g,b)=>{ const k=255-Math.max(r,g,b)-Math.min(r,g,b), f=v=>Math.round(10+(v+k)*.86); return [f(r),f(g),f(b)]; };
+/* 黒い地に青・暗い赤は見えにくいので、道の線とプラウの色は明るい青・明るい赤に */
+const ckLine=t=>CKON?t.replace(/#1f6fe0/gi,"#4f9dff").replace(/#e8302a/gi,"#ff4b42"):t;
+const ckStr=(t,up=0)=>CKON?String(t||"").replace(/#([0-9a-f]{6}|[0-9a-f]{3})\b/gi,(m,h)=>{ if(h.length===3) h=[...h].map(x=>x+x).join(""); return "rgb("+ckRGB(...[0,2,4].map(i=>parseInt(h.slice(i,i+2),16))).map((v,i,q)=>Math.max(...q)>90?Math.round(v+(255-v)*up):v)+")"; }):t||"";
+function ckMap(){ document.body.classList.toggle("ck",CKON); rvKey=null; const src=DATA.img, key=++ckKey; if(!CKON){ img.src=src; return; }
+  img.removeAttribute("src"); const im=new Image(); im.onload=()=>{ if(key!==ckKey) return; const c=document.createElement("canvas"); c.width=im.naturalWidth; c.height=im.naturalHeight; const x=c.getContext("2d"); x.drawImage(im,0,0);
+    const D=x.getImageData(0,0,c.width,c.height), a=D.data; for(let i=0;i<a.length;i+=4){ const q=ckRGB(a[i],a[i+1],a[i+2]); a[i]=q[0]; a[i+1]=q[1]; a[i+2]=q[2]; } x.putImageData(D,0,0);
+    c.toBlob(b=>{ if(key!==ckKey) return; const u=URL.createObjectURL(b); img.onload=()=>{ URL.revokeObjectURL(u); img.onload=null; }; img.src=u; }); }; im.onerror=()=>{ img.src=src; }; im.src=src; }
+function colorOf(s){ const c=DATA.colors&&DATA.colors[s.c]; return c?c.edge:"#14632a"; }
+// 家の番号の順（書き出しで番号順に並べてある）。始める家を選んだときはそこから回り、最後まで行ったら最初の番号へ
+function houseOrder(){ const a=STOPS.slice().sort((a,b)=>a.id-b.id); const st=ST.get("hstart:"+MK(),null); const k=a.findIndex(s=>s.id===st); return k>0?a.slice(k).concat(a.slice(0,k)):a; }
+// 12/06-7：順番で s の次の家（undone=true なら未実施の家だけ）
+function houseAfter(s,undone){ const o=houseOrder(), n=o.length, i=o.indexOf(s); for(let k=1;k<n;k++){ const t=o[(i+k)%n]; if(!undone||!doneH.has(t.id)) return t; } return null; }
+function setHcur(t){ hcur=t?t.id:null; if(t) ["n","a","go"].forEach(k=>said.delete(k+t.id)); saveProg(); }
+function setHouseStart(s){ ST.set("hstart:"+MK(),s.id); hcur=s.id; saveProg(); ["n","a","go"].forEach(k=>said.delete(k+s.id)); say((s.n?s.n+"番 ":"")+(s.t||"")+" から始めます"); render(); }
+/* 12/13-1：向かう家が済なら、その次の未実施の家（◀ 戻る・次 ▶ で済の家をわざと選んだときだけ、その家のまま）。前は済にした6番に赤い点滅・点線が残り続けた */
+let hcurPick=null;
+function nextStop(){ const c=hcur!=null&&STOPS.find(s=>s.id===hcur); if(c&&(!doneH.has(c.id)||hcurPick===c.id)) return c; if(c) return houseAfter(c,true); return houseOrder().find(s=>!doneH.has(s.id)); }   /* 12/12-10：道モードも家モードと同じ次の家 */
+/* 12/20-2：済で次の家へ移ったら、地図をその家が真ん中に来るように（SAB）。現在地ボタンで GPS について行くのに戻る */
+/* 12/21-33：家を ◀▶・済で次々選んでも、全体図・現在地の選択を外さない（SAB）。全体図＝全体図のまま（向かう家は赤い輪で点滅）、現在地＝縮尺はそのまま家を真ん中に（現在地ボタンで現在地へ戻る）、どちらでもない時は前どおり */
+function showHouse(t,keepZ){ if(allOn){ fitAll(); updFollow(); draw(); return; }
+  if(following){ userPan=Date.now()+1e12; updFollow(); const r=vp.getBoundingClientRect(); view.tx=r.width/2-t.x*view.z; view.ty=r.height*0.5-t.y*view.z; applyView(); draw(); return; }
+  if(!keepZ){ const z=stdZoom(); if(view.z<z) view.z=z; } centerOn(t.x,t.y); }
+function focusNext(){ const t=nextStop(); if(!t) return; showHouse(t); }
+function skipDoneHcur(s){ if(hcur===s.id){ hcurPick=null; setHcur(houseAfter(s,true)); } }
+/* 12/13-1：一覧で押した家を地図の真ん中に */
+function goHouse(s){ closeSheets(); setHcur(s); hcurPick=s.id; say((s.n?s.n+"番 ":"")+(s.t||"")+(doneH.has(s.id)?" 済":""));   /* 12/13-17：一覧で押した家を「向かう家」にもする（SAB） */ showHouse(s); render(); }
+
+// 道順の線（除雪マップで描いたそのままの線・矢印・番号）。今のルートだけ全体を点滅。ルートが変わったときだけ描き直す
+let rvKey=null;
+function hasRSvg(){ return !!(DATA&&DATA.routeSvg&&DATA.routeSvg.some(x=>x)); }   // 12/06-41：中身が全部空（除雪マップで道順を隠して書き出した）なら無いのと同じ
+function drawRoutes(){ const R=DATA&&DATA.routeSvg;
+  if(navMode==="house"){ if(rvKey!=="house"){ const HS=DATA&&DATA.houseSvg||{}; rv.innerHTML=(HS.num||"")+ckStr(HS.lab,.4); rvKey="house"; } return; }   // 12/06-42：家モードは道順の線を出さない（家の番号・名前だけ）
+  if(!hasRSvg()){ /* 古いデータ（版73以前）は家・道順の番号が画像の中なので分けられない */ if(rvKey!=="none"){ rv.innerHTML=""; rvKey="none"; } return; }
+  const cur=navMode==="route"&&SEGS.length?segAt(prog).route:0, key=navMode+cur; if(rvKey===key) return; rvKey=key;
+  // 番号が混ざらないように：道モードは家の番号を隠す、家モードは道順の番号を隠す（名前はどちらも出す）
+  const HS=DATA.houseSvg||{}, HM=navMode==="house";
+  let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r) return; if(i+1===cur) cu+=r.case+ckLine(r.line)+r.badge; /* 白い縁（halo）は黄色を隠すので今のルートには付けない（12/24-11） */ else { h+=ckStr(r.halo); c+=r.case; l+=ckLine(r.line); b+=r.badge; } });   // 今のルートは番号も一緒に点滅
+  /* 12/24-9：今のルートの線を黄色で縁取り、一緒に点滅（暗い運転席で分かるように、SAB）。外側に細い黒を付けて白い地図でも見える。太さ --ol は draw() で、どの縮尺でも画面で6px（SAB「全部太めに統一」） */
+  const cs=(R[cur-1]||{}).case||"", edge=(col,w)=>cs.replace(/stroke="#[^"]*"/g,'stroke="'+col+'"').replace(/stroke-width="([\d.]+)"/g,(m,v)=>'style="stroke-width:calc('+v+'px + '+w+' * var(--ol))"');
+  cu=edge("#1b1f24",2.5)+edge("#ffd400",2)+cu;
+  rv.innerHTML=h+c+l+`<g class="blink">${cu}</g>`+(HM?"":b)+(HM?(HS.num||""):"")+ckStr(HS.lab,.4); }
+/* 12/27-1：1回の操作で何度呼ばれても、描くのは次の画面に1回だけ */
+let drawQ=0;
+function draw(){ if(!drawQ) drawQ=requestAnimationFrame(()=>{ drawQ=0; if(DATA) drawNow(); }); }
+function drawNow(){
+  ov.innerHTML="";
+  const sw=1/view.z;   // 画面上で同じ太さに見せる
+  rv.style.setProperty("--ol",6*sw+"px"); drawRoutes();
+  $("noRoute").style.display=(navMode==="route"&&!hasRSvg())?"block":"none";   // 12/06-43：道順は除雪マップで描いた本物の絵だけ。無いデータは案内だけ出す
+  /* 12/13-1：済の家の灰色を大きく（SAB「丸が小さすぎる」）：道モード＝家の形全体を灰色、家モード＝番号の丸全体を灰色 */
+  drawDoneGray();
+  // 次の家：輪（家モード＝次に行く家、道モード＝道順で次に通る家。どちらも点滅）
+  const nx=nextStop();   // 道モードも番号順：家モードで済にしていない家のうち、いちばん若い番号（家モードの次の家と同じ）
+  if(nx && navMode==="house" && here){ const gl=el("g",{class:"blink"},ov); el("line",{x1:here[0],y1:here[1],x2:nx.x,y2:nx.y,stroke:CKON?"#ff6cf0":"#ff2d55","stroke-width":4*sw,"stroke-dasharray":`${10*sw} ${7*sw}`,"stroke-linecap":"round"},gl); }   /* 12/21-15：向かう家への赤い点線も点滅（SAB） */
+  // 家モードでは次の家の輪を点滅（中を薄く塗って目立たせる）
+  if(nx){ const H=true, gr=el("g",{class:"blink"},ov);
+    /* 12/21-21：向かう家の印は小さい方の輪1つだけ・線を細く（SAB「二重丸でなく円は一つ」） */
+    [[nx.x,nx.y],...(nx.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:16*sw,fill:CKON?"rgba(255,108,240,.25)":"rgba(255,45,85,.22)",stroke:CKON?"#ff6cf0":"#ff2d55","stroke-width":3.5*sw},gr)); }
+  /* 12/24-12：今のルートの番号の黄色い輪は、番号の丸にすき間なく付ける（丸の白い縁にも重ねる。間の白をなくして円を小さく、SAB）。太さは道の縁取りと同じ画面で6px・外に細い黒・同じ点滅。数字にはかぶせない */
+  if(navMode==="route" && SEGS.length && DATA.routeSvg){ const cr=DATA.routeSvg[(lockRoute!=null?lockRoute:segAt(prog).route)-1];
+    if(cr&&cr.badge){ const gy=el("g",{class:"blink"},ov);
+      for(const m of cr.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)"/g)) [["#1b1f24",7.5],["#ffd400",6]].forEach(([c,w])=>el("circle",{cx:+m[1],cy:+m[2],r:+m[3]*.91+w/2*sw,fill:"none",stroke:c,"stroke-width":w*sw},gy)); } }
+  // 道順の上の自分の位置
+  if(navMode==="route"){ const pp=pointAt(prog); el("circle",{cx:pp[0],cy:pp[1],r:5*sw,fill:"#fff",stroke:"#111","stroke-width":2*sw},ov); }
+  // 位置合わせの点
+  if(calMode) calPts().forEach(p=>el("circle",{cx:p.x,cy:p.y,r:9*sw,fill:"#8a3fd1",stroke:"#fff","stroke-width":2*sw},ov));
+  obsDraw(sw);   // 12/10-1：障害物の印
+  // 現在地（青い丸＋向き）
+  if(here){ if(acc&&fit) el("circle",{cx:here[0],cy:here[1],r:Math.max(acc*PXM(),4*sw),fill:"rgba(29,99,201,.15)",stroke:"rgba(29,99,201,.5)","stroke-width":1*sw},ov);
+    const g=el("g",{transform:`translate(${here[0]} ${here[1]})`},ov);
+    if(herePrev){ const a=Math.atan2(here[1]-herePrev[1],here[0]-herePrev[0])*180/Math.PI+90; el("path",{d:`M0 ${-20*sw} L${10*sw} ${8*sw} L0 ${3*sw} L${-10*sw} ${8*sw} Z`,fill:CKON?"#fff":"#1d63c9",stroke:CKON?"#05090a":"#fff","stroke-width":2*sw,transform:`rotate(${a})`},g); }
+    else el("circle",{r:9*sw,fill:CKON?"#fff":"#1d63c9",stroke:CKON?"#05090a":"#fff","stroke-width":3*sw},g); }
+}
+
+// ---- 12/13-1：済の家を灰色に ----
+// 家の形（除雪マップ版 12/13-207 の書き出しから stops[].sh に入る）：{d:建物の形} か {r:[中心x,中心y,幅,高さ,角度]}
+function shapeSvg(sh,attr){ return (sh||[]).map(o=>o.d?`<path d="${o.d}" ${attr}/>`:o.r?`<rect x="${o.r[0]-o.r[2]/2}" y="${o.r[1]-o.r[3]/2}" width="${o.r[2]}" height="${o.r[3]}" transform="rotate(${o.r[4]||0} ${o.r[0]} ${o.r[1]})" ${attr}/>`:"").join(""); }
+// 家モードの番号の丸（書き出しの houseSvg.num の丸。拡大 scale も入れた半径）
+let NUMC=null;
+function numCircles(){ if(NUMC) return NUMC; NUMC=[]; const HS=DATA&&DATA.houseSvg; if(!HS||!HS.num) return NUMC;
+  const g=document.createElementNS(NS,"g"); g.innerHTML=HS.num;
+  g.querySelectorAll("circle").forEach(c=>{ let sc=1; const m=/scale\(([-\d.]+)\)/.exec((c.parentNode&&c.parentNode.getAttribute&&c.parentNode.getAttribute("transform"))||""); if(m) sc=+m[1]; NUMC.push({x:+c.getAttribute("cx"),y:+c.getAttribute("cy"),r:+c.getAttribute("r")*sc}); });
+  return NUMC; }
+function drawDoneGray(){ const H=navMode==="house", g=el("g",{},ov); let h="";
+  STOPS.forEach(s=>{ if(!doneH.has(s.id)) return; const pts=[[s.x,s.y],...(s.more||[])];
+    /* 12/21-15：済の家は薄い灰色で目立たなく（SAB）。家の形も薄い灰色でおおって色を消す */
+    if(s.sh&&s.sh.length) h+=shapeSvg(s.sh,'fill="'+(CKON?"#2a302e":"#d9dcdf")+'" fill-opacity=".92" stroke="'+(CKON?"#56605c":"#b9bdc2")+'" stroke-width="'+(1/view.z)+'"');
+    if(H){ pts.forEach(([x,y])=>{ let c=null, bd=3; numCircles().forEach(q=>{ const d=Math.hypot(q.x-x,q.y-y); if(d<bd){ bd=d; c=q; } }); const r=c?c.r*1.06:13;
+        h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${CKON?"#56605c":"#c3c7cc"}" stroke="#fff" stroke-width="${r*0.09}"/>`;
+        if(s.n) h+=`<text x="${x}" y="${y+r*0.36}" font-size="${r}" font-weight="900" text-anchor="middle" fill="#f4f5f6">${esc(s.n)}</text>`; }); }
+    /* 12/13-13：道モードの済（SAB「灰色ではなく消えてしまう」＝薄い灰色が地図のふつうの建物と同じに見えた）→ 濃い灰色＋白い ✓ の丸（画面で見える大きさ） */
+    else { const sw=1/view.z, r=8*sw;   /* 12/21-15：道モードの✓の丸も画面で8pxの薄い灰色に（目立たなく） */
+      pts.forEach(([x,y])=>{ h+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${CKON?"#56605c":"#c3c7cc"}" fill-opacity=".9" stroke="#fff" stroke-width="${1.5*sw}"/><path d="M${x-r*.45} ${y+r*.02} L${x-r*.1} ${y+r*.38} L${x+r*.5} ${y-r*.35}" fill="none" stroke="#fff" stroke-width="${r*.26}" stroke-linecap="round" stroke-linejoin="round"/>`; }); } });
+  g.innerHTML=h; }
+// 押した所（地図の座標）が家の形の中か
+function inShape(sh,x,y){ return (sh||[]).some(o=>{ if(o.r){ const [cx,cy,w,hh,a]=o.r, t=-(a||0)*Math.PI/180, dx=x-cx, dy=y-cy, u=dx*Math.cos(t)-dy*Math.sin(t), v=dx*Math.sin(t)+dy*Math.cos(t); return Math.abs(u)<=w/2&&Math.abs(v)<=hh/2; }
+  if(o.d){ let hit=false; o.d.replace(/M([-\d.]+)[ ,]([-\d.]+)h([-\d.]+)v([-\d.]+)/g,(m,a,b,w,hh)=>{ const X=+a,Y=+b,W=+w,HH=+hh; if(x>=Math.min(X,X+W)&&x<=Math.max(X,X+W)&&y>=Math.min(Y,Y+HH)&&y<=Math.max(Y,Y+HH)) hit=true; return m; }); return hit; } return false; }); }
+
+// ==== 12/10-1：障害物の印（マンホール・グレーチングなど）。Apps Script で事務所・ほかの携帯と共有 ====
+// 種類と見た目（デザインは後で SAB が決める。ここを書き換えれば全部変わる）
+const OBS_TYPES=[
+  {k:"manhole", t:"マンホール", icon:"M", c:"#1d63c9"},
+  {k:"grating", t:"グレーチング", icon:"G", c:"#c62828"},
+  {k:"curb",    t:"縁石・段差", icon:"段", c:"#7b3fc4"},
+  {k:"other",   t:"その他",     icon:"!", c:"#ff8c00"},
+  {k:"pole_m",  t:"金属製ポール", icon:"", c:"#e02020"},   /* 12/12-7：目印ポールも同じ仕組みで付ける（SAB）。赤い丸＝金属製、オレンジの丸＝竹製。知らせ（声・点滅）はしない、地図にはいつも全部出す */
+  {k:"pole_b",  t:"竹製ポール",   icon:"", c:"#ff8c00"} ];
+const isPole=k=>k==="pole_m"||k==="pole_b";
+// 12/11-6：印のデザイン（SAB 決定 2026-12-11：マンホール＝青い丸、グレーチング＝赤い四角の格子、縁石・段差＝紫の三角、その他＝オレンジのひし形）。除雪マップにも同じものがある
+const OBS_ICON=(()=>{ const t=(x,y,f)=>'<text y="'+y+'" text-anchor="middle" font-size="'+f+'" font-weight="900" fill="#fff">'+x+'</text>'; return {
+  manhole:'<circle r="18" fill="#fff"/><circle r="15" fill="#1d63c9" stroke="#0b2f6b" stroke-width="2"/>'+t("M",6.5,18),
+  grating:'<rect x="-18" y="-18" width="36" height="36" rx="4" fill="#fff"/><rect x="-15" y="-15" width="30" height="30" rx="2" fill="#d62828" stroke="#7d0f0f" stroke-width="2"/><path d="M-5 -13V13M5 -13V13M-13 -5H13M-13 5H13" fill="none" stroke="#fff" stroke-width="3"/>',
+  curb:'<path d="M0 -20L20 15H-20Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M0 -18L18 13H-18Z" fill="#7b3fc4" stroke="#43207a" stroke-width="2" stroke-linejoin="round"/>'+t("段",10,15),
+  other:'<path d="M0 -21L21 0L0 21L-21 0Z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M0 -18L18 0L0 18L-18 0Z" fill="#ff8c00" stroke="#8a4b00" stroke-width="2" stroke-linejoin="round"/>'+t("!",8,23),
+  pole_m:'<circle r="16" fill="#fff"/><circle r="13" fill="#e02020" stroke="#7d0f0f" stroke-width="2"/>',
+  pole_b:'<circle r="16" fill="#fff"/><circle r="13" fill="#ff8c00" stroke="#8a4b00" stroke-width="2"/>' }; })();
+/* 12/12-6：地図に出す印は、ルートの線と同じくらいの大きさ（地図と一緒に拡大・縮小）のシンプルな形（SAB）。色は種類ごと：マンホール＝青い丸、グレーチング＝赤い四角、縁石・段差＝紫の三角、その他＝オレンジのひし形。白いふちで地図から浮かせる。種類を選ぶボタンは上の大きい絵のまま */
+const OBS_ICON_S={
+  manhole:'<circle r="4.6" fill="#1d63c9" stroke="#fff" stroke-width="1.3"/>',
+  grating:'<rect x="-4.2" y="-4.2" width="8.4" height="8.4" fill="#d62828" stroke="#fff" stroke-width="1.3"/>',
+  curb:'<path d="M0 -5.4L5 3.8H-5Z" fill="#7b3fc4" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>',
+  other:'<path d="M0 -5.6L5.6 0L0 5.6L-5.6 0Z" fill="#ff8c00" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>',
+  pole_m:'<circle r="4.6" fill="#e02020" stroke="#fff" stroke-width="1.3"/>',
+  pole_b:'<circle r="4.6" fill="#ff8c00" stroke="#fff" stroke-width="1.3"/>' };
+const obsType=k=>OBS_TYPES.find(t=>t.k===k)||OBS_TYPES.find(t=>t.k==="other");   /* 12/12-7：知らない種類は「その他」 */
+// 12/11-4：名前が別の種類の決まった名前のまま（種類だけ変えた）なら、今の種類の名前にする
+const obsNm=(name,k)=>{ const n=String(name||"").trim(), T=obsType(k); return !n||OBS_TYPES.some(x=>x.t===n)?T.t:n; };
+let OBS=ST.get("obs",[]);            // 印の一覧（緯度経度で持つ＝どの号車の地図にも出る）
+let OBSQ=ST.get("obsQ",[]);          // まだ送れていない変更（電波が無い所でも付けられる）
+let obsTapMode=false, obsCur=null, obsSyncAt=ST.get("obsSyncAt",0), obsErr="";
+const obsApi=()=>ST.get("obsApi",""), obsKey=()=>ST.get("obsKey","");
+// リンクの #obs=URL&ok=合言葉 で設定（事務所から配る）
+(()=>{ try{ const q=new URLSearchParams(location.hash.slice(1)); if(q.get("obs")){ ST.set("obsApi",q.get("obs")); if(q.get("ok")) ST.set("obsKey",q.get("ok")); history.replaceState(null,"",location.pathname+location.search); } }catch(e){} })();
+function obsSave(){ ST.set("obs",OBS); ST.set("obsQ",OBSQ); }
+function obsXY(o){ if(!fit||!isFinite(o.lat)||!isFinite(o.lng)) return null; return fit.f(o.lat,o.lng); }
+// 12/12-5：地図が見づらいので、出すのは「進む方向でいちばん近い印」1つ＋点滅中の印だけ（SAB）。
+// 向きがまだ分からないときはいちばん近い印。「地図をタップして付ける」の間は全部出す（同じ所に二重に付けないため）
+/* 12/12-8：障害物の出し方を「⚠ 印」の画面で選ぶ（SAB）：all＝全部／near1＝進む方向のいちばん近い1つ（前からの出し方）／close＝近づいて知らせている間だけ（10m） */
+const OBS_VIEWS=[["all","全部"],["near1","進む方向の1つ"],["close","近づいた時だけ"]];
+/* 12/27-7：20m 以内の印は向きや付けた直後に関係なく必ず出し、一度近づいた印は通り過ぎても出したまま（往復でまた通る、SAB）。声と点滅は今までどおり進む方向だけ */
+const obsSeen=new Set();   // 一度 20m 以内に近づいた印
+function obsShown(){ if(obsTapMode) return OBS; const vm=ST.get("obsView","near1"), poles=ST.get("showPoles",true); let best=null, bd=1e18;
+  const out=OBS.filter(o=>{ if(isPole(o.type)) return poles; if(vm==="all") return true; const p=here&&obsXY(o); if(!p) return obsSeen.has(o.id); const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); if(vm==="near1"&&d<bd&&!(OBN.get(o.id)||{}).passed&&obsAhead(p,d)){ bd=d; best=o; } if(d<=OBS_NEAR) obsSeen.add(o.id); return obsSeen.has(o.id); });
+  if(best&&!out.includes(best)) out.push(best); return out; }
+function obsDraw(sw){ if(!DATA||!OBS.length) return; const g=el("g",{},ov);
+  obsShown().forEach(o=>{ const p=obsXY(o); if(!p||p[0]<-50||p[1]<-50||p[0]>DATA.w+50||p[1]>DATA.h+50) return; const T=obsType(o.type), s=sw*1.25;
+    const bl=obsBlink(o), m=el("g",{transform:`translate(${p[0]} ${p[1]})`},g);
+    if(bl){ m.setAttribute("class","obsBl"); el("circle",{r:11,fill:"rgba(214,40,40,.28)",stroke:"#d62828","stroke-width":2.2},m); }
+    { const ic=el("g",{},m); ic.innerHTML=OBS_ICON_S[T.k]; }
+    /* 12/12-6：名前は地図に出さない（シンプルに。印を押すと見られる） */ }); }
+// ---- 12/11-4：障害物に近づいたら知らせる（10m 手前で（12/12-1 で 30→10）声「この先、マンホール」＋印を点滅。通り過ぎたら点滅を止める）----
+const OBS_NEAR=20, OBS_REARM=60, OBS_PASS=12;   // 12/12-1：30m→10m、12/13-1：遅すぎるので 10m→20m（SAB）。知らせる距離／ここまで離れたら次にまた知らせる／最も近づいてからこれだけ離れたら通り過ぎた（m）
+const OBN=new Map();   // 印ごとの状態 id → {at:声を出した時刻, min:いちばん近づいた距離, max:通り過ぎてからの最大, passed}
+function obsTalk(o){ const t=obsType(o.type), n=obsNm(o.name,o.type), w=t.t.replace("・","、"); if(n===t.t) return t.k==="other"?"障害物":w;
+  return t.k==="other"||t.t.split("・").some(x=>n.includes(x))?n:w+"、"+n; }
+// 12/11-5：進む方向にある印だけ知らせる。6m 動くごとに進む向きを出す（ゆっくりでも効く、バックなら後ろが進む方向）。向きがまだ分からない間は全部知らせる
+const OBS_ANG=45, OBS_STEP=6; let obsA=null;   // 進む向きから左右何度まで／向きを出す間隔（m）／{data,x,y,dir}
+function obsDir(){ if(!obsA||obsA.data!==DATA){ obsA={data:DATA,x:here[0],y:here[1],dir:null}; return; }
+  const dx=here[0]-obsA.x, dy=here[1]-obsA.y, m=toM(Math.hypot(dx,dy)); if(m<OBS_STEP) return;
+  obsA={data:DATA,x:here[0],y:here[1],dir:m>150?null:Math.atan2(dy,dx)}; }
+function obsAhead(p,d){ if(!obsA||obsA.dir==null) return true; let a=Math.abs(Math.atan2(p[1]-here[1],p[0]-here[0])-obsA.dir)*180/Math.PI; if(a>180) a=360-a; return a<=(d<=10?100:OBS_ANG); }   // 10m 以内は角度がぶれるので横まで
+function obsNear(){ if(!here||!DATA||!fit) return; obsDir(); const talk=[], now=Date.now();
+  OBS.forEach(o=>{ if(isPole(o.type)) return; const p=obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); let n=OBN.get(o.id);
+    if(n&&d>OBS_REARM&&now-n.at>60000){ OBN.delete(o.id); n=null; }   // 十分離れて1分たったら、次に近づいたときまた知らせる
+    if(!n){ if(d<=OBS_NEAR&&obsAhead(p,d)){ OBN.set(o.id,{at:now,min:d,max:d,passed:false,d}); talk.push([d,obsTalk(o)]); } return; }
+    n.d=d;
+    if(!n.passed){ n.min=Math.min(n.min,d); if(d>n.min+OBS_PASS){ n.passed=true; n.max=d; } }
+    else { n.max=Math.max(n.max,d); if(d<n.max-OBS_PASS){ n.passed=false; n.min=d; } } });   // 引き返してきたら、声なしで点滅だけ
+  if(talk.length) say("この先、"+[...new Set(talk.sort((a,b)=>a[0]-b[0]).map(x=>x[1]))].join("、")); }
+const obsBlink=o=>{ const n=OBN.get(o.id); return !!n&&!n.passed&&n.d<=OBS_NEAR; };
+function obsQuiet(o){ const p=here&&obsXY(o); if(!p) return; const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); if(d<=OBS_NEAR) OBN.set(o.id,{at:Date.now(),min:d,max:d,passed:true,d}); }   // 今付けた・動かした印は、その場では知らせない
+function obsAt(e){ if(!fit||!OBS.length) return null; const r=vp.getBoundingClientRect(), mt=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=32;
+  obsShown().forEach(o=>{ /* 12/12-5：見えている印だけ押せる */ const p=obsXY(o); if(!p) return; const q=mt.transformPoint(new DOMPoint(p[0],p[1])); const d=Math.hypot(q.x-(e.clientX-r.left), q.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=o; } }); hitD=bd; return best; }
+function obsBarShow(){ $("obsBar").style.display=obsTapMode?"block":"none"; $("obsBtn").classList.toggle("wait",obsTapMode); if(DATA) render(); }   /* 12/12-5：タップで付ける間は印を全部出すので描き直す */
+function obsNewAt(x,y){ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } const [lat,lng]=fit.inv(x,y);
+  obsEdit({id:"o"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), car:CAR||"", type:"manhole", name:"", lat, lng, memo:"", by:CAR||"", isNew:true}); }
+function obsEdit(o){ obsCur=Object.assign({},o); closeSheets();
+  $("oeTitle").textContent=o.isNew?"⚠️ 新しい印":"⚠️ 印を直す";
+  const box=$("oeTypes"); box.innerHTML=""; OBS_TYPES.forEach(T=>{ const b=document.createElement("button"); b.innerHTML=`<svg width="34" height="34" viewBox="-23 -23 46 46" style="vertical-align:middle;margin-right:6px">${OBS_ICON[T.k]}</svg>${T.t}`; b.style.whiteSpace="nowrap"; b.style.padding="0 2px"; b.className=T.k===obsCur.type?"on":""; b.onclick=()=>{ obsCur.type=T.k; if($("oeName").value.trim()) $("oeName").value=obsNm($("oeName").value,T.k); [...box.children].forEach(c=>c.classList.toggle("on",c===b)); }; box.appendChild(b); });
+  $("oeName").value=o.name||""; $("oeMemo").value=o.memo||"";
+  $("oeDel").style.display=o.isNew?"none":""; $("oeMove").style.display=o.isNew?"none":"";
+  $("oeInfo").textContent=o.isNew?"":(o.by?"付けた人："+o.by+"　":"")+(o.at?new Date(o.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"");
+  $("obsEd").classList.add("on"); }
+function obsPut(op,o){ const it={id:o.id,car:o.car,type:o.type,name:o.name,lat:o.lat,lng:o.lng,memo:o.memo,by:o.by,at:o.at||Date.now()};
+  OBS=OBS.filter(x=>x.id!==o.id); if(op==="save") OBS.push(it);
+  OBSQ=OBSQ.filter(q=>q.item.id!==o.id); OBSQ.push({op,item:it}); if(op==="save") obsQuiet(it); else OBN.delete(o.id); obsSave(); render(); obsPush(); }
+$("oeSave").onclick=()=>{ const o=obsCur; if(!o) return; o.name=obsNm($("oeName").value,o.type); o.memo=$("oeMemo").value.trim(); obsPut("save",o); closeSheets(); sayLater(isPole(o.type)?"ポールを保存しました":"障害物を保存しました"); };
+$("oeMove").onclick=()=>{ const o=obsCur; if(!o) return; if(!here||!fit){ alert("現在地がまだ分かりません"); return; } if(!confirm("この印を今いる場所へ動かしますか？")) return; [o.lat,o.lng]=lastFix?[lastFix.latitude,lastFix.longitude]:fit.inv(here[0],here[1]); o.name=obsNm($("oeName").value,o.type); o.memo=$("oeMemo").value.trim(); obsPut("save",o); closeSheets(); };
+$("oeDel").onclick=()=>{ const o=obsCur; if(!o) return; if(!confirm("「"+(o.name||"障害物")+"」の印を消しますか？（ほかの携帯・事務所からも消えます）")) return; obsPut("del",o); closeSheets(); };
+$("oeClose").onclick=closeSheets; $("obsEd").addEventListener("click",e=>{ if(e.target.id==="obsEd") closeSheets(); });
+$("obsBtn").onclick=()=>{ if(obsTapMode){ obsTapMode=false; obsBarShow(); return; } obsSyncInfo(); closeSheets(); $("obsAdd").classList.add("on"); };
+$("oaClose").onclick=closeSheets; $("obsAdd").addEventListener("click",e=>{ if(e.target.id==="obsAdd") closeSheets(); });
+$("oaHere").onclick=()=>{ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } if(!lastFix&&!here){ alert("GPS で現在地がまだ分かりません"); return; }
+  const ll=lastFix?[lastFix.latitude,lastFix.longitude]:fit.inv(here[0],here[1]); const p=fit.f(ll[0],ll[1]); obsNewAt(p[0],p[1]); };
+$("oaTap").onclick=()=>{ closeSheets(); obsTapMode=true; obsBarShow(); };
+function poleBtnUI(){ const on=ST.get("showPoles",true), b=$("oaPoles"); b.innerHTML=`<svg width="22" height="22" viewBox="-12 -12 24 24" style="vertical-align:-4px;margin-right:4px"><circle cx="-4" r="5" fill="#e02020" stroke="#fff" stroke-width="1.3"/><circle cx="5" r="5" fill="#ff8c00" stroke="#fff" stroke-width="1.3"/></svg>ポール：${on?"表示中（押すと隠す）":"非表示（押すと出す）"}`; b.style.background=on?"#fff":"#e7e9ec"; }
+$("oaPoles").onclick=()=>{ ST.set("showPoles",!ST.get("showPoles",true)); poleBtnUI(); if(DATA) render(); };
+poleBtnUI();
+function obsViewUI(){ const box=$("oaView"), cur=ST.get("obsView","near1"); box.innerHTML=""; OBS_VIEWS.forEach(([k,t])=>{ const b=document.createElement("button"); b.textContent=t; b.className=k===cur?"on":""; b.onclick=()=>{ ST.set("obsView",k); obsViewUI(); if(DATA) render(); }; box.appendChild(b); }); }
+obsViewUI();
+$("obsBarX").onclick=()=>{ obsTapMode=false; obsBarShow(); };
+/* 12/17-2：今の地図の中にある障害物の総数と種類ごとの数（SAB）。ポールは別に数える（除雪マップの障害物レイヤーと同じ）。出し方（全部／1つ／近づいた時）に関係なく全部数える */
+function obsCntUI(){ const box=$("obsCnt"); if(!box) return; const inMap=DATA&&fit?OBS.filter(o=>{ const p=obsXY(o); return p&&p[0]>=-20&&p[1]>=-20&&p[0]<=DATA.w+20&&p[1]<=DATA.h+20; }):null, L=inMap||OBS;
+  const ob=L.filter(o=>!isPole(obsType(o.type).k)), pl=L.length-ob.length, all=OBS.filter(o=>!isPole(obsType(o.type).k)).length;
+  const kd=OBS_TYPES.map(T=>[T,L.filter(o=>obsType(o.type).k===T.k).length]).filter(x=>x[1]), row=(a,u)=>a.length?`<div class="kd">${a.map(([T,n])=>`<span><svg width="16" height="16" viewBox="-7 -7 14 14">${OBS_ICON_S[T.k]}</svg>${T.t} ${n}${u}</span>`).join("")}</div>`:"";
+  box.innerHTML=`<div class="tot">${inMap?"この地図の障害物":"障害物（全部の地図）"}<b>${ob.length}</b>個</div>`+row(kd.filter(([T])=>!isPole(T.k)),"個")
+    +(inMap?`<div class="sub">全部の地図の合計 ${all}個</div>`:"")+(pl?`<div class="pl">ポール（別に数えています）${pl}本</div>`+row(kd.filter(([T])=>isPole(T.k)),"本"):""); }
+function obsSyncInfo(){ obsCntUI(); const n=OBSQ.length; $("obsSync").textContent=!obsApi()?"共有はまだ設定されていません（メニューの「⚠️ 障害物の共有設定」）。印はこの携帯に残ります。":
+  (obsErr?"⚠ "+obsErr+"　":"")+(n?`まだ送れていない印：${n}件（電波が戻ったら自動で送ります）`:"共有：OK")+(obsSyncAt?"　最終 "+new Date(obsSyncAt).toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"}):""); }
+// サーバーと同期（送る→最新を受け取る）
+let obsBusy=false;
+async function obsPush(){ if(!obsApi()||obsBusy) return; obsBusy=true;
+  try{ while(OBSQ.length){ const q=OBSQ[0]; const r=await fetch(obsApi(),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:obsKey(),op:q.op,item:q.item})}); const j=await r.json();
+      if(!j.ok){ obsErr=j.err||"送れませんでした"; break; } OBSQ.shift(); obsErr=""; obsMerge(j.items); }
+  }catch(e){ obsErr="電波がないため送れていません"; }
+  obsBusy=false; obsSave(); obsSyncInfo(); render(); }
+function obsMerge(items){ if(!Array.isArray(items)) return; const pend=new Map(OBSQ.map(q=>[q.item.id,q]));
+  OBS=items.filter(it=>!pend.has(it.id)).concat([...pend.values()].filter(q=>q.op==="save").map(q=>q.item)); obsSyncAt=Date.now(); ST.set("obsSyncAt",obsSyncAt); }
+async function obsPull(){ if(!obsApi()||obsBusy) return; if(OBSQ.length){ await obsPush(); return; }   // 12/12-3：送り終わるまで待つ（設定の「保存」で結果を正しく出すため）
+  try{ const r=await fetch(obsApi()+(obsApi().includes("?")?"&":"?")+"k="+encodeURIComponent(obsKey())+"&t="+Date.now()); const j=await r.json(); if(j.ok){ obsErr=""; obsMerge(j.items); obsSave(); if(DATA) render(); } else obsErr=j.err||"読めませんでした"; }catch(e){ obsErr="電波がないため最新を受け取れていません"; } obsSyncInfo(); }
+setTimeout(obsPull,1500); setInterval(obsPull,60000); window.addEventListener("online",obsPull);
+$("mObsSet").onclick=()=>{ closeSheets(); $("osApi").value=obsApi(); $("osKey").value=obsKey(); $("osInfo").textContent=obsApi()?"今の設定でつながっています。直すときだけ書き換えてください。":"事務所からもらった URL と合言葉を入れてください。"; $("obsSet").classList.add("on"); };
+$("osClose").onclick=closeSheets;
+$("mLocSet").onclick=()=>{ closeSheets(); $("lcLink").value=""; locShow(); $("locSet").classList.add("on"); }; $("lcClose").onclick=closeSheets;
+$("lcSave").onclick=async()=>{ const h={}, v=$("lcLink").value.trim(), S=ST.get("locSet",null); if(!v){ if(S&&locErr!=="key"){ ST.set("locOff",false); locTick(); } locShow(); return; }   /* 12/27-9：一度つないだら、リンクなしでオンに戻せる */ v.slice(v.indexOf("#")+1).split("&").forEach(s=>{ const i=s.indexOf("="); if(i>0) try{ h[s.slice(0,i)]=decodeURIComponent(s.slice(i+1)); }catch(e){} });
+  if(!v.includes("#")||!h.k||!/^[\w-]{20,}$/.test(h.a||"")){ $("lcInfo").textContent="⚠ リンクが違います。事務所からもらったリンクを、最後まで全部貼り付けてください。"; return; }
+  $("lcInfo").textContent="確かめています…"; try{ const j=await (await fetch("https://script.google.com/macros/s/"+h.a+"/exec?k="+encodeURIComponent(h.k)+"&mode=days",{signal:AbortSignal.timeout(20000)})).json();
+    if(!j.ok){ $("lcInfo").textContent=j.err==="key"?"⚠ 合言葉が違います。":"⚠ つながりません（"+j.err+"）"; return; } }catch(e){ $("lcInfo").textContent="⚠ つながりません。電波とリンクを確かめてください。"; return; }
+  ST.set("locSet",{a:h.a,k:h.k}); ST.set("locOff",false); locErr=""; locTry=0; $("lcLink").value=""; locShow(); $("lcInfo").textContent="✔ つながりました"; locTick(); };
+$("lcOff").onclick=()=>{ ST.set("locOff",true); locTick(); locShow(); };   /* リンクは覚えておく。緊急の知らせは送れる */
+$("osSave").onclick=async()=>{ const a=$("osApi").value.trim(), k=$("osKey").value.trim(); if(a&&!/^https:\/\/script\.google(usercontent)?\.com\//.test(a)){ alert("Apps Script の URL（https://script.google.com/…）を入れてください"); return; }
+  ST.set("obsApi",a); ST.set("obsKey",k); $("osInfo").textContent="つないでいます…"; obsErr=""; await obsPull(); $("osInfo").textContent=!a?"⚠ URL が入っていません。事務所からもらった URL と合言葉を入れて「保存」を押してください"+(OBSQ.length?"（送れていない印 "+OBSQ.length+"件）":""):obsErr?"⚠ "+obsErr+(OBSQ.length?"（送れていない印 "+OBSQ.length+"件）":""):OBSQ.length?"⚠ まだ送れていない印が "+OBSQ.length+"件あります":"✓ つながりました（障害物 "+OBS.length+"件、全部送ってあります）"; };   // 12/12-3：送れていない印があるのに「つながりました」と出ていた
+
+function updateTopHouse(){
+  const order=houseOrder(), nx=nextStop(), nDone=order.filter(s=>doneH.has(s.id)).length;
+  $("routeNo").textContent=`済 ${nDone}/${order.length}`;
+  if(nx && here && toM(Math.hypot(nx.x-here[0],nx.y-here[1]))<45) sayOnce("n"+nx.id,(nx.n?nx.n+"番 ":"")+(nx.t||""));
+  $("ahead").textContent="";
+  if(nx){ if(here) sayOnce("go"+nx.id,"次は "+(nx.n?nx.n+"番 ":"")+(nx.t||"")+"。"+compass(nx.x-here[0],nx.y-here[1])+"へ "+Math.round(toM(Math.hypot(nx.x-here[0],nx.y-here[1]))/10)*10+"メートル"); }
+  else sayOnce("alldone","全部の家が済みました");
+}
+function updateTop(){
+  if(navMode==="house"){ updateTopHouse(); return; }
+  if(!SEGS.length) return;
+  const g=segAt(prog), P=DATA.plows||{};
+  $("routeNo").textContent="ルート"+g.route;
+  /* 12/22-4：移動中の窓はやめ、移動中はこれから走るルートのプラウを出す（SAB） */
+  const pk=g.move?firstPlow(g.route):g.plow, pl=P[pk], rn=$("routeNo").style;
+  rn.setProperty("--pc",pl?ckLine(pl.c):"#fff"); rn.setProperty("--pt",pl&&pk!=="front"&&(!CKON||pk==="rv")?"#fff":"#111");   /* 12/23-11：プラウの窓はやめ、ルート番号の下地をプラウの色で塗る（SAB） */
+  /* 次のルートの声（80m 手前で「ネクスト ルートN」）。12/21-32 で次ルートの帯は出さなくなったので、帯の文字は作らない */
+  if(g.move){ if(toM(Math.max(0,routeStart(g.route)-prog))<80) sayOnce("r"+g.route,"ネクスト "+routeTalk(g.route)); }
+  else for(const h of SEGS){ if(h.s0<=prog) continue; if(h.s0>prog+80*PXM()) break; if(h.route!==g.route){ sayOnce("r"+h.route,"ネクスト "+routeTalk(h.route)); break; } }
+  /* 12/20-6・12/21-23：最後のルートを選んでいる間だけ、白地に赤い縁の「最終ルート」を点滅（SAB） */
+  $("ahead").textContent=isLastR(lockRoute!=null?lockRoute:g.route)?"最終ルート":"";
+  // ルートの声は1回だけ（手前で言っていれば、始まりでは言わない）
+  if(!g.move && toM(prog-routeStart(g.route))<15) sayOnce("r"+g.route, routeTalk(g.route));
+}
+function render(){ draw(); updateTop(); hBarUpd(); tBtnUpd(); if(typeof msUpd==="function") msUpd(); }   /* 12/12-15：選んでいる家の段 */
+/* 12/24-6：最後に家の済かルートを変えた時刻（CK("act")）。タコ終了の後も家の除雪は続くので、autoEnd はこの時刻からも3時間待つ（SAB） */
+function actStamp(){ const k=[...doneH].join()+"|"+lockRoute, o=ST.get(CK("act"),null); if(!o||o.k!==k) ST.set(CK("act"),{k,t:Date.now()}); }
+function saveProg(){ if(!MAPK) return; actStamp(); ST.set(CK("prog"),prog); ST.set(CK("doneH"),[...doneH]); ST.set(CK("hcur"),hcur); }
+
+
+// ---- 位置（GPS・テスト） ----
+function onPos(x,y,accuracy){
+  if(here && Math.hypot(x-here[0],y-here[1])>3*PXM()){ herePrev=here; const a=Math.atan2(x-here[0], -(y-here[1]))*180/Math.PI; let d=((a-headAng)%360+540)%360-180; headAng=headAng+d*0.6; } else if(!here) herePrev=null;
+  here=[x,y]; acc=accuracy; obsNear();
+  // 地図の外にいるとき（家で試したときなど）
+  const out=Math.max(-x, x-DATA.w, -y, y-DATA.h, 0);
+  if(out>0){ const cx=Math.min(DATA.w,Math.max(0,x)), cy=Math.min(DATA.h,Math.max(0,y)); const d=toM(Math.hypot(x-cx,y-cy));
+    $("warn").textContent=`現在地は地図の外です（地図の端から${compass(x-cx,y-cy)}へ 約${fmtM(d)}）`; $("warn").style.display="block"; render(); return; }
+  if(navMode==="house"){ $("warn").style.display="none"; if(following && !calMode && !panning()) centerOn(x,y); render(); return; }
+  const q=locate(x,y,false);
+  if(q && toM(q.d)<40){ if(q.s>prog-40*PXM()) prog=q.s; if(autoFollow){ autoFollow=false; following=true; updFollow(); } /* 12/20-4：ルートの終わりでも固定を外さない（次のルートへは自分で） */ $("warn").style.display="none"; saveProg(); }
+  else { const gq=locate(x,y,true); const d=q?toM(q.d):99; $("warn").innerHTML=lockRoute!=null?`ルート ${lockRoute} の${toM(prog-routeStart(lockRoute))<15?"始まり":"道"}まで 約${fmtM(toM(Math.hypot(pointAt(prog)[0]-x,pointAt(prog)[1]-y)))}`:`道順から ${fmtM(gq?toM(gq.d):d)} 離れています<div class="wTap">👆 押すと近くの道順から再開</div>`; $("warn").style.display=lockRoute!=null?"none":"block"; }   // 「ルートNの始まりまで 約○m」は出さない（ユーザー希望）
+  if(following && !calMode && !panning()) centerOn(x,y);
+  render();
+}
+let watchId=null;
+function startGPS(){
+  if(!navigator.geolocation){ $("gps").textContent="GPSなし"; return; }
+  if(watchId!=null) navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(p=>{
+    lastFix=p.coords; locFix(p); const a=Math.round(p.coords.accuracy);
+    $("gps").textContent=`GPS±${a}m`+(fit?"":" 未合わせ"); $("gps").className=a<=12?"":a<=30?"mid":"bad"; $("gps").style.background=a<=12?"rgba(220,255,220,.7)":a<=30?"rgba(255,245,200,.7)":"rgba(255,220,220,.7)";
+    if(sim) return;
+    if(calMode) { render(); return; }
+    if(fit){ const q=fit.f(p.coords.latitude,p.coords.longitude); onPos(q[0],q[1],p.coords.accuracy); }
+  }, e=>{ $("gps").textContent = e.code===1 ? "位置情報未許可" : "GPS受信なし"; }, {enableHighAccuracy:true, maximumAge:1000, timeout:20000});
+}
+let lastFix=null;
+
+/* 12/24-13：位置の共有（SAB）。タコ開始〜作業終了の間、事務所の「ローダー位置モニター」へ位置を送る（送り方は位置送信ページ driver.html と同じ）。
+   12/24-14：進み具合（今のルート・ルートの数・済の家・家の数）も一緒に送る。
+   LQ＝まだ送っていない分 [号車, [時刻,緯度,経度,誤差,時速,向き], 進み具合]、2つ目が null は「終了」。電波がない間はここにためる */
+let LQ=ST.get("locQ",[]), locLast=null, locRec=null, locSent=0, locTry=0, locBusy=false, locErr="", locBat=null;
+const locProg=()=>[SEGS.length?segAt(prog).route:"",DATA.routes.length,STOPS.filter(s=>doneH.has(s.id)).length,STOPS.length];
+const locCar=()=>{ const m=/^(\d+)号車$/.exec(carNorm(CAR)); return m?m[1].padStart(2,"0")+"号車":carNorm(CAR); };
+const locUrl=()=>"https://script.google.com/macros/s/"+ST.get("locSet",null).a+"/exec";
+function locWant(){ if(!ST.get("locSet",null)||ST.get("locOff",false)||!DATA||!CAR||sim) return null; const r=tCurGet(), has=(a,b)=>!!(String(a||"").trim()||String(b||"").trim());
+  const last=Math.max(r.eAt||0,(ST.get(CK("act"),null)||{t:0}).t);
+  return has(r.sKm,r.sH)&&r.sAt&&(has(r.eKm,r.eH)?Date.now()-last<3600e3:Date.now()-r.sAt<9*3600e3)?locCar():null; }   // 12/27-11：タコ終了の後も作業が続くので止めない（SAB）。止まるのは作業終了・位置共有オフ。押し忘れは、タコ終了の後なら最後の家・ルートの操作から1時間（SAB）、タコ終了なしなら開始から9時間で止める（SAB）
+function locSaveQ(){ if(LQ.length>6000) LQ=LQ.slice(-6000); ST.set("locQ",LQ); }
+function locPush(car,t){ const f=locLast; LQ.push([car,[t,+f.lat.toFixed(6),+f.lng.toFixed(6),Math.round(f.acc),f.spd==null?"":Math.round(f.spd*36)/10,f.hdg==null||isNaN(f.hdg)?"":Math.round(f.hdg)],ST.get("locPg",null)]); locRec={t,lat:f.lat,lng:f.lng}; locSaveQ(); }
+function locFix(p){ const c=p.coords, t=p.timestamp||Date.now(); locLast={t,lat:c.latitude,lng:c.longitude,acc:c.accuracy,spd:c.speed,hdg:c.heading};
+  const car=ST.get("locOn",null); if(!car||c.accuracy>150) return;
+  const d=locRec?Math.hypot((c.latitude-locRec.lat)*110540,(c.longitude-locRec.lng)*111320*Math.cos(c.latitude*Math.PI/180)):1e9;
+  if(d>=Math.max(8,c.accuracy*0.5)||t-locRec.t>=60000) locPush(car,t); }
+function locTick(){ const on=ST.get("locOn",null), want=locWant();
+  if(on!==want){ if(on) LQ.push([on,null,ST.get("locPg",null)]); locSaveQ(); locRec=null; ST.set("locOn",want); locTry=0; if(want&&navigator.getBattery) navigator.getBattery().then(b=>locBat=b).catch(()=>{}); }
+  const pg=want&&locProg(), chg=want&&JSON.stringify(pg)!==JSON.stringify(ST.get("locPg",null)); if(chg) ST.set("locPg",pg);
+  if(want&&locLast&&locLast.acc<=150&&Date.now()-locLast.t<120000&&(chg||!locRec||Date.now()-locRec.t>=60000)) locPush(want,Date.now());   // 止まっていても1分ごと、進み具合が変わった時はすぐ
+  if(LQ.length&&Date.now()-locTry>=15000) locSend();
+  const b=$("locB"), bad=locErr==="key", wait=LQ.length>20||(LQ.length&&Date.now()-Math.max(locSent,LQ[0][1]?LQ[0][1][0]:0)>180000), s=!want&&!bad?"":bad?"送れません":wait?"電波待ち":""; $("vp").classList.toggle("tx",!!want&&!bad&&!wait);   /* 12/27-9：送信中は文字を出さず GPS の縁を太い緑に（SAB） */
+  b.style.display=s?"block":"none"; b.textContent=s; b.style.background=bad?"#d62828":wait?"#b36b00":""; }
+function locSend(){ const S=ST.get("locSet",null); if(!S||locBusy||locErr==="key"||!LQ.length) return; const car=LQ[0][0]; let n=0, end=false; while(n<LQ.length&&n<300&&LQ[n][0]===car&&!end) end=!LQ[n++][1];
+  const body={k:S.k,car,pts:LQ.slice(0,n).filter(q=>q[1]).map(q=>q[1]),run:!end}; if(LQ[n-1][2]) body.pg=LQ[n-1][2]; if(locBat){ body.bat=Math.round(locBat.level*100); body.chg=locBat.charging; }
+  locBusy=true; locTry=Date.now(); fetch(locUrl(),{method:"POST",body:JSON.stringify(body),keepalive:document.hidden,signal:AbortSignal.timeout(30000)}).then(r=>r.json()).then(j=>{
+    if(j.ok){ LQ.splice(0,n); locSaveQ(); locSent=Date.now(); if(LQ.length) locTry=0; } else if(j.err==="key") locErr="key"; }).catch(()=>{}).then(()=>{ locBusy=false; locTick(); }); }
+/* 12/24-15：緊急の知らせ（SAB）。誤報を防ぐため2ステップ（種類を選ぶ→送る）。届くまで送り直す。事務所が「確認した」を押すと点滅が止まる。
+   SO＝今の知らせ {id,type,t,car,p,sent,ack}、SQ＝まだ届いていない分（取り消しも含む）。台本が受け取った印（同じ id）を返した時だけ「届いた」にする */
+let sosKind="", SO=ST.get("sos",null), SQ=ST.get("sosQ",[]), sosBusy=false, sosPoll=0, sosTry=0;
+function sosSave(){ ST.set("sos",SO); ST.set("sosQ",SQ); sosShow(); }
+const sosCol=k=>k==="事故・けが"?"cR":"cY";
+const sosPos=()=>locLast&&Date.now()-locLast.t<600000?[+locLast.lat.toFixed(6),+locLast.lng.toFixed(6),Math.round(locLast.acc)]:null;
+function sosSend(type){ sosKind=""; SO={id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),type,t:Date.now(),car:CAR?locCar():"号車不明",p:sosPos(),sent:0,ack:0}; SQ.push({...SO}); sosTry=0; sosSave(); sosTick(); }
+function sosTick(){ const S=ST.get("locSet",null); if(!S||sosBusy) return; const now=Date.now(), done=()=>{ sosBusy=false; };
+  if(SO&&!SO.p&&sosPos()){ SO.p=sosPos(); SQ.push({...SO}); sosSave(); }   // 送った時に場所が分からなかったら、分かった時に送る
+  if(SQ.length){ if(now-sosTry<5000) return; sosTry=now; sosBusy=true; const m=SQ[0];
+    fetch(locUrl(),{method:"POST",body:JSON.stringify({k:S.k,car:m.car,sos:{id:m.id,type:m.type,t:m.t,p:m.p,off:m.off||0}}),signal:AbortSignal.timeout(20000)}).then(r=>r.json()).then(j=>{ if(!j.ok||j.sos!==m.id) return;
+      SQ.shift(); sosTry=0; ST.set("sosTel",j.tel||""); if(SO&&SO.id===m.id){ SO.sent=1; SO.ack=j.ack||0; } sosSave(); }).catch(()=>{}).then(done); return; }
+  if(now-sosPoll<(SO?10000:6*3600e3)) return; sosPoll=now; sosBusy=true; const id=SO?SO.id:"";
+  fetch(locUrl()+"?k="+encodeURIComponent(S.k)+"&mode=sos&id="+id,{signal:AbortSignal.timeout(20000)}).then(r=>r.json()).then(j=>{ if(!j.ok) return; ST.set("sosTel",j.tel||""); if(SO&&SO.id===id){ SO.ack=j.ack||0; if(j.off) SO=null; } sosSave(); }).catch(()=>{}).then(done); }
+function sosShow(){ const b=$("sosBtn"), on=ST.get("sosOn",false), show=on||SO?"":"none"; if(b.style.display!==show){ b.style.display=show; layoutFabs(); } $("mSosOn").textContent=on?"オン":"オフ";   /* 12/27-8：緊急4：オン・オフ1（SAB） */
+  $("mSosOn").classList.toggle("on",on);   // 知らせている間は、オフでも地図に出す
+  const set=!!ST.get("locSet",null), tel=ST.get("sosTel",""), hm=t=>new Date(t).toTimeString().slice(0,5);
+  b.className="fab"+(SO?" "+sosCol(SO.type)+(SO.ack?"":" wait"):""); $("sosGo").className="big "+sosCol(sosKind); $("sosPick").style.display=SO||sosKind?"none":""; $("sosAsk").style.display=!SO&&sosKind?"":"none"; $("sosQ").textContent=sosKind; $("sosNow").style.display=SO?"":"none";
+  document.querySelectorAll(".sosK").forEach(x=>{ x.disabled=!set; x.style.opacity=set?"":".4"; }); $("sosNote").textContent=set?"選ぶ → 送る":"メニューの「位置の共有設定」をすると使えます";
+  if(SO){ $("sosSt").className=sosCol(SO.type); $("sosSt").textContent=SO.type+"　"+hm(SO.t)+"\n"+(SO.ack?"✔ 事務所が確認 "+hm(SO.ack):SO.sent?"届いた・確認待ち":"まだ届いていない・送信中"); $("sosSt").style.whiteSpace="pre-line"; $("sosOff").textContent=SO.ack?"対応完了":"取り消し"; }
+  $("sosTel").style.display=tel?"":"none"; if(tel) $("sosTel").href="tel:"+tel; }
+document.querySelectorAll(".sosK").forEach(x=>x.onclick=()=>{ sosKind=x.textContent; sosShow(); }); $("sosGo").onclick=()=>{ if(sosKind) sosSend(sosKind); }; $("sosBack").onclick=()=>{ sosKind=""; sosShow(); };
+$("mSosOn").onclick=()=>{ ST.set("sosOn",!ST.get("sosOn",false)); sosShow(); };
+$("sosBtn").onclick=$("mSos").onclick=()=>{ closeSheets(); sosKind=""; sosShow(); $("sosSheet").classList.add("on"); }; $("sosX").onclick=closeSheets;
+$("sosOff").onclick=()=>{ SQ.push({...SO,off:1}); SO=null; sosTry=0; sosSave(); closeSheets(); sosTick(); };
+setInterval(sosTick,1000); sosShow();
+setInterval(locTick,3000); document.addEventListener("visibilitychange",()=>{ if(document.hidden&&ST.get("locOn",null)) locSend(); });
+function locShow(){ const S=ST.get("locSet",null), on=!!S&&!ST.get("locOff",false); $("lcSave").classList.toggle("on",on); $("lcOff").classList.toggle("on",!on);
+  $("lcInfo").textContent=locErr==="key"?"⚠ 合言葉が違います。新しいリンクを貼り付けてください。":!S?"⚠ 最初だけ、リンクを貼り付けてからオン":on?"オン":"オフ（緊急は送れます）"; }
+
+// ---- 画面を消さない ----
+let wake=null;
+async function keepAwake(){ try{ if("wakeLock" in navigator){ wake=await navigator.wakeLock.request("screen"); } }catch(e){} }
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ keepAwake(); if(autoEnd()) render(); } });
+
+// ---- 地図の操作（ドラッグ・ピンチ・タップ） ----
+const ptrs=new Map(); let pinch=null, dragStart=null, moved=false;
+/* 12/27-6：指が増えた・減った時は、今の指の位置から動かし直す。手のひらなどが3本目として触れても拡大は止まらない（先の2本で続ける） */
+function ptBase(){ const [a,b]=[...ptrs.values()]; dragStart=a&&!b?{x:a[0],y:a[1],tx:view.tx,ty:view.ty}:null; pinch=b?{d:Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1])), z:view.z, cx:(a[0]+b[0])/2, cy:(a[1]+b[1])/2, tx:view.tx, ty:view.ty}:null; }
+const ptDrop=id=>{ if(ptrs.delete(id)) ptBase(); };
+vp.addEventListener("pointerdown",e=>{ if(e.target.closest("button")||e.target.closest("#warn")||e.target.closest("#calBar")||e.target.closest("#welcome")) return; if(e.isPrimary) ptrs.clear();   /* 12/13-16：前の指が残ったまま（離した知らせが来なかった）だと2本指と見なされタップが効かなかった → 最初の指のときは前の指を捨てる */ try{ vp.setPointerCapture(e.pointerId); }catch(er){} ptrs.set(e.pointerId,[e.clientX,e.clientY]); moved=ptrs.size>1; downRot=rotated(); ptBase(); });
+let downRot=false;
+vp.addEventListener("pointermove",e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+  if(downRot){ const s=dragStart; if(pinch||(s&&Math.hypot(e.clientX-s.x,e.clientY-s.y)>14)){ downRot=false; unrotate(); ptBase(); return; } }
+  if(pinch){ const [a,b]=[...ptrs.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); const r=vp.getBoundingClientRect();
+    const z=Math.max(0.2,Math.min(12,pinch.z*d/pinch.d)); const cx=pinch.cx-r.left, cy=pinch.cy-r.top;
+    view.tx=cx-(cx-pinch.tx)*z/pinch.z; view.ty=cy-(cy-pinch.ty)*z/pinch.z; view.z=z; if(following||allOn) userPan=Date.now(); moved=true; applyView(); draw(); }
+  else if(dragStart){ const dx=e.clientX-dragStart.x, dy=e.clientY-dragStart.y; if(Math.hypot(dx,dy)>14){   /* 12/13-13：8→14px（揺れる車内で指が少し動くと「動かした」扱いになりタップが効かなかった） */ moved=true; if(following||allOn) userPan=Date.now(); view.tx=dragStart.tx+dx; view.ty=dragStart.ty+dy; applyView(); } } });
+function endPtr(e){ if(!ptrs.has(e.pointerId)) return; const wasTap=!moved && ptrs.size===1; ptDrop(e.pointerId);
+  updFollow(); if(wasTap) onTap(e); }
+vp.addEventListener("pointerup",endPtr); vp.addEventListener("lostpointercapture",e=>setTimeout(()=>ptDrop(e.pointerId),0)); vp.addEventListener("pointercancel",e=>ptDrop(e.pointerId));
+function screenToMap(e){ const r=vp.getBoundingClientRect(); const m=new DOMMatrix(getComputedStyle(world).transform).inverse(); const q=m.transformPoint(new DOMPoint(e.clientX-r.left, e.clientY-r.top)); return [q.x,q.y]; }
+// 回っている地図をさわったら、北が上に戻してから動かす（📍で元に戻る）
+function unrotate(){ if(!rotated()) return; const h=here; userPan=Date.now(); centerOn(h[0],h[1]); updFollow(); draw(); }   /* 12/21-16：回っている地図をさわっても現在地の選択は外さない（8秒で戻る） */
+function onTap(e){ eat=true; try{ onTap0(e); }catch(er){ tapMsg(e,"⚠ "+(er&&er.message||er)); } }
+/* 12/27-1：地図の画面のボタンは、指がすべっても・長く押しても、離した所がボタンの上なら効く（前は約15px すべると効かなかった）。
+   ここで処理した後や地図を押した後に来るブラウザの「クリック」は捨てる（二重に効く・開いた画面がすぐ閉じるのを防ぐ） */
+let prB=null, eat=false;
+window.addEventListener("pointerdown",e=>{ eat=false; prB=e.isPrimary&&e.button===0?e.target.closest("#app button, #routeNo, #hFlash, #tOk"):null; },true);
+window.addEventListener("pointerup",e=>{ const b=prB; prB=null; if(!b||!e.isPrimary||!b.isConnected||b.disabled) return; const r=b.getBoundingClientRect(), m=10;
+  if(e.clientX<r.left-m||e.clientX>r.right+m||e.clientY<r.top-m||e.clientY>r.bottom+m) return; b.click(); eat=true; });
+window.addEventListener("pointercancel",()=>{ prB=null; });
+window.addEventListener("mousedown",e=>{ if(eat) e.preventDefault(); },true);   /* 12/27-2：後から来る mousedown で、開いた画面の入力欄の選択が外れるのを防ぐ */
+window.addEventListener("click",e=>{ if(e.isTrusted&&eat){ e.stopPropagation(); e.preventDefault(); } },true);
+function onTap0(e){ if(!DATA) return; const [x,y]=screenToMap(e);
+  if(calMode){ calTap(x,y); return; }
+  if(obsTapMode){ obsTapMode=false; obsBarShow(); obsNewAt(x,y); return; }   // 12/10-1：障害物の印を付ける
+  /* 12/12-11：障害物・道順の番号・家のうち、押した所にいちばん近い物（前は番号の丸が先で、近くの家が押せなかった） */
+  const C=[]; { const ob=obsAt(e); if(ob) C.push([hitD,()=>obsEdit(ob)]); }
+  { const rb=navMode==="route"?badgeAt(e):null; if(rb!=null) C.push([hitD,()=>jumpRoute(rb)]); }
+  { const hs=stopAt(e); if(hs) C.push([hitD,()=>openHouse(hs)]); }
+  if(C.length){ C.sort((a,b)=>a[0]-b[0])[0][1](); return; }
+  if(sim){ following=true; onPos(x,y,5); return; }
+  /* 12/13-15：何も当たらなかったときは、70px 以内のいちばん近い家を開く。それも無ければ「家が見つかりません」と短く出す（押せているかが分かるように） */
+  { const far=stopAt(e,70); if(far){ openHouse(far); return; } }
+  tapMsg(e,"ここに家はありません"); }
+function tapMsg(e,t){ const old=document.getElementById("tapMsg"); if(old) old.remove(); const d=document.createElement("div"); d.id="tapMsg"; d.textContent=t;
+  d.style.cssText="position:fixed;z-index:9999;left:"+Math.max(8,Math.min(innerWidth-190,e.clientX-90))+"px;top:"+Math.max(8,e.clientY-56)+"px;width:180px;text-align:center;background:rgba(27,31,36,.88);color:#fff;border-radius:10px;padding:6px 8px;font-size:15px;font-weight:800;pointer-events:none";
+  document.body.appendChild(d); setTimeout(()=>d.remove(),1300); }
+// 画面でタップした所に近い道順の番号（丸の中心から指の幅ぶん）。番号は書き出しの routeSvg の badge から読む
+let BADGES=null;
+function badgeAt(e){ const R=DATA&&DATA.routeSvg; if(!R||!R.length) return null;
+  if(!BADGES){ BADGES=[]; R.forEach((r,i)=>{ if(!r||!r.badge) return; for(const m of r.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)"[^>]*\/>\s*<text[^>]*>(\d+)<\/text>/g)){ const no=+m[3]; if(DATA.routes.some(q=>q.no===no)) BADGES.push({x:+m[1],y:+m[2],no}); } }); }
+  const r=vp.getBoundingClientRect(), mt=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=30;
+  BADGES.forEach(b=>{ const p=mt.transformPoint(new DOMPoint(b.x,b.y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=b.no; } }); hitD=bd; return best; }
+// 画面でタップした所に近い家（指の幅ぶん）
+let hitD=1e9;   /* 12/12-11：いちばん近い物を選ぶための距離 */
+/* 12/13-13：家の名前の文字（引き出し線の先）を押しても家が開くように。houseSvg.lab の線 x1,y1（家）→ x2,y2（名前） */
+let LABP=null;
+function labPts(s){ if(!LABP){ LABP=[]; const L=DATA&&DATA.houseSvg&&DATA.houseSvg.lab||""; for(const m of L.matchAll(/<line[^>]*x1="([-\d.]+)"[^>]*y1="([-\d.]+)"[^>]*x2="([-\d.]+)"[^>]*y2="([-\d.]+)"/g)) LABP.push([+m[1],+m[2],+m[3],+m[4]]); }
+  const out=[]; [[s.x,s.y],...(s.more||[])].forEach(([x,y])=>LABP.forEach(l=>{ if(Math.hypot(l[0]-x,l[1]-y)<3) out.push([l[2],l[3]]); })); return out; }
+// 名前の文字の四角（地図の座標）。文字が家の名前と同じ家に当てる
+let LABR=null;
+function labRects(){ if(LABR) return LABR; LABR=[]; const L=DATA&&DATA.houseSvg&&DATA.houseSvg.lab||"";
+  for(const m of L.matchAll(/<g[^>]*?transform="translate\(([-\d.]+)[ ,]([-\d.]+)\)(?:\s*scale\(([-\d.]+)\))?[^"]*"[^>]*>\s*<text([^>]*)>([^<]*)<\/text>/g)){
+    const x=+m[1], y=+m[2], sc=+(m[3]||1), at=m[4], t=m[5].replace(/&amp;/g,"&").trim(); if(!t) continue;
+    const fs=+((/font-size="([-\d.]+)"/.exec(at)||[])[1]||6.5)*sc, w=[...t].length*fs*0.95, an=(/text-anchor="(\w+)"/.exec(at)||[])[1]||"start";
+    const x0=an==="middle"?x-w/2:an==="end"?x-w:x; LABR.push({x0:x0-2,x1:x0+w+2,y0:y-fs-2,y1:y+fs*0.5+2,t}); }
+  return LABR; }
+function stopAt(e,lim){ const r=vp.getBoundingClientRect(), m=new DOMMatrix(getComputedStyle(world).transform); let best=null, bd=lim||40;   /* 12/13-13：34→40px（手袋） */
+  STOPS.forEach(s=>{ [[s.x,s.y],...(s.more||[]),...labPts(s)].forEach(([x,y])=>{ const p=m.transformPoint(new DOMPoint(x,y)); const d=Math.hypot(p.x-(e.clientX-r.left), p.y-(e.clientY-r.top)); if(d<bd){ bd=d; best=s; } }); }); /* 12/12-11：グループの家のほかの建物も当たり */
+  /* 12/13-1：家の形の中を押したら当たり（道モードは番号が出ないので、家そのものを押す） */
+  if(!best||bd>8){ const [mx,my]=screenToMap(e); for(const s of STOPS){ if(inShape(s.sh,mx,my)){ best=s; bd=8; break; } }
+    /* 12/13-13：家の名前の文字を押しても開く */
+    if(!best||bd>8){ const lr=labRects().find(q=>mx>=q.x0&&mx<=q.x1&&my>=q.y0&&my<=q.y1); if(lr){ const s=STOPS.find(s=>String(s.t||"")===lr.t||String(s.t||"").split("・").includes(lr.t)); if(s){ best=s; bd=8; } } } }
+  hitD=bd; return best; }
+function openHouse(s){ const H=navMode==="house", dn=doneH.has(s.id);   /* 12/12-9：どちらのモードでも家モードの済（doneH）を使う */
+  $("hTitle").innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span> ${esc(s.t||"（名前なし）")}`;
+  $("hState").textContent="今は "+(dn?"済":"未実施")+"　→ 押して選ぶ（家モードと共通）";
+  // 済／未（まだ）を選ぶ。今の方を緑・青で塗る。済にした家もいつでも未に戻せる
+  $("hDone").style.cssText="flex:1"+(dn?";background:#2e9d4a;color:#fff;border-color:#2e9d4a":""); $("hNot").style.cssText="flex:1"+(!dn?";background:#1d63c9;color:#fff;border-color:#1d63c9":"");   /* 12/12-10：id の重なりを直した */
+  const setSt=v=>{ if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); const h0=hcur; if(v) skipDoneHcur(s); saveProg(); closeSheets(); say((s.n?s.n+"番 ":"")+(v?"済":"未")); if(hcur!==h0) focusNext(); render(); };
+  $("hDone").onclick=()=>setSt(true); $("hNot").onclick=()=>setSt(false);
+  $("hStart").style.display=H?"block":"none"; $("hStart").onclick=()=>{ if(doneH.has(s.id)){ doneH.delete(s.id); saveProg(); } closeSheets(); setHouseStart(s); };
+  closeSheets(); $("hSheet").classList.add("on"); }
+function zoomBy(f){ if(allOn){ allOn=false; updFollow(); } if(rotated()){ view.z=Math.max(0.2,Math.min(12,view.z*f)); applyView(); draw(); return; } const r=vp.getBoundingClientRect(); const cx=r.width/2, cy=r.height*0.58; const z=Math.max(0.2,Math.min(12,view.z*f)); view.tx=cx-(cx-view.tx)*z/view.z; view.ty=cy-(cy-view.ty)*z/view.z; view.z=z; applyView(); draw(); }
+$("allBtn").onclick=()=>{ if(!DATA) return; userPan=0; following=false; fitAll(); allOn=true; updFollow(); draw(); };
+$("zIn").onclick=()=>zoomBy(1.4); $("zOut").onclick=()=>zoomBy(1/1.4);
+/* 12/13-3：「現在地」「全体図」のどちらを選んでいるか分かるように（SAB）。選んでいる方＝青地・白字・黄色の枠、地図を動かすと両方とも白に戻る */
+let allOn=false;
+function updFollow(){ if(following) allOn=false;
+  $("follow").classList.toggle("sel",following); $("allBtn").classList.toggle("sel",allOn); }   /* 選んでいる方だけ色を変える（SAB） */
+/* 12/13-1：現在地ボタンの縮尺を広めに（SAB「拡大しすぎ」）。前は最大4倍まで寄っていた → 全体図の3.5倍（携帯の幅で前の約半分の寄り方＝2倍広く見える）にそろえる */
+function stdZoom(){ const r=vp.getBoundingClientRect(); return Math.min(r.width/DATA.w, r.height/DATA.h)*3.5; }
+$("follow").onclick=()=>{ userPan=0; following=true; updFollow(); const p=here||pointAt(prog); view.z=stdZoom(); centerOn(p[0],p[1]); draw(); };
+
+// ---- 位置合わせ（現地で：今いる場所を地図でタップ） ----
+function calRender(){ const P=calPts(), F=geoFit(P);
+  $("calBar").innerHTML=`<div>🎯 位置合わせ（${P.length}点${F?`・ずれ 約${Math.round(F.err)}m`:""}）</div>
+   <div style="font-size:15px;font-weight:600;margin-top:2px">交差点や家の前など<b>今いる場所</b>を地図でタップ。GPS ±${lastFix?Math.round(lastFix.accuracy):"?"}m（±10m 以下になるまで少し待つと正確）。<b>200m 以上離れた2〜3か所</b>でやってください。</div>
+   <button id="calUndo">1つ取り消す</button> <button id="calClear">全部やり直す</button> <button id="calEnd" style="background:#1b1f24;color:#fff">終わる</button>`;
+  $("calUndo").onclick=()=>{ const P=calPts().slice(); P.pop(); ST.set("cal:"+MK(),P); refit(); calRender(); render(); };
+  $("calClear").onclick=()=>{ if(!confirm("位置合わせの点を全部消しますか？")) return; ST.set("cal:"+MK(),[]); refit(); calRender(); render(); };
+  $("calEnd").onclick=()=>{ calMode=false; $("calBar").style.display="none"; refit(); buildPath(); render();
+    if(!fit) alert("位置合わせは2点以上必要です。"); else if(fit.span<120) alert("2点が近すぎます（"+Math.round(fit.span)+"m）。200m 以上離れた場所でもう1点足すと正確になります。"); }; }
+function calTap(x,y){ if(!lastFix){ alert("GPS がまだ受信できていません。空が見える所で少し待ってください。"); return; }
+  if(lastFix.accuracy>30 && !confirm(`GPS のずれが ±${Math.round(lastFix.accuracy)}m と大きいです。このまま使いますか？`)) return;
+  const P=calPts().slice(); P.push({x:+x.toFixed(1),y:+y.toFixed(1),lat:lastFix.latitude,lng:lastFix.longitude}); ST.set("cal:"+MK(),P); refit(); calRender(); render(); sayLater("登録しました"); }
+function startCal(){ calMode=true; sim=false; $("simBar").style.display="none"; $("calBar").style.display="block"; calRender(); render(); closeSheets(); }
+
+// ---- ボタン ----
+function setModeUI(){ const H=navMode==="house";
+  $("bottom").style.display=STOPS.length?"":"none";   /* 12/12-13：家モードも道モードと同じ1段（◀戻る・次▶・一覧・未実施・✓済）に統一（SAB） */ /* 12/12-10：道モードも家の操作を下の段に */
+  $("tModeR").className="r"+(H?"":" on"); $("tModeH").className="h"+(H?" on":""); $("top").className=H?"h":"r";
+  $("oriBtn").innerHTML=orient==="north"?ORI_N:ORI_H; }
+const ORI_N='<svg viewBox="3 1 34 37"><text x="20" y="10" text-anchor="middle" font-size="10" font-weight="900" fill="#d62828" font-family="sans-serif">N</text><path d="M20 11 L26.5 24 L13.5 24 Z" fill="#d62828"/><path d="M20 37 L26.5 24 L13.5 24 Z" fill="#9aa0a6"/></svg>';
+const ORI_H='<svg viewBox="0 0 40 40"><path d="M20 3 L34 36 L20 28 L6 36 Z" fill="#1d63c9" stroke="#0b3a80" stroke-width="2" stroke-linejoin="round"/></svg>';
+function setOrient(o){ orient=o; ST.set("orient",o); setModeUI(); closeSheets(); following=true; updFollow(); const p=here||pointAt(prog); centerOn(p[0],p[1]); draw();
+  say(o==="head"?"進む向きを上にします":"北を上にします"); }
+$("oriBtn").onclick=()=>setOrient(orient==="north"?"head":"north");
+const noRoutes=()=>!!DATA&&!(DATA.routes&&DATA.routes.length);   // 12/12-2：道順が無いデータ（家だけ）
+function setMode(m){ if(m==="route"&&noRoutes()){ alert("この号車のデータには道順がありません。\n家モードだけ使えます。"); m="house"; } navMode=m; ST.set("mode",m); setModeUI(); closeSheets(); $("warn").style.display="none";
+  say(m==="house"?"家モードです":"道モードです"); if(m==="route"){ const p=here||pointAt(prog); centerOn(p[0],p[1]); } render(); }
+
+$("tModeR").onclick=()=>{ if(navMode!=="route") setMode("route"); }; $("tModeH").onclick=()=>{ if(navMode!=="house") setMode("house"); };
+$("doneBtn").onclick=()=>{ const nx=nextStop(); if(!nx) return; doneH.add(nx.id); setHcur(houseAfter(nx,true)); say((nx.n?nx.n+"番 ":"")+"済"); focusNext(); render(); };
+/* 12/12-15：道モードは、選んでいる（向かう）家を下のボタンのすぐ上の段にいつも出す（SAB「どの家が選択中か分かりやすく」）。押すとその家を地図の真ん中に */
+/* 12/13-1：家の段を押すと家の一覧（前は地図の真ん中へ。一覧で家を押すと地図がその家へ飛ぶ） */
+$("hFlash").onclick=()=>openList();
+function hBarUpd(){ const el2=$("hFlash"); if(!el2) return; const on=!!DATA&&STOPS.length>0;   /* 12/20-3：家モードでも出す */ el2.classList.toggle("on",on); if(!on){ $("hLast").textContent=""; return; } const t=nextStop();
+  const o=houseOrder(), left=o.filter(s=>!doneH.has(s.id)); $("hLast").textContent=t&&(t===o[o.length-1]||(left.length===1&&left[0]===t))?"最後の家":""; el2.classList.toggle("all",!t);   /* 12/23-11：番号の順で最後の家か、残り1軒の時。全部済んだらグレー（SAB） */
+  /* 12/20-1：GPS のたびに中身を作り直すと、押している最中の段が消えて押せないことがある → 中身が変わった時だけ書き換える */
+  const dH=t&&doneH.has(t.id), h2=t?`<span class="no" style="background:${dH?"#6b7280":colorOf(t)}">${esc(t.n||"・")}</span><span class="nm" style="color:${dH?(CKON?"#a9b8b0":"#6b7280"):"inherit"}">${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`;   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号の丸と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
+// 12/06-7：家モードの ◀ 戻る・次 ▶（家を1軒ずつ選ぶ、済かどうかは変えない）・未実施（この家を未実施にして次の家へ）・一覧
+function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop(); let i=nx?o.indexOf(nx):(d>0?-1:0); const t=o[(i+d+o.length)%o.length]; setHcur(t); hcurPick=t.id; say((t.n?t.n+"番 ":"")+(t.t||"")+(doneH.has(t.id)?" 済":"")); showHouse(t,true); render(); }   // 12/06-36：選んだ家を地図の真ん中に（現在地ボタンで戻る）
+$("hPrev").onclick=()=>hStep(-1);
+$("hNext").onclick=()=>hStep(1);
+// ルートを選んだら、その始まりを画面に出す。選んだルートの上に来たら自動で現在地について行く
+let autoFollow=false;
+function showJump(){ saveProg();
+  /* 12/24-7：選んだルートを拡大（SAB）。全体図＝8秒で全体図に戻る、現在地＝現在地ボタンを押すまでそのまま、どちらも選んでいない時＝そのルートの上に来たら現在地へ */
+  autoFollow=!following&&!allOn; updFollow(); showRoute(lockRoute!=null?lockRoute:segAt(prog).route,allOn); render(); }
+function stepRoute(d){ const Q=DATA?DATA.routes:[], n=Q.length; if(!n) return; const cur=lockRoute!=null?lockRoute:segAt(prog).route, i=Q.findIndex(r=>r.no===cur); jumpRoute(Q[i<0?0:(i+d+n)%n].no); }   /* 12/16-1：最後の次は最初へ、最初の前は最後へ（ループ、SAB） */
+$("rPrev").onclick=()=>stepRoute(-1); $("rNext").onclick=()=>stepRoute(1);
+// ルートを選ぶ（◀▶ボタン・上の「ルート n」を押して番号を入れる）
+/* 12/20-6：最後のルートか（帯の「最終ルート」に使う） */
+const isLastR=no=>!!DATA.routes.length&&no===DATA.routes[DATA.routes.length-1].no;
+function jumpRoute(no){ prog=routeStart(no); setLock(no); said.add("r"+no); say(routeTalk(no)); showJump(); msAuto(no); }
+/* 12/24-7：ルートを選ぶと、そのルートを画面いっぱいに拡大（短いルートは周りも見えるよう縮尺に上限、SAB）。「ルートN」を押した時も同じ。
+   back＝8秒で全体図・現在地へ戻す。戻さない時は現在地ボタンで戻る（12/21-27） */
+function routeBox(no){ const S=SEGS.filter(g=>g.route===no&&!g.move); if(!S.length) return null; const xs=[], ys=[]; S.forEach(g=>{ xs.push(g.a[0],g.b[0]); ys.push(g.a[1],g.b[1]); });
+  return {x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys)}; }
+function showRoute(no,back){ const b=routeBox(no); if(!b) return; const r=vp.getBoundingClientRect(), W=r.width-2*76, Hh=r.height-64-72;
+  if(following||allOn) userPan=Date.now()+(back?0:1e12);
+  view.z=Math.max(0.2,Math.min(stdZoom()*1.5, W/Math.max(1,b.x1-b.x0), Hh/Math.max(1,b.y1-b.y0)));
+  view.tx=r.width/2-(b.x0+b.x1)/2*view.z; view.ty=64+Hh/2-(b.y0+b.y1)/2*view.z; applyView(); draw(); }
+$("routeNo").onclick=()=>{ if(navMode!=="route"||!DATA) return; showRoute(lockRoute!=null?lockRoute:segAt(prog).route,true); };
+// 12/06-38：ルートは番号を入れずに一覧から選ぶ（今のルートはオレンジの枠）
+function closeSheets(){ document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on")); }
+$("menuBtn").onclick=()=>{ $("mCal").style.display=(DATA&&!(DATA.geo&&DATA.geo.length>=2))?"":"none";   /* 12/20-7：位置合わせはふだん隠す。パソコンの位置合わせが入っていない地図のときだけ出す（SAB） */ $("mEndUndo").style.display=endUndoGet()?"":"none"; $("mCalPC").style.display=(DATA&&phoneCal().length>=2&&DATA.geo&&DATA.geo.length>=2)?"":"none";   /* 12/06-29：携帯で位置合わせしたときだけ出す */ $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ");
+  const F=fit; $("mInfo").innerHTML=DATA?`ナビの版：${VER}<br>号車：${esc(CAR||"-")}<br>地図：${esc(DATA.name)}（${new Date(DATA.made).toLocaleDateString("ja-JP")} 書き出し）<br>道順 ${DATA.routes.length} 本・家 ${STOPS.length} 軒（済 ${doneH.size}）<br>位置合わせ：${F?`${calSource()}で ${calPts().length}点・ずれ 約${Math.round(F.err)}m`:"まだ"}`+(DATA.geo&&DATA.geo.length?`<br>（このデータに入っているパソコンの位置合わせ：${DATA.geo.length}点）`:`<br>（このデータにはパソコンの位置合わせが入っていません）`):"データがありません";
+  $("menu").classList.add("on"); };
+const ckUI=()=>{ $("mCk").textContent="🖥 画面："+(CKON?"コックピット":"標準"); document.body.classList.toggle("ck",CKON); }; ckUI(); $("mCk").onclick=()=>{ CKON=!CKON; ST.set("cockpit",CKON); ckUI(); if(DATA){ ckMap(); render(); } };   /* 12/27-3 */
+$("mClose").onclick=closeSheets; $("lClose").onclick=closeSheets; $("hClose").onclick=closeSheets;
+$("hSheet").onclick=e=>{ if(e.target.id==="hSheet") closeSheets(); };
+$("menu").onclick=e=>{ if(e.target.id==="menu") closeSheets(); };
+$("mVoice").onclick=()=>{ voiceOn=!voiceOn; ST.set("voice",voiceOn); $("mVoice").textContent="🔊 声の案内："+(voiceOn?"オン":"オフ"); if(voiceOn) say("声の案内をオンにしました"); };
+let undoH=null;   // 12/06-10：全部 未実施にする前の済（元に戻す用）
+function resetBtnUI(){ const b=$("lReset"); if(undoH){ b.textContent="元に戻す"; b.style.background="#1d63c9"; b.style.borderColor="#1d63c9"; }
+  else { b.textContent="全部未実施"; b.style.background="#d62828"; b.style.borderColor="#d62828"; } }
+$("lReset").onclick=()=>{   /* 12/13-1：済は両モード共通になったので、道モードの一覧からも使える */
+  if(undoH){ doneH=new Set(undoH.list); hcur=undoH.hcur; undoH=null; saveProg(); render(); openList(); say("元に戻しました"); return; }
+  if(!doneH.size){ alert("済の家はありません。"); return; }
+  if(!confirm("⚠ 確認\n\n家の済（"+doneH.size+"軒）を、全部 未実施に戻します。\n\n本当によろしいですか？\n（間違えたときは、すぐ下の「元に戻す」で戻せます）")) return;
+  undoH={list:[...doneH], hcur}; doneH=new Set(); hcur=null; said.clear(); saveProg(); render(); openList(); sayLater("全部 未実施にしました。間違えたときは、元に戻すを押してください"); };
+$("warn").onclick=()=>{ if($("warn").textContent.startsWith("道順から")) resumeNear(); };
+// 12/06-27：メニューから外し、赤い帯「道順から ○m 離れています」を押すと近くの道順から再開
+function resumeNear(){ closeSheets(); if(!here){ alert("現在地がまだ分かりません（位置合わせと GPS が必要です）。"); return; } setLock(null); const q=locate(here[0],here[1],true); if(q){ prog=q.s; setLock(segAt(prog).route); saveProg(); $("warn").style.display="none"; render(); say("ルート"+segAt(prog).route+"から再開します"); } };
+$("mCal").onclick=startCal;
+$("mCalPC").onclick=()=>{ if(!(DATA.geo&&DATA.geo.length>=2)){ alert("このデータにはパソコンの位置合わせが入っていません。\nパソコンの除雪マップで位置合わせをしてから「📱 携帯ナビ用に書き出す」をやり直し、そのファイルを読み込んでください。"); return; }
+  ST.set("cal:"+MK(),[]); refit(); buildPath(); closeSheets(); render(); alert(`パソコンの位置合わせ（${DATA.geo.length}点・ずれ 約${Math.round(fit.err)}m）を使います。`); };
+$("mLoad").onclick=()=>$("file").click();
+// 古い画面が残っているときに最新を取り直す（データ・進み具合は携帯の中に残る）
+$("mMeas").onclick=()=>{ if(msOn){ const R=msRun(); if((R.r||R.h)&&!confirm("測っている途中の分は残りません。計測モードをやめますか？")) return; ST.set("msRun",{}); msSet(false); closeSheets(); return; } msSet(true); closeSheets(); say("計測モード"); };
+$("msRS").onclick=()=>msStart("r"); $("msHS").onclick=()=>msStart("h"); $("msRE").onclick=msStop; $("msRes").onclick=openMs;
+$("msClose").onclick=closeSheets; $("msSheet").onclick=e=>{ if(e.target.id==="msSheet") closeSheets(); };
+$("msPrev").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i>0){ msDay=D[i-1]; msShow(); } }; $("msNext").onclick=()=>{ const D=msDays(), i=D.indexOf(msDay); if(i<D.length-1){ msDay=D[i+1]; msShow(); } };
+$("msPrint").onclick=msPrint; $("msTabD").onclick=()=>{ msView="d"; msShow(); }; $("msTabT").onclick=()=>{ msView="t"; msShow(); };
+$("mReload").onclick=()=>{ ST.set("reloadFrom",VER); const u=new URL(location.href); u.searchParams.set("v",Date.now()); location.replace(u.toString()); };
+function openList(){ const box=$("listBox"); box.innerHTML=""; $("lReset").style.display=""; resetBtnUI();
+  $("listSheet").querySelector("h2").textContent=navMode==="house"?"家の一覧（番号の順）":"家の一覧（道順で通る順）";
+  (navMode==="house"?houseOrder():STOPS).forEach(s=>{ const d=document.createElement("div"); d.className="it"+(doneH.has(s.id)?" done":"");
+    d.innerHTML=`<span class="no" style="background:${colorOf(s)}">${esc(s.n||"・")}</span><span class="nm">${esc(s.t||"（名前なし）")}${s.far&&navMode==="route"?'<br><span class="note">道順から離れています</span>':""}</span>`+(()=>{ const dn=doneH.has(s.id); return `<button class="un" style="${dn?"":"background:#1d63c9;color:#fff;border:0"}">未実施</button> <button class="dn" style="${dn?"background:#2e9d4a;color:#fff;border:0":""}">済</button>`; })();
+    // 未実施／済を選ぶ（今の方に色）。押しても一覧の位置はそのまま
+    const pick=v=>{ if(v) doneH.add(s.id); else doneH.delete(s.id); ["n","a","go"].forEach(k=>said.delete(k+s.id)); if(v) skipDoneHcur(s); saveProg(); render(); const bx=document.querySelector("#listSheet .box"), st=bx.scrollTop; openList(); bx.scrollTop=st; };
+    d.querySelector(".un").onclick=()=>pick(false); d.querySelector(".dn").onclick=()=>pick(true);
+    /* 12/13-1：番号・名前を押すと、地図がその家を真ん中に飛ぶ（SAB） */
+    [d.querySelector(".no"),d.querySelector(".nm")].forEach(x=>{ x.style.cursor="pointer"; x.onclick=()=>goHouse(s); });
+    box.appendChild(d); });
+  closeSheets(); $("listSheet").classList.add("on"); };
+const hName=s=>s?((s.n?s.n+"番 ":"")+(s.t||"")).trim():"";
+function lgDayKey(ms){ const d=new Date(ms), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+function lgClock(ms){ const d=new Date(ms); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
+function lgLabel(k){ const w="日月火水木金土"[new Date(k+"T12:00").getDay()]; return (k===lgDayKey(Date.now())?"今日 ":"")+(+k.slice(5,7))+"/"+(+k.slice(8))+"（"+w+"）"; }
+/* 12/23-1：計測モード。ルートと家を別々に、開始〜終了の時間を測って残す（号車ごと・60日分） */
+var msOn=ST.get("msOn",false), msTick=null;   // var：読み込み中に render から呼ばれても止まらないように
+const msRun=()=>ST.get("msRun",{});   // 測っている途中 {r:{s,l,c,m,g}, h:{…}}
+function msDur(ms){ const t=Math.round(ms/1000), h=Math.floor(t/3600), m=Math.floor(t%3600/60), x=t%60; return (h?h+"時間":"")+(h||m?m+"分":"")+(x||!(h||m)?x+"秒":""); }
+function msClk(ms){ const t=Math.max(0,Math.floor(ms/1000)), h=Math.floor(t/3600), z=n=>String(n).padStart(2,"0"); return (h?h+":"+z(Math.floor(t%3600/60)):Math.floor(t/60))+":"+z(t%60); }
+function msCurLabel(k){ if(k==="h"){ const t=STOPS.length?nextStop():null; return t?hName(t):""; } return SEGS.length?"ルート"+(lockRoute!=null?lockRoute:segAt(prog).route):""; }
+/* この回にもう測り終えたルート・家なら、その所要時間（まだなら undefined） */
+var msFinC=null;
+const msKey=x=>[x.k,x.l,x.m||"",x.g||0,lgDayKey(x.s)].join("|");
+function msFin(k,l,now){ if(!msFinC) msFinC=new Map(ST.get("meas",[]).map(x=>[msKey(x),x.e-x.s])); return msFinC.get(msKey({k,l,m:MAPK,g:ST.get(CK("msG"),0),s:now})); }
+function msUpd(){ const on=msOn&&!!DATA; if($("app").classList.contains("ms")!==on){ $("app").classList.toggle("ms",on); const D=$("doneBtn"); $(on?"msH":"bottom").append(D); D.textContent=on?"完了":"✔︎"; window.dispatchEvent(new Event("resize")); }   /* 地図の高さが変わるので真ん中を合わせ直す */ if(!on) return; const R=msRun(), now=Date.now();
+  /* どちらのモードでも同じ場所に同じ並び（開始・時間・終了）で出す。測っている途中で次のルート・家に変わったら、前の対象の計測をそこで終えて残す */
+  [["r","msR"],["h","msH"]].forEach(([k,row])=>{ const cur=msCurLabel(k); if(R[k]&&R[k].l!==cur) msEnd(R,k,now); const run=R[k], fin=run?null:k==="h"&&!cur&&STOPS.length?0:msFin(k,cur,now), A=$("app").classList;
+    $(row).classList.toggle("run",!!run); $(row).classList.toggle("end",fin!=null); A.toggle(k+"End",fin!=null); $(row+"T").textContent=msClk(run?now-run.s:fin||0); $(row+"S").disabled=!!run||!cur; if(k==="r"){ $("msRS").classList.toggle("auto",cur!==msFirst()); $("msRE").style.visibility=cur===msLast()?"":"hidden"; $("msRE").disabled=!run; } }); }
+function msSet(on){ msOn=on; ST.set("msOn",on); clearInterval(msTick); msTick=on?setInterval(msUpd,1000):null; msUpd();
+  $("mMeas").textContent=on?"⏱ 計測モードをやめる":"⏱ 計測モードを始める"; }
+/* 12/23-5：同じ日の同じ回に測り直したら最新で上書き。リセットすると次の回（g）になり、前の回は残る（SAB） */
+function msEnd(R,k,now){ const n={k, ...R[k], e:now};
+  ST.set("meas",[...ST.get("meas",[]).filter(x=>x.e>=now-60*864e5&&msKey(x)!==msKey(n)),n]); msFinC=null; delete R[k]; ST.set("msRun",R); return n; }
+/* 12/24-1：開始を押すのはルート1だけ。ルート2以降は選んだ時に自動で開始（SAB）。この回でまだ何も測っていない時（下見）と、測り終えたルートは自動では測らない＝記録を消さない。灰色の開始は押せば測る */
+const msFirst=()=>DATA.routes.length?"ルート"+DATA.routes[0].no:"";
+const msLast=()=>DATA.routes.length?"ルート"+DATA.routes[DATA.routes.length-1].no:"";   /* 12/24-3：終了ボタンを出すのは最終ルートだけ（SAB）。場所は空けて時間の位置をそろえる */
+function msAuto(no){ if(!msOn) return; const l="ルート"+no, now=Date.now(), R=msRun(); if(R.r||l===msFirst()||msFin("r",l,now)!=null||!DATA.routes.some(r=>msFin("r","ルート"+r.no,now)!=null)) return; msStart("r",true); }
+function msStart(k,auto){ const R=msRun(), l=msCurLabel(k); if(R[k]||!l) return; R[k]={s:Date.now(), l, c:CAR||"", m:MAPK||"", g:ST.get(CK("msG"),0)}; ST.set("msRun",R); if(!auto) say(l+" 計測開始"); msUpd(); }
+function msStop(){ const R=msRun(); if(!R.r) return; const n=msEnd(R,"r",Date.now()); say(n.l+" "+msDur(n.e-n.s)); msUpd(); }
+function msNewRound(){ ST.set(CK("msG"),Date.now()); ST.set("msRun",{}); }   /* リセットで次の回へ。測りかけは残さない */
+/* 12/23-12：計測の記録を Google スプレッドシートへ、ボタンを押した時だけ送る（SAB）。URL と合言葉はこの携帯の中だけ。送った記録には z を付け、測り直すと z のない新しい記録になるので次に送った時に同じ行を書き直す */
+let msBusy=false, msErr="";
+const msUnsent=()=>ST.get("meas",[]).filter(x=>!x.z);
+function msDevId(){ let d=ST.get("msDev",""); if(!d){ d=Math.random().toString(36).slice(2,10); ST.set("msDev",d); } return d; }   // 携帯が2台でも行が混ざらないように
+function msRow(x){ const d=new Date(x.s), hms=ms=>{ const q=new Date(ms); return q.getHours()+":"+String(q.getMinutes()).padStart(2,"0")+":"+String(q.getSeconds()).padStart(2,"0"); }, df=msDiff(x);
+  return {id:msDevId()+"|"+msKey(x), d:lgDayKey(x.s).replace(/-/g,"/"), m:x.m||x.c||"", t:x.k==="r"?"ルート":"家", l:x.l, n:msRound(x)||1, s:hms(x.s), e:hms(x.e), sec:Math.round((x.e-x.s)/1000), df:df==null?null:Math.round(df/1000)}; }
+async function msPush(){ const api=ST.get("msApi",""); if(!api||msBusy) return; msBusy=true; msErr="";
+  try{ for(let A=msUnsent().slice(0,200); A.length&&!msErr; A=msUnsent().slice(0,200)){
+      const r=await fetch(api,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:ST.get("msKey",""),items:A.map(msRow)})}), j=await r.json();
+      if(!j.ok){ msErr=j.err||"送れませんでした"; break; }
+      const sent=new Set(A.map(x=>msKey(x)+x.e)); ST.set("meas",ST.get("meas",[]).map(x=>sent.has(msKey(x)+x.e)?{...x,z:1}:x)); }
+  }catch(e){ msErr=navigator.onLine?"つながりませんでした。URL を確かめてください":"電波がないため送れていません"; }
+  msBusy=false; msGsUI(); }
+function msGsUI(){ const n=msUnsent().length; $("msGsInfo").textContent=!ST.get("msApi","")?"スプレッドシートへの送信は、まだ設定されていません。":n?"⚠ まだ送っていない記録が "+n+"件あります。"+(msErr?"（"+msErr+"）":""):"✓ 計測の記録は全部スプレッドシートに送ってあります。"; }
+$("msGs").onclick=async()=>{ if(!ST.get("msApi","")){ $("msGsSet").onclick(); return; } $("msGsInfo").textContent="送っています…"; await msPush(); };
+$("msGsSet").onclick=()=>{ closeSheets(); $("mgApi").value=ST.get("msApi",""); $("mgKey").value=ST.get("msKey",""); $("mgInfo").textContent=""; $("msGsSheet").classList.add("on"); };
+/* CSV：携帯に残っている記録を全部（60日分）1つのファイルにして、共有の画面（Gmail・LINE・ドライブなど）に渡す。共有できない時は保存する。先頭の \ufeff は Excel で文字化けしないため */
+function msCsvText(){ const q=v=>{ v=String(v==null?"":v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }, z=n=>String(n).padStart(2,"0"), mi=s=>s==null?"":(s/60).toFixed(1);
+  return "\ufeff"+[["日付","地図","種類","番号・名前","何回目","開始","終了","所要時間","所要（分）","前回との差（分）"], ...ST.get("meas",[]).sort((a,b)=>a.s-b.s).map(msRow).map(r=>[r.d,r.m,r.t,r.l,r.n,r.s,r.e,Math.floor(r.sec/3600)+":"+z(Math.floor(r.sec%3600/60))+":"+z(r.sec%60),mi(r.sec),mi(r.df)])].map(r=>r.map(q).join(",")).join("\r\n")+"\r\n"; }
+$("msCsv").onclick=async()=>{ if(!ST.get("meas",[]).length){ alert("計測の記録がまだありません。"); return; }
+  const file=new File([msCsvText()],"除雪_計測の記録_"+lgDayKey(Date.now()).replace(/-/g,"")+".csv",{type:"text/csv"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){ try{ await navigator.share({files:[file],title:file.name}); return; }catch(e){ if(e.name==="AbortError") return; } }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(file); a.download=file.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),10000); alert("「"+file.name+"」を携帯のダウンロードに保存しました。"); };
+$("mgClose").onclick=openMs;
+$("mgSave").onclick=async()=>{ const a=$("mgApi").value.trim(), k=$("mgKey").value.trim(); if(a&&!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(a)){ $("mgInfo").textContent="⚠ URL が違います。https://script.google.com/macros/s/ で始まり /exec で終わる URL を入れてください。"; return; }
+  ST.set("msApi",a); ST.set("msKey",k); if(!a){ $("mgInfo").textContent="設定を消しました。記録は携帯に残ります。"; msGsUI(); return; }
+  $("mgInfo").textContent="つないでいます…"; await msTest(); };
+/* 合言葉と URL が正しいか、空の送信で確かめる（記録は送らない） */
+async function msTest(){ try{ const r=await fetch(ST.get("msApi",""),{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({k:ST.get("msKey",""),items:[]})}), j=await r.json(); msErr=j.ok?"":j.err||"つながりませんでした"; }catch(e){ msErr="つながりませんでした。URL と電波を確かめてください"; }
+  $("mgInfo").textContent=msErr?"⚠ "+msErr:"✓ つながりました。「✕ 閉じる」を押して「📊 シートへ」で送れます。"; msGsUI(); }
+let msDay=null;
+function msItems(){ return ST.get("meas",[]).filter(x=>lgDayKey(x.s)===msDay); }
+function msDays(){ const S=new Set(ST.get("meas",[]).map(x=>lgDayKey(x.s))); S.add(lgDayKey(Date.now())); return [...S].sort(); }
+function msRound(x){ const S=[...new Set(ST.get("meas",[]).filter(y=>(y.m||"")===(x.m||"")&&lgDayKey(y.s)===lgDayKey(x.s)).map(y=>y.g||0))].sort((p,q)=>p-q); return S.length>1?S.indexOf(x.g||0)+1:0; }   /* その日の何回目か（1回だけの日は 0＝表示しない） */
+const msRdTxt=x=>{ const n=msRound(x); return n?n+"回目":""; };
+function msGroups(){ const M=new Map(); msItems().sort((a,b)=>a.s-b.s).forEach(x=>{ const n=msRound(x), key=n+(x.k==="r"?"a":"b"); if(!M.has(key)) M.set(key,{t:(n?n+"回目　":"")+(x.k==="r"?"ルート":"家"), A:[], sum:0}); const g=M.get(key); g.A.push(x); g.sum+=x.e-x.s; }); return [...M.keys()].sort().map(k=>M.get(k)); }
+/* 12/23-2（SAB「時間の変化を見たい。要はプラス何分とか時間の増減を知りたい」）：同じ地図の同じルート・同じ家の前回と比べた増減 */
+let msView="d";
+function msDate(ms){ const d=new Date(ms); return (d.getMonth()+1)+"/"+d.getDate()+"（"+"日月火水木金土"[d.getDay()]+"）"; }
+function msPrevOf(x){ let p=null; ST.get("meas",[]).forEach(y=>{ if(y.k===x.k&&y.l===x.l&&(y.m||"")===(x.m||"")&&y.s<x.s&&(!p||y.s>p.s)) p=y; }); return p; }
+function msDiff(x){ const p=msPrevOf(x); return p?(x.e-x.s)-(p.e-p.s):null; }
+function msDiffTxt(d){ if(d==null) return ""; const s=Math.round(d/1000); return (s>0?"+":s<0?"−":"±")+msDur(Math.abs(d)); }
+function msDiffHtml(d){ return d==null?'<span class="msSub">初回</span>':'<span class="'+(d>0?"msUp":"msDn")+'">'+msDiffTxt(d)+'</span>'; }
+function msTrend(){ const M=MAPK||"", A=ST.get("meas",[]).filter(x=>(x.m||"")===M), out=[];
+  ["r","h"].forEach(k=>{ const by=new Map(); A.filter(x=>x.k===k).forEach(x=>{ if(!by.has(x.l)) by.set(x.l,[]); by.get(x.l).push(x); });
+    const no=l=>{ const m=String(l).match(/\d+/); return m?+m[0]:1e9; };
+    [...by.entries()].sort((a,b)=>no(a[0])-no(b[0])||a[0].localeCompare(b[0])).forEach(([l,X])=>{ X.sort((a,b)=>a.s-b.s); out.push({k, t:k==="r"?"ルート":"家", l, X}); }); });
+  return out; }
+const msD=x=>x.e-x.s;
+const msSpan=x=>lgClock(x.s)+"〜"+lgClock(x.e);   /* 実際の時刻（開始〜終了）。計測の窓には出さず、記録にだけ出す（SAB） */
+function msTrendShow(box){ const T=msTrend(); box.innerHTML=T.length?"":'<div class="note" style="padding:10px 2px">この地図の計測はまだありません。</div>'; let lk=null;
+  T.forEach(g=>{ if(g.k!==lk){ const h=document.createElement("div"); h.className="msH"; h.textContent=g.t; box.appendChild(h); lk=g.k; }
+    const n=document.createElement("div"); n.style.cssText="font-size:17px;font-weight:900;margin-top:8px"; n.innerHTML=esc(g.l)+(g.X.length>1?'　<span style="font-size:14px">最初と比べて '+msDiffHtml(msD(g.X[g.X.length-1])-msD(g.X[0]))+'</span>':""); box.appendChild(n);
+    g.X.forEach((x,i)=>{ const r=document.createElement("div"); r.className="lgRow"; r.innerHTML='<span class="tm" style="width:6.5em">'+msDate(x.s)+'<br><span class="msAt">'+msSpan(x)+'</span></span><span class="msSub">'+msRdTxt(x)+'</span><span style="font-weight:800">'+msDur(msD(x))+'</span><span class="du">'+(i?msDiffHtml(msD(x)-msD(g.X[i-1])):'<span class="msSub">初回</span>')+'</span>'; box.appendChild(r); }); }); }
+function msShow(){ $("msTabD").classList.toggle("sel",msView==="d"); $("msTabT").classList.toggle("sel",msView==="t"); $("msDay").style.display=msView==="d"?"flex":"none";
+  if(msView==="t"){ msTrendShow($("msList")); return; } const D=msDays(), i=D.indexOf(msDay); $("msDate").textContent=lgLabel(msDay); $("msPrev").disabled=i<=0; $("msNext").disabled=i>=D.length-1;
+  const box=$("msList"), G=msGroups(); box.innerHTML=G.length?"":'<div class="note" style="padding:10px 2px">この日の計測はまだありません。</div>';
+  G.forEach(g=>{ const h=document.createElement("div"); h.className="msH"; h.textContent=g.t+"（"+g.A.length+"件・合計 "+msDur(g.sum)+"）"; box.appendChild(h);
+    g.A.forEach(x=>{ const d=document.createElement("div"); d.className="lgRow"; d.innerHTML='<span style="font-weight:800">'+esc(x.l)+'<br><span class="msAt">'+msSpan(x)+'</span></span><span class="du" style="color:#1b1f24;font-weight:800;font-size:16px;text-align:right;line-height:1.2">'+msDur(x.e-x.s)+'<br>'+msDiffHtml(msDiff(x))+'</span>'; box.appendChild(d); }); }); }
+function msPrint(){ let p=$("printLog"); if(!p){ p=document.createElement("div"); p.id="printLog"; document.body.appendChild(p); }
+  if(msView==="t"){ const T=msTrend();
+    p.innerHTML='<h1>除雪 時間の変化　'+esc(MAPK||"")+'</h1>'+(T.length?'<table><tr><th>ルート・家</th><th>日付・時刻</th><th>所要時間</th><th>前回より</th></tr>'+T.map(g=>g.X.map((x,i)=>'<tr>'+(i?'':'<td rowspan="'+g.X.length+'"><b>'+esc(g.l)+'</b></td>')+'<td class="tm">'+msDate(x.s)+' '+msSpan(x)+' '+msRdTxt(x)+'</td><td class="du" style="width:7em">'+msDur(msD(x))+'</td><td class="du" style="width:7em">'+(i?msDiffTxt(msD(x)-msD(g.X[i-1])):"初回")+'</td></tr>').join("")).join("")+'</table><p style="margin-top:6px;font-size:9pt;color:#555">＋は前回より時間がかかった、−は前回より速かった</p>':'<p>この地図の計測はありません。</p>');
+    setTimeout(()=>window.print(),50); return; }
+  const G=msGroups();
+  p.innerHTML='<h1>除雪 計測の結果　'+esc(lgLabel(msDay).replace("今日 ",""))+'</h1>'+(G.length?G.map(g=>'<p style="margin-top:10px"><b>'+g.t+'</b>（'+g.A.length+'件・合計 '+msDur(g.sum)+'）</p><table><tr><th>時刻</th><th>'+g.t+'</th><th>所要時間</th><th>前回より</th></tr>'+g.A.map(x=>'<tr><td class="tm" style="width:8em">'+msSpan(x)+'</td><td>'+esc(x.l)+(x.m?'<span style="color:#666">（'+esc(x.m)+'）</span>':'')+'</td><td class="du" style="width:7em">'+msDur(x.e-x.s)+'</td><td class="du" style="width:7em">'+(msDiffTxt(msDiff(x))||"初回")+'</td></tr>').join("")+'</table>').join(""):'<p>この日の計測はありません。</p>');
+  setTimeout(()=>window.print(),50); }
+function openMs(){ closeSheets(); msDay=lgDayKey(Date.now()); msView="d"; msShow(); msGsUI(); $("msSheet").classList.add("on"); $("msSheet").querySelector(".box").scrollTop=0; }
+msSet(msOn);
+setInterval(()=>{ if(!document.hidden) document.body.classList.toggle("bk"); },600);   /* 12/27-1：点滅。全部が同時に点滅する */
+function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+// ---- データの読み込み ----
+// 12/17-1：読み込めない理由を出す（前は「読み込めませんでした」だけ）
+function loadWhy(f,tx){ const nm="選んだファイル：\n"+f.name+"\n\n", t=tx==null?"":tx.trim();
+  if(tx==null) return nm+"ファイルを開けませんでした。\n携帯の「ダウンロード」に保存してから、もう一度選んでください。";
+  if(!t) return nm+"ファイルの中身が空です。\nもう一度保存し直してください。";
+  if(t[0]==="{") return nm+"ファイルが途中で切れているか、壊れています。\nもう一度保存し直してください。だめなら、送り直してもらってください。";
+  return nm+"除雪ナビの地図ではありません。\n「除雪ナビ_…….json」という名前のファイルを選んでください。"; }
+$("file").onchange=async e=>{ const f=e.target.files[0]; e.target.value=""; if(!f) return;
+  let d, tx=""; try{ tx=await f.text(); }catch(err){ alert(loadWhy(f,null)); return; }
+  try{ d=JSON.parse(tx); }catch(err){ alert(loadWhy(f,tx)); return; }
+  if(!d||typeof d!=="object"){ alert(loadWhy(f,"?")); return; }
+  if(!d.navVer){ alert(d.routes&&!d.img ? "これは「データを書き出す」のファイルです。除雪マップの「📱 携帯ナビ用に書き出す」で作ったファイルを選んでください。" : "除雪ナビのデータではありません。"); return; }
+  // 何号車の地図か（除雪マップ版77以降の書き出しには入っている。古い書き出しは聞く）
+  let car=carNorm(d.car); if(!car){ car=askCarName(CAR||"23号車"); if(!car) return; } d.car=car;   /* 12/13-2 */
+  const maps=await getMaps(), same=maps.filter(m=>m.car===car); let ex=same.find(m=>(m.name||"")===(d.name||""));
+  if(!ex && same.length){ const nm=same.map(m=>"「"+m.name+"」").join("・"), add=confirm(`${car} には地図 ${nm} が入っています。\n\n「OK」＝この地図「${d.name}」を${car}の地図として足す（${same.length+1}枚になる）\n「キャンセル」＝入れ替えるかどうか次で聞きます`);
+    if(!add){ if(same.length===1 && confirm(`${car} の地図「${same[0].name}」を、この新しい地図「${d.name}」に入れ替えますか？`)) ex=same[0]; else if(same.length!==1) return; else return; } }
+  const key=ex?keyOf(ex):(maps.some(m=>keyOf(m)===car)?car+"｜"+(d.name||Date.now()):car);
+  saveProg(); MAPK=key; CAR=car; ST.set("car",key); loadState();
+  // パソコンで位置合わせしたデータを読み込んだら、そちらを使う（携帯で前に合わせた点は消す）
+  let calMsg=""; if(d.geo && d.geo.length>=2){ const old=ST.get("cal:"+key,null); if(old && old.length) calMsg="（携帯で合わせた位置合わせは消して、パソコンの位置合わせを使います）"; ST.set("cal:"+key,[]); }
+  await kvSet("data:"+key,d); const ent={key,car,name:d.name,made:d.made}; if(ex) Object.assign(ex,ent); else maps.push(ent); await kvSet("maps",maps);
+  closeSheets(); if(calMsg) alert("パソコンで位置合わせしたデータです。"+calMsg);
+  if(!ex || ex.name!==d.name || confirm(`${car} の地図を新しくしました。進み具合（今のルート・済の家）を最初に戻しますか？\nOK＝最初から／キャンセル＝そのまま続ける`)){ prog=0; doneH=new Set(); hcur=null; setLock(null); saveProg(); }
+  said.clear(); here=null; start(d); say(ex?"データを読み込みました":car+" の地図を入れました");
+  loadedToast(car,d); };
+// 12/06-12：読み込みましたが分かる大きな表示（5秒で消える、タップでも消える）
+function loadedToast(car,d){ const old=document.getElementById("ldToast"); if(old) old.remove();
+  const t=document.createElement("div"); t.id="ldToast";
+  t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:#1f8a3c;color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
+  const dt=d.made?new Date(d.made):null, when=dt?(dt.getMonth()+1)+"/"+dt.getDate()+" "+dt.getHours()+":"+String(dt.getMinutes()).padStart(2,"0"):"";
+  t.innerHTML='<div style="font-size:30px">✔ 読み込みました</div><div style="font-size:20px;margin-top:8px">'+esc(car)+'｜'+esc(d.name||"")+'</div>'
+    +'<div style="font-size:17px;font-weight:600;margin-top:6px">道順 '+(d.routes||[]).length+' 本・家 '+(d.stops||[]).length+' 軒'+(when?'<br>書き出し '+when:'')+'</div>'
+    +'<div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
+  t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },5000); }
+
+// 12/06-22：「ナビを最新版に更新」のあと、画面の真ん中に版を出す（5秒かタップで消える）
+function verToast(){ const rf=ST.get("reloadFrom",null); if(rf==null) return; ST.set("reloadFrom",null);
+  try{ const u=new URL(location.href); if(u.searchParams.has("v")){ u.searchParams.delete("v"); history.replaceState(null,"",u.toString()); } }catch(e){}
+  const up=rf!==VER, t=document.createElement("div"); t.id="verToast";
+  t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+(up?"#1d63c9":"#3a4048")+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
+  t.innerHTML=(up?'<div style="font-size:24px;white-space:nowrap">✔ 最新版に更新しました</div><div style="font-size:21px;margin-top:8px">版 '+esc(rf)+' → <span style="color:#ffd84d">'+esc(VER)+'</span></div>'
+      :'<div style="font-size:24px;white-space:nowrap">✔ 今の版が最新です</div><div style="font-size:21px;margin-top:8px">版 '+esc(VER)+'</div><div style="font-size:15px;font-weight:600;margin-top:8px">直したばかりのときは、10分ほどしてもう一度押してください</div>')
+    +'<div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
+  t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },6000); }
+
+// ---- 号車 ----
+let MAPS_C=[];
+/* 12/13-2：除雪マップの号車が「3号車・湯の里会」のように地図の名前付きで登録されていた → 頭の「3号車」だけを号車にする（上の号車ボタンが長くなり、モードのボタンが字切れした、SAB）。
+   地図の名札（key）は前のまま残すので、済・位置合わせなどの記録はそのまま。タコの書きかけは新しい号車の名前へ移す */
+function carNorm(v){ const s=String(v==null?"":v).trim(), m=/^(\d+号車)/.exec(s); return m?m[1]:s; }
+async function getMaps(){ let a=null; try{ a=await kvGet("maps"); }catch(e){} MAPS_C=Array.isArray(a)?a:[];
+  let ch=false; MAPS_C.forEach(m=>{ const n=carNorm(m.car); if(n!==m.car){ if(!m.key) m.key=m.car;
+      const o=localStorage.getItem("snownav-taco-cur@"+m.car); if(o!=null&&localStorage.getItem("snownav-taco-cur@"+n)==null) localStorage.setItem("snownav-taco-cur@"+n,o);
+      m.car=n; ch=true; } });
+  if(ch) try{ await kvSet("maps",MAPS_C); }catch(e){}
+  return MAPS_C; }
+function askCarName(def){ let v=prompt("この地図は何号車の地図ですか？（例：23号車）", def||""); if(v==null) return null;
+  v=v.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)); if(/^\d+$/.test(v)) v+="号車"; if(!v){ alert("号車を入れてください。"); return null; } return v; }
+function carLabel(){ tBtnUpd(); $("carBtn").textContent=carNorm(CAR)||"-"; }   /* 12/13-1：上は号車だけ（地図の名前は号車を選ぶ画面で分かればよい、SAB） */
+async function openCars(){ const maps=await getMaps(); closeSheets();
+  const L=$("carList"); L.innerHTML=maps.length?"":'<div class="note">まだ地図が入っていません。</div>';
+  maps.forEach(m=>{ const r=document.createElement("div"); r.className="carRow";
+    const k=keyOf(m), on=k===MAPK; r.innerHTML=`<button class="big${on?" cur":""}">${on?"✓ ":""}${esc(m.car)}<br><span style="font-size:15px;font-weight:600">${esc(m.name||"")}（${m.made?new Date(m.made).toLocaleDateString("ja-JP"):"-"} 書き出し）</span></button><button class="del">消す</button>`;
+    r.querySelector(".big").onclick=()=>{ closeSheets(); if(k!==MAPK) switchCar(k); };
+    r.querySelector(".del").onclick=()=>deleteCar(k);
+    L.appendChild(r); });
+  $("carSheet").classList.add("on"); }
+async function switchCar(key){ let d=null; try{ d=await kvGet("data:"+key); }catch(e){} if(!d){ alert(key+" の地図が見つかりません。読み込み直してください。"); return; }
+  const m=(await getMaps()).find(x=>keyOf(x)===key); saveProg(); MAPK=key; CAR=(m&&m.car)||d.car||key; ST.set("car",key); loadState(); said.clear(); here=null; start(d);
+  const two=(await getMaps()).filter(x=>x.car===CAR).length>1; say(CAR+(two?" "+(d.name||""):"")+" に切り替えました"); }
+async function deleteCar(key){ const mm=(await getMaps()).find(x=>keyOf(x)===key), car=mm?mm.car+(mm.name?"「"+mm.name+"」":""):key; if(!confirm(`${car} の地図と、済の記録・位置合わせを、この携帯から消します。よろしいですか？\n（パソコンの除雪マップから書き出せば、また入れられます）`)) return;
+  const maps=(await getMaps()).filter(m=>keyOf(m)!==key); await kvSet("maps",maps); await kvSet("data:"+key,null);
+  ["prog","done","doneH","hcur","lock"].forEach(k=>localStorage.removeItem("snownav-"+k+"@"+key)); ["cal:","hstart:"].forEach(k=>localStorage.removeItem("snownav-"+k+key));
+  if(key===MAPK){ MAPK=null; CAR=null; ST.set("car",null); if(maps.length){ closeSheets(); switchCar(keyOf(maps[0])); return; } DATA=null; closeSheets(); carLabel(); welcome(); return; }
+  openCars(); }
+// ---- 稼働記録（タコグラフの始めと終わりの走行距離・時間メーター → 走行距離と稼働時間）----
+// 12/06-16：時刻（sT/eT）をやめてメーターの時間（sH/eH、十進数）に。古い履歴の時刻は差を時間にして表示
+// 書きかけは ST "taco-cur@号車"、履歴は ST "taco-log"（全号車まとめて、新しい順）
+function tNum(v){ v=String(v||"").trim().replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/，/g,",").replace(/\s/g,""); if(/^\d+,\d{1,2}$/.test(v)) v=v.replace(",","."); else v=v.replace(/,/g,""); return v===""||isNaN(v)?null:parseFloat(v); }
+function tMin(t){ if(!t) return null; const m=/^(\d+):(\d+)/.exec(t); return m?(+m[1])*60+(+m[2]):null; }
+function tCalc(r){ const a=tNum(r.sKm), b=tNum(r.eKm), hs=tNum(r.sH), he=tNum(r.eH); const o={};
+  if(a!=null&&b!=null) o.km=Math.round((b-a)*10)/10;
+  if(hs!=null&&he!=null) o.h=Math.round((he-hs)*10)/10;
+  else { const s=tMin(r.sT), e=tMin(r.eT); if(s!=null&&e!=null){ let m=e-s; if(m<0) m+=1440; o.h=Math.round(m/6)/10; } }   // 古い履歴（時刻）
+  return o; }
+function tHM(h){ return h.toFixed(1)+" 時間"; }   // 十進数（小数1けた）だけ
+// 12/11-1：今日の日付（携帯の時計＝日本時間。toISOString は世界標準時で、朝9時前が前の日になる）
+function tToday(){ const d=new Date(), z=n=>String(n).padStart(2,"0"); return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate()); }
+function tCurGet(){ return ST.get("taco-cur@"+(CAR||"-"),null)||{date:tToday(),sKm:"",sH:"",eKm:"",eH:""}; }
+function tCurSave(r){ ST.set("taco-cur@"+(CAR||"-"),r); }
+function tRead(){ const r=tCurGet(); r.sKm=$("tSkm").value; r.sH=$("tSt").value; r.eKm=$("tEkm").value; r.eH=$("tEt").value; delete r.sT; delete r.eT; if(!r.sH&&!r.sKm) r.date=tToday(); return r; }
+/* 12/13-10：開始・終了の数字を入れた時刻を自動で覚え、履歴にだけ出す（SAB）。sAt＝開始を最初に入れた時刻、eAt＝終了を最初に入れた時刻（空に戻すと消える） */
+function tStamp(r){ const has=(a,b)=>!!(String(a||"").trim()||String(b||"").trim());
+  if(has(r.sKm,r.sH)){ if(!r.sAt){ r.sAt=Date.now(); } } else delete r.sAt;
+  if(has(r.eKm,r.eH)){ if(!r.eAt){ r.eAt=Date.now(); } } else delete r.eAt; return r; }
+function tClock(ms){ if(!ms) return "－"; const d=new Date(ms); return d.getHours()+":"+String(d.getMinutes()).padStart(2,"0"); }
+function tShow(stamp){ const r=stamp===true?tStamp(tRead()):tRead(); tCurSave(r);   /* 時刻は打ち込んだときだけ記録（画面を開いただけでは付けない） */ tBtnUpd(); const c=tCalc(r);
+  ["tSkm","tSt","tEkm","tEt"].forEach(k=>$(k).classList.toggle("filled",!!$(k).value.trim()));   /* 12/13-1：入れた欄は薄い緑 */
+  let h=c.h!=null&&c.h>=0&&!(c.km<0)?'<div class="ok">'+tSum(c)+'</div>':"";   /* 12/27-2：走行・稼働は終了の入力が終わった時だけ（SAB） */
+  if(c.km!=null&&c.km<0) h+='<div>⚠ 終了の距離が開始より小さくなっています</div>';
+  if(c.h!=null&&c.h<0) h+='<div>⚠ 終了の時間が開始より小さくなっています</div>';
+  const sOk=tNum(r.sKm)!=null||tNum(r.sH)!=null, eOk=tNum(r.eKm)!=null||tNum(r.eH)!=null;   // 12/06-40
+  if(eOk&&!sOk){ const m=tMorning(); h+='<div>⚠ 開始が入っていません</div>'+(m?'<button id="tBack" class="tBack">↩ 履歴に入った今日の開始（'+esc(m.sKm||'－')+' km・'+esc(m.sH||'－')+'）を戻す</button>':''); }
+  // 12/11-1：片方だけ抜けているときは、何が抜けているかを出す
+  if(sOk&&eOk){ const a=x=>tNum(x)!=null, miss=[];
+    if(!a(r.sH)) miss.push('開始の時間'); if(!a(r.eH)) miss.push('終了の時間'); if(a(r.sKm)!==a(r.eKm)) miss.push(a(r.sKm)?'終了の距離':'開始の距離');   // 距離は両方空ならよい
+    if(miss.length) h+='<div>⚠ '+miss.join('・')+'が入っていません</div>'; }
+  $("tRes").innerHTML=h; const bb=$("tBack"); if(bb) bb.onclick=tMorningBack; }
+// 12/06-40：今日この号車で開始だけ入って履歴に入った記録（閉じるが効かず作業終了で出た場合など）を入力欄に戻す
+function tMorningIdx(){ const d=tToday(), L=ST.get("taco-log",[]);
+  return L.findIndex(x=>x.date===d&&(x.car||"")===(CAR||"")&&(tNum(x.sKm)!=null||tNum(x.sH)!=null)&&tNum(x.eKm)==null&&tNum(x.eH)==null); }
+function tMorning(){ const i=tMorningIdx(); return i>=0?ST.get("taco-log",[])[i]:null; }
+function tMorningBack(){ const i=tMorningIdx(); if(i<0) return; const L=ST.get("taco-log",[]), m=L[i]; L.splice(i,1); ST.set("taco-log",L);
+  $("tSkm").value=m.sKm||""; $("tSt").value=m.sH||""; if(m.sAt){ const c=tCurGet(); c.sAt=m.sAt; tCurSave(c); } tShow(); tLogShow(); }
+function tLogShow(){ const L=ST.get("taco-log",[]), box=$("tLog"); box.innerHTML=L.length?"":'<div class="note">まだありません。</div>';
+  L.forEach((r,i)=>{ const c=tCalc(r), d=document.createElement("div"); d.className="tRow";
+    d.innerHTML='<div class="tx">'+esc(r.date.slice(5).replace("-","/"))+' '+esc(r.car||"")+'　<b>'+(c.km!=null?c.km.toFixed(1)+' km':'－')+'・'+(c.h!=null?tHM(c.h):'－')+'</b><br><span class="note">（'+esc(r.sKm)+'→'+esc(r.eKm)+' km、'+(r.sH!=null?esc(r.sH)+'→'+esc(r.eH)+' 時間':esc(r.sT||"?")+'〜'+esc(r.eT||"?"))+'）</span>'+'<br><span class="tAt">🕐 開始 '+tClock(r.sAt)+' 〜 終了 '+tClock(r.eAt||r.eid)+'</span>'+'</div><button>消す</button>';
+    d.querySelector("button").onclick=()=>{ if(!confirm("この記録を消しますか？")) return; const a=ST.get("taco-log",[]); a.splice(i,1); ST.set("taco-log",a); tLogShow(); };
+    box.appendChild(d); }); }
+function openTaco(){ closeSheets(); const r=tCurGet(); $("tCar").textContent=CAR||"号車なし";
+  $("tSkm").value=r.sKm; $("tSt").value=r.sH||""; $("tEkm").value=r.eKm; $("tEt").value=r.eH||""; tShow(); tLogShow(); $("tUndo").style.display=endUndoGet()?"":"none"; $("tacoSheet").classList.add("on");
+  tAct(String(r.sKm||"").trim()||String(r.sH||"").trim()?"e":"s"); }
+["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).oninput=()=>{ tShow(true); tOkUI(); }; $(k).onchange=()=>tShow(true); });
+// 12/06-18：メイン画面のタコ開始・終了ボタン
+function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r.sH||"").trim()), eOk=!!(String(r.eKm||"").trim()||String(r.eH||"").trim()), a=$("tStartBtn"), b=$("tEndBtn"); $("lastTaco").style.display=$("ahead").textContent&&!eOk?"block":"none";
+  /* 12/13-1：道順を最後まで走ったら、タコ開始は点滅させない（SAB「紛らわしい」）。代わりに終了がまだならタコ終了を点滅 */
+  const fin=!!DATA&&SEGS.length>0&&prog>=TOTAL-15*PXM();
+  $("firstTaco").style.display=DATA&&!sOk&&!eOk&&!fin&&!endUndoGet()&&!$("hLast").textContent?"block":"none";   /* 作業終了のすぐ後（3時間）と「最後の家」が出ている時は出さない */
+  const ca="tFab "+(sOk?"ok":"st"+(fin?"":" tPulse")), cb="tFab "+(eOk?"ok":"en"+(fin?" tPulse":""));
+  if(a.className!==ca) a.className=ca; if(b.className!==cb) b.className=cb;
+  a.textContent=sOk?"タコ開始 ✓":"タコ開始"; b.textContent=eOk?"タコ終了 ✓":"タコ終了"; }
+// 右の列（＋・－・現在地・全体図・☰・タコ開始・タコ終了）は地図の高さに合わせて間隔を詰める
+/* 12/20-15：北が上（向きのボタン）は地図の左上へ（SAB）。その下に印のボタン・GPS の表示、赤い帯はその右、回っている時の北の印はその下。下の列は 全体図 … 現在地 */
+/* 12/20-10：全体図を地図の一番下の列の左端（北が上はその右）、現在地を一番下の列の右端へ（SAB）。右の列は ☰・＋・－・タコ開始・タコ終了 */
+function layoutFabs(){ const ids=["menuBtn","zIn","zOut"].concat($("sosBtn").style.display==="none"?[]:"sosBtn"), H=$("vp").clientHeight; if(!H) return;   /* 12/21-6：タコ開始・終了は下の列へ（SAB）。右の列は ☰・＋・－（緊急モードがオンなら緊急も） */
+  const one=(H-22)/(ids.length+1), two=one<34, step=Math.max(34,Math.min(54,two?(H-22)/4:one)), h=Math.round(step-6);   /* 下の列の1つ分をあけて右の列を並べる。低すぎるときは右の列を2列に */
+  ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=3?i-3:i; b.style.right=two&&i>=3?"68px":""; b.style.top=Math.round(8+j*step)+"px"; b.style.height=h+"px"; b.style.borderRadius=(b.classList.contains("tFab")?10:h/2)+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; });
+  [["allBtn","10px",""],["obsBtn","10px","",14+h],["follow","","10px"],["oriBtn","10px","",8]].forEach(([k,l,r,up])=>{ const b=$(k); b.style.top=up?up+"px":"auto"; b.style.bottom=up?"auto":"10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; const tf=b.classList.contains("tFab"); b.style.borderRadius=(tf?10:h/2)+"px"; if(tf) b.style.fontSize=(h<40?11:13)+"px"; });   /* 12/24-7：印は方位磁針の下へ（全体図・現在地との押し間違いを防ぐ、SAB）。下の列＝全体図・現在地 */
+  /* 12/21-7：タコ開始・終了は左の列（全体図の上に 終了→開始 の順で積む、SAB） */
+   /* 12/11-3：下の列も＋－と同じ大きさ */
+  $("warn").style.left="70px"; placeNorth();
+  const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; $("sosBtn").style.fontSize=(sm?14:17)+"px"; }
+new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
+/* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
+/* 12/13-12：入力欄を押している間は .typing（離れたら少し待って戻す＝作業終了ボタンを押した瞬間に並びが変わって押し外さないように） */
+let tTypT=null;
+["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).addEventListener("focus",()=>{ clearTimeout(tTypT); $("tacoSheet").classList.add("typing"); });
+  $(k).addEventListener("blur",()=>{ clearTimeout(tTypT); tTypT=setTimeout(()=>{ if(!/^t(Skm|St|Ekm|Et)$/.test((document.activeElement||{}).id||"")) $("tacoSheet").classList.remove("typing"); },600); }); });
+function tAct(c){ $("tColS").classList.toggle("act",c==="s"); $("tColE").classList.toggle("act",c==="e"); tOkUI(); }
+/* 12/27-2：入力の区切り（SAB）。大きなボタン1つで、距離の欄では「次へ」＝時間の欄へ、時間の欄では「OK」＝入力画面を閉じて入れた数字を大きく出す。キーボードの 次へ・完了 でも同じ */
+const tCols=()=>$("tColE").classList.contains("act")?["tEkm","tEt","終了"]:["tSkm","tSt","開始"];
+function tOkUI(ng){ const [km,,nm]=tCols(), b=$("tOk"); b.className="big"+(nm==="終了"?" e":"")+(ng?" ng":""); b.textContent=ng?"⚠ "+ng:document.activeElement===$(km)?"次へ → 時間":nm+" OK"; }
+const tSum=c=>(c.km!=null?"走行 "+c.km.toFixed(1)+" km　":"")+"稼働 "+tHM(c.h);
+function tOk(){ const [km,h,nm]=tCols(), a=document.activeElement, K=$(km), H=$(h), kv=tNum(K.value), hv=tNum(H.value), ng=(x,t)=>{ x.focus(); tOkUI(t); };
+  if(K.value.trim()&&kv==null) return ng(K,"距離の数字を確認"); if(a===K) return H.focus();
+  if(hv==null){ if(a!==H&&kv==null) return K.focus(); return ng(H,H.value.trim()?"時間の数字を確認":"時間を入力"); }
+  if(nm==="終了"){ const c=tCalc(tRead()); if(c.km<0) return ng(K,"距離が開始より小さい"); if(c.h<0) return ng(H,"時間が開始より小さい"); }
+  a.blur(); closeSheets(); render();
+  endToast("✔ タコ"+nm+" 入力完了",(kv==null?"":"距離　"+kv+" km<br>")+"時間　"+hv+(nm==="終了"&&tCalc(tCurGet()).h!=null?'<div style="font-size:22px;font-weight:900;margin-top:8px;white-space:nowrap">'+tSum(tCalc(tCurGet()))+"</div>":""),nm==="終了"?"#d62828":"#1b8a3a",nm==="終了"?6000:3000); say("タコ"+nm+"、入力しました"); }
+$("tOk").onclick=tOk; $("tOk").onmousedown=e=>e.preventDefault();   /* 押した時に欄から離れてキーボードが動かないように */
+["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); tOk(); } }); $(k).addEventListener("blur",()=>tOkUI()); });
+["tSkm","tSt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("s"))); ["tEkm","tEt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("e")));
+$("tStartBtn").onclick=$("firstTaco").onclick=()=>{ openTaco(); tAct("s"); $("tSkm").focus(); };
+$("tEndBtn").onclick=$("lastTaco").onclick=()=>{ openTaco(); tAct("e"); $("tEkm").focus(); };
+$("mTaco").onclick=openTaco;
+// ---- 12/06-32：今日の作業を終える（履歴・地図・位置合わせ・設定は残し、進み具合と稼働記録の入力欄を戻す）----
+// 元に戻す用の控えは ST "endUndo@号車"（終えてから3時間だけ使える）
+function endUndoGet(){ const u=MAPK&&ST.get("endUndo@"+MAPK,null); return u&&Date.now()-u.at<3*3600e3?u:null; }
+/* 履歴に残して、済・道順・タコの入力・計測の回を最初に戻す（作業終了と autoEnd で共用） */
+function endClear(r,at){ const has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||"").trim());
+  if(has){ const L=ST.get("taco-log",[]); L.unshift(Object.assign({car:CAR||"",eid:at},r)); ST.set("taco-log",L.slice(0,200)); }
+  msNewRound(); doneH=new Set(); hcur=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); said.clear(); saveProg();
+  ST.set("taco-cur@"+(CAR||"-"),null); return has; }
+/* 12/24-5：タコ終了を入れた次の日（最後の操作から3時間以上たって日付が変わっている時）に開いたら、作業終了を自動でする（操作を減らす、SAB） */
+function autoEnd(){ const r=tCurGet(), at=r.eAt, last=Math.max(at||0,(ST.get(CK("act"),null)||{t:0}).t); if(!DATA||!at||Date.now()-last<3*3600e3||new Date(last).toDateString()===new Date().toDateString()) return false;
+  endClear(r,at); ST.set("endUndo@"+MAPK,null); closeSheets(); endToast("前回の記録を履歴に保存","","#26324a"); return true; }
+function endDay(){ if(!DATA) return;
+  if(!confirm("⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
+  { const c=tCurGet(); if((tNum(c.sKm)!=null||tNum(c.sH)!=null)&&tNum(c.eKm)==null&&tNum(c.eH)==null&&!confirm("⚠ 稼働記録の「終了」がまだ入っていません。\n\nこのまま作業終了すると、開始だけが履歴に入ります。\n（閉じたいだけなら右上の「✕ 閉じる」）\n\n作業終了しますか？")) return; }   // 12/06-40
+  const r=tCurGet(), at=Date.now(), u={at, doneH:[...doneH], hcur, prog, lock:lockRoute, taco:r, msG:ST.get(CK("msG"),0)}, has=endClear(r,at);   /* 12/23-5：作業終了も計測の回の区切り（「戻す」で元の回に） */
+  ST.set("endUndo@"+MAPK,{...u, logged:has});
+  tBtnUpd(); openTaco();   /* 12/13-6：作業終了の後も稼働記録の画面のまま（入力欄は空、履歴に今日の分、赤い戻すボタン）SAB */
+  following=true; updFollow(); const p=pointAt(0); centerOn(p[0],p[1]); render();
+  endToast("🌙 お疲れさまでした", (has?"稼働記録を履歴に残しました<br>":"")+"家の済を全部「未実施」に<br>道順をルート1に戻しました", "#26324a");
+  sayLater("お疲れさまでした"); }
+function endUndo(){ const u=endUndoGet(); if(!u) return; if(!confirm("作業を終える前の状態（済・道順の位置・稼働記録の入力）に戻します。よろしいですか？")) return;
+  doneH=new Set(u.doneH); hcur=u.hcur; prog=u.prog; setLock(u.lock); ST.set(CK("msG"),u.msG||0); saveProg();
+  if(u.logged){ const L=ST.get("taco-log",[]), i=L.findIndex(x=>x.eid===u.at); if(i>=0){ L.splice(i,1); ST.set("taco-log",L); } }
+  const tOn=$("tacoSheet").classList.contains("on"); ST.set("taco-cur@"+(CAR||"-"),u.taco); ST.set("endUndo@"+MAPK,null); tBtnUpd(); closeSheets(); if(tOn) openTaco(); render();   /* 12/13-6：稼働記録の画面から戻したときは画面のまま */
+  endToast("↩ 元に戻しました", "作業を終える前の状態です", "#1d63c9"); sayLater("元に戻しました"); }
+function endToast(h,sub,bg,ms){ const t=document.createElement("div");
+  t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+bg+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
+  t.innerHTML='<div style="font-size:26px;white-space:nowrap">'+h+'</div><div style="font-size:17px;font-weight:700;margin-top:8px">'+sub+'</div><div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
+  t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },ms||6000); }
+/* 12/20-5：メニューの「進み具合をリセット」（SAB）。今の地図の家の済を全部 未実施・道順をルート1・向かう家と始める家を最初の家に。地図・位置合わせ・稼働記録・障害物・設定は残す */
+$("mReset").onclick=()=>{ if(!DATA) return; if(!confirm("⚠ 初期状態にリセットします（"+(CAR||"")+"｜"+(DATA.name||"")+"）\n\n・家の済 → 全部「未実施」\n・道順 → ルート1の始まり\n・向かう家 → 最初の家\n・稼働記録の今日の入力（タコ開始・終了）→ 空に\n・計測 → 次の回へ（測りかけは残りません）\n\n地図・位置合わせ・稼働記録の履歴・計測の記録・障害物・設定は残ります。\nよろしいですか？")) return;
+  doneH=new Set(); hcur=null; hcurPick=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); ST.set("hstart:"+MK(),null); said.clear(); saveProg();
+  ST.set("taco-cur@"+(CAR||"-"),null); msNewRound(); tBtnUpd();   /* 12/20-9：稼働記録の今日の入力（タコ開始・終了）も空に（SAB）。履歴は残す */
+  closeSheets(); following=true; updFollow(); const p=here||pointAt(0); view.z=stdZoom(); centerOn(p[0],p[1]); render();
+  endToast("↺ リセットしました","家の済を全部「未実施」に<br>道順をルート1に戻しました<br>タコの入力を空にしました","#d62828"); sayLater("リセットしました"); };
+$("tSave").onclick=endDay; $("tUndo").onclick=endUndo; $("mEndUndo").onclick=endUndo;   // 12/06-35：稼働記録の「履歴に残す」と「今日の作業を終える」を1つに
+// 12/06-39：上の行のコメントの後ろに入っていて効いていなかった閉じるボタン（と外側タップで閉じる）を別の行に
+$("tClose").onclick=()=>{ tBtnUpd(); closeSheets(); }; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
+$("carBtn").onclick=openCars;
+$("cLoad").onclick=()=>$("file").click(); $("cClose").onclick=closeSheets;
+
+function welcome(){ const w=$("welcome"); w.style.display="block";
+  w.innerHTML=`<h1>❄ 除雪ナビ</h1>
+  <p>除雪マップで作った<b>道順の順番</b>に、現在地を見ながら回るためのページです。</p>
+  <p><b>はじめに</b></p>
+  <ol><li>パソコンの除雪マップで「📱 携帯ナビ用に書き出す」を押し、できた .json をこの携帯に送ります（Google ドライブ・LINE・メールなど）。</li>
+  <li>下のボタンでそのファイルを選びます。</li>
+  <li>現地で「🎯 位置合わせ」をします（交差点などで2〜3か所）。</li></ol>
+  <p class="note">お客さんの名前などのデータは、この携帯の中だけに保存されます。インターネットには送りません。</p>
+  <button class="big pri" id="wLoad">📂 地図データを読み込む</button>`;
+  $("wLoad").onclick=()=>$("file").click(); }
+
+// プラウの呼び方：画面は H・L・R（大文字）、声は ヘッド・レフト・ライト
+const PLOW_SHOW={front:"H",left:"L",right:"R"}, PLOW_SAY={front:"ヘッド",left:"レフト",right:"ライト",v:"ブイ",rv:"エー"};
+function start(d){ setTimeout(updFollow,0);   /* 12/20-12：全体図・現在地の色を開いた直後から */ if(d.plows) for(const k in d.plows){ if(PLOW_SHOW[k]) d.plows[k].nm=PLOW_SHOW[k]; if(PLOW_SAY[k]) d.plows[k].say=PLOW_SAY[k]; }
+  DATA=d; BADGES=null; NUMC=null; LABP=null; LABR=null; $("welcome").style.display="none"; carLabel();
+  ckMap(); img.style.width=d.w+"px"; img.style.height=d.h+"px";
+  ov.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("viewBox",`0 0 ${d.w} ${d.h}`); rv.setAttribute("width",d.w); rv.setAttribute("height",d.h); rvKey=null; ov.setAttribute("width",d.w); ov.setAttribute("height",d.h);
+  refit(); buildPath(); prog=Math.min(prog,TOTAL); autoEnd();
+  if(noRoutes()) navMode="house"; else navMode=ST.get("mode","route");   // 12/12-2：道順が無いデータは家モードで開く（保存している好みは変えない）
+  const r=vp.getBoundingClientRect(); view.z=Math.max(Math.min(r.width/d.w, r.height/d.h)*2.2, 1.2); const p=pointAt(prog); centerOn(p[0],p[1]); following=true; updFollow();
+  setModeUI(); render(); startGPS(); keepAwake();
+  if(!fit) setTimeout(()=>{ if(confirm("位置合わせがまだです。今、現地で位置合わせをしますか？\n（交差点など分かりやすい場所に立って、地図のその場所をタップします）")) startCal(); }, 400);
+}
+window.addEventListener("resize",()=>{ if(DATA){ const p=following?(here||pointAt(prog)):null; if(p) centerOn(p[0],p[1]); } });
+localStorage.removeItem("snownav-actlog");   // 12/23-8：なくした「今日のログ」の古いデータを携帯から消す（SAB）。全部の携帯が更新されたらこの行も消してよい
+(async()=>{ let maps=await getMaps();
+  if(!maps.length){ let old=null; try{ old=await kvGet("data"); }catch(e){}
+    if(old){ const car=old.car||"23号車"; old.car=car;   // 前の版で入れた地図（SAB の 23号車）
+      ["prog","done","doneH","lock"].forEach(k=>{ const v=localStorage.getItem("snownav-"+k); if(v!=null) localStorage.setItem("snownav-"+k+"@"+car,v); });
+      ["cal:","hstart:"].forEach(k=>{ const v=localStorage.getItem("snownav-"+k+old.name); if(v!=null) localStorage.setItem("snownav-"+k+car,v); });
+      await kvSet("data:"+car,old); maps=[{car,name:old.name,made:old.made}]; await kvSet("maps",maps); ST.set("car",car); MAPK=car; } }
+  if(!maps.some(m=>keyOf(m)===MAPK) && maps.length){ MAPK=keyOf(maps[0]); ST.set("car",MAPK); }
+  { const m=maps.find(x=>keyOf(x)===MAPK); CAR=m?m.car:null; }
+  let d=null; if(MAPK){ try{ d=await kvGet("data:"+MAPK); }catch(e){} }
+  if(d){ loadState(); start(d); } else { carLabel(); welcome(); }
+  verToast();
+  if(new URLSearchParams(location.search).has("sim")){ sim=true; $("simBar").style.display="block"; } })();
+</script>
+</body>
+</html>
