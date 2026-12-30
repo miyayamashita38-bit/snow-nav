@@ -141,16 +141,16 @@
   /* 12/13-12：数字を打っている間（キーボードが出ている間）は、作業終了を入力欄のすぐ下に移し、戻すは隠す（携帯では上が画面の外に押し出され、戻すだけ見えていた、SAB） */
   #tacoSheet.typing .tGrid, #tacoSheet.typing #tOk { order:1; } #tacoSheet.typing #tSave { order:2; margin-top:4px; }
   #tacoSheet.typing .tLogHd, #tacoSheet.typing #tLog { order:4; } #tacoSheet.typing #tUndo { display:none !important; }
-  .tCol { display:flex; flex-direction:column; gap:6px; padding:5px 5px 6px; border:4px solid transparent; border-radius:14px; }
-  .tCol.tLbs { padding:0 0 6px; } .tLbs .tLb { height:50px; display:flex; flex-direction:column; justify-content:center; }
+  .tCol { display:flex; flex-direction:column; gap:6px; padding:5px 2px 6px; border:4px solid transparent; border-radius:14px; }
+  .tCol.tLbs { padding:5px 0 6px; border-width:4px 0; } .tLbs .tLb { height:50px; display:flex; align-items:center; justify-content:center; }
   #tColS.act { border-color:#2e9d4a; background:#e8f6ec; box-shadow:0 0 0 3px rgba(46,157,74,.25); }
   #tColE.act { border-color:#d62828; background:#fdecec; box-shadow:0 0 0 3px rgba(214,40,40,.22); }
   .tCol:not(.act):not(.tLbs) { opacity:.55; }
-  .tLb { font-weight:900; font-size:17px; line-height:1.15; text-align:center; } .tLb small { display:block; font-size:12px; color:#555; font-weight:700; }
+  .tLb { font-weight:900; font-size:28px; line-height:1; padding:0 4px; border-radius:10px; background:#1b1f24; color:#fff; }   /* 12/31-1：どちらの欄か一目で分かるように、黒地に大きな白い字で km・TIME（SAB） */
   .tIn { font-size:21px; font-weight:800; height:50px; width:100%; min-width:0; box-sizing:border-box; border:2px solid #1b1f24; border-radius:10px; padding:0 8px; }
   /* 12/13-1：押した入力欄がはっきり分かるように（SAB「選択しても表示が変わらない」）：黄色の地・青の太い枠・外に青い光 */
   .tIn:focus { outline:none; background:#fff3b0; border:4px solid #1d63c9; box-shadow:0 0 0 4px rgba(29,99,201,.35); padding:0 6px; }
-  .tIn.filled:not(:focus) { background:#d9f2df url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13l5 5L20 6' fill='none' stroke='%231b8a3a' stroke-width='4'/%3E%3C/svg%3E") no-repeat right 5px center/20px; border-color:#1b8a3a; padding-right:26px; }   /* 12/27-2：入れ終わった欄は緑と ✓ */
+  .tIn.filled:not(:focus) { background:#d9f2df url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13l5 5L20 6' fill='none' stroke='%231b8a3a' stroke-width='4'/%3E%3C/svg%3E") no-repeat right 2px top 1px/13px; border-color:#1b8a3a; padding:0 4px; }   /* 12/27-2：入れ終わった欄は緑と ✓。12/31-1：✓ は右上の角（幅の狭い携帯で数字の最後が隠れたため） */
   #tacoSheet #tOk { height:60px; margin:6px 0; background:#1b8a3a; border-color:#1b8a3a; color:#fff; font-size:28px; font-weight:900; } #tacoSheet #tOk.e { background:#d62828; border-color:#d62828; } #tacoSheet #tOk.ng { background:#ffd400; border-color:#1b1f24; color:#1b1f24; font-size:22px; }
   .tIn::placeholder { color:#c5cad1; font-weight:600; font-size:17px; }   /* 例の数字を薄く（入れた数字と見分ける） */
   /* 12/27-2：走行・稼働の帯はボタンと紛らわしいのでなくす（SAB）。結果は 終了 OK の表示と履歴に出る。ここは注意の文字だけ */
@@ -246,8 +246,9 @@
   #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext { font-size:38px !important; font-weight:900; -webkit-text-stroke:2px currentColor; line-height:1; padding:0 !important; }
   .fab.sel { background:rgba(29,99,201,.7) !important; color:#fff !important; box-shadow:0 0 0 4px #ffd400, 0 2px 8px rgba(0,0,0,.35) !important; }
   #app.ms #bottom.rh #hPrev, #app.ms #bottom.rh #hNext { flex:1 1 0 !important; min-width:0; } #app.ms #bottom.rh #hFlash { flex:0 0 var(--rw,42vw) !important; }
-  /* 計測の段はルートも家も 開始＝赤・終了（完了）＝緑。次に押すボタンだけを光らせて点滅し、ほかは暗くする。測る前の完了は暗くても押せば済になる（SAB） */
+  /* 計測の段は ルートの開始＝赤・家の開始＝コックピットの夜間照明のアンバー（12/31-1、SAB）・終了（完了）＝緑。次に押すボタンだけを光らせて点滅し、ほかは暗くする。測る前の完了は暗くても押せば済になる（SAB） */
   .msRow button:first-child:not(:disabled):not(.auto) { background:#c62828; } body.ck .msRow button:first-child:not(:disabled):not(.auto) { border-color:#ff8a80; }
+  #msH #msHS:not(:disabled):not(.auto) { background:#ffb52e; border-color:#ffb52e; color:#1b1f24; }
   #msH:not(.run):not(.end) #doneBtn { background:#c9ced4; border-color:#aab0b7; color:#4b535b; } body.ck #msH:not(.run):not(.end) #doneBtn { background:#1a2420; border-color:#4a5a52; color:#8a9a92; }
   body.bk .msRow:not(.run):not(.end) button:first-child:not(:disabled):not(.auto), body.bk .msRow.run button:last-child:not(:disabled) { opacity:.25; }
   /* ==== 12/27-3：コックピット画面（SAB「戦闘機のコックピットをイメージ」）。色の意味は FAA AC 25-11B 5.8 に合わせる：
@@ -378,7 +379,7 @@
   <button class="big pri" id="tSave" style="background:#1d63c9;border-color:#1d63c9">🌙 履歴に残して作業終了</button>
   <!-- 12/13-4：開始・終了を列ごとの枠に。今書く方の列を太い枠で囲み「ここに記入」（SAB） -->
   <div class="tGrid">
-    <div class="tCol tLbs"><div class="tHd" style="visibility:hidden">-</div><div class="tLb">距離<small>km</small></div><div class="tLb">時間<small>メーター</small></div></div>
+    <div class="tCol tLbs"><div class="tHd" style="visibility:hidden">-</div><div class="tLb">km</div><div class="tLb">TIME</div></div>
     <div class="tCol" id="tColS" data-c="s"><div class="tHd" style="color:#1b8a3a">開始</div><input id="tSkm" enterkeyhint="next" class="tIn" inputmode="decimal" placeholder="例 12345.6"><input id="tSt" enterkeyhint="done" class="tIn" inputmode="decimal" placeholder="例 1234.5"></div>
     <div class="tCol" id="tColE" data-c="e"><div class="tHd" style="color:#d62828">終了</div><input id="tEkm" enterkeyhint="next" class="tIn" inputmode="decimal" placeholder="例 12367.9"><input id="tEt" enterkeyhint="done" class="tIn" inputmode="decimal" placeholder="例 1238.6"></div>
   </div>
@@ -461,7 +462,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/27-13";   // ナビの版（直したら上げる）
+const VER="12/31-1";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -627,18 +628,18 @@ function drawRoutes(){ const R=DATA&&DATA.routeSvg;
   const cur=navMode==="route"&&SEGS.length?segAt(prog).route:0, key=navMode+cur; if(rvKey===key) return; rvKey=key;
   // 番号が混ざらないように：道モードは家の番号を隠す、家モードは道順の番号を隠す（名前はどちらも出す）
   const HS=DATA.houseSvg||{}, HM=navMode==="house";
-  let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r) return; if(i+1===cur) cu+=r.case+ckLine(r.line)+r.badge; /* 白い縁（halo）は黄色を隠すので今のルートには付けない（12/24-11） */ else { h+=ckStr(r.halo); c+=r.case; l+=ckLine(r.line); b+=r.badge; } });   // 今のルートは番号も一緒に点滅
-  /* 12/24-9：今のルートの線を黄色で縁取り、一緒に点滅（暗い運転席で分かるように、SAB）。外側に細い黒を付けて白い地図でも見える。太さ --ol は draw() で、どの縮尺でも画面で6px（SAB「全部太めに統一」） */
-  const cs=(R[cur-1]||{}).case||"", edge=(col,w)=>cs.replace(/stroke="#[^"]*"/g,'stroke="'+col+'"').replace(/stroke-width="([\d.]+)"/g,(m,v)=>'style="stroke-width:calc('+v+'px + '+w+' * var(--ol))"');
-  cu=edge("#1b1f24",2.5)+edge("#ffd400",2)+cu;
-  rv.innerHTML=h+c+l+`<g class="blink">${cu}</g>`+(HM?"":b)+(HM?(HS.num||""):"")+ckStr(HS.lab,.4); }
+  let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r||i+1===cur) return; h+=ckStr(r.halo); c+=r.case; l+=ckLine(r.line); b+=r.badge; });
+  /* 12/31-1：今のルートは道の色を主役に（SAB「黄色が太すぎて道の色が見えない」）。道の色は画面で最低7px、黄色は片側2px、その内と外に細い黒1px。点滅で消えている間も、ふつうの太さの線（base）がほかのルートの上に残るので道の色は消えない。--px＝画面の1px（draw() で決める） */
+  const cr=R[cur-1]||{}, base=cr.line?cr.case+ckLine(cr.line):"", fat=(s,cut,add,col)=>(s||"").replace(/<polyline[^>]*>/g,p=>(col?p.replace(/stroke="#[^"]*"/,'stroke="'+col+'"'):p).replace(/stroke-width="([\d.]+)"/,(m,v)=>'style="stroke-width:calc(max('+(v-cut)+'px, 7 * var(--px)) + '+add+' * var(--px))"'));
+  if(cr.line) cu=fat(cr.case,1.7,8,"#1b1f24")+fat(cr.case,1.7,6,"#ffd400")+fat(cr.case,1.7,2,"#1b1f24")+fat(ckLine(cr.line),0,0)+cr.badge;   // 番号も一緒に点滅
+  rv.innerHTML=h+c+l+base+`<g class="blink">${cu}</g>`+(HM?"":b)+(HM?(HS.num||""):"")+ckStr(HS.lab,.4); }
 /* 12/27-1：1回の操作で何度呼ばれても、描くのは次の画面に1回だけ */
 let drawQ=0;
 function draw(){ if(!drawQ) drawQ=requestAnimationFrame(()=>{ drawQ=0; if(DATA) drawNow(); }); }
 function drawNow(){
   ov.innerHTML="";
   const sw=1/view.z;   // 画面上で同じ太さに見せる
-  rv.style.setProperty("--ol",6*sw+"px"); drawRoutes();
+  rv.style.setProperty("--px",sw+"px"); drawRoutes();
   $("noRoute").style.display=(navMode==="route"&&!hasRSvg())?"block":"none";   // 12/06-43：道順は除雪マップで描いた本物の絵だけ。無いデータは案内だけ出す
   /* 12/13-1：済の家の灰色を大きく（SAB「丸が小さすぎる」）：道モード＝家の形全体を灰色、家モード＝番号の丸全体を灰色 */
   drawDoneGray();
@@ -649,7 +650,7 @@ function drawNow(){
   if(nx){ const H=true, gr=el("g",{class:"blink"},ov);
     /* 12/21-21：向かう家の印は小さい方の輪1つだけ・線を細く（SAB「二重丸でなく円は一つ」） */
     [[nx.x,nx.y],...(nx.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:16*sw,fill:CKON?"rgba(255,108,240,.25)":"rgba(255,45,85,.22)",stroke:CKON?"#ff6cf0":"#ff2d55","stroke-width":3.5*sw},gr)); }
-  /* 12/24-12：今のルートの番号の黄色い輪は、番号の丸にすき間なく付ける（丸の白い縁にも重ねる。間の白をなくして円を小さく、SAB）。太さは道の縁取りと同じ画面で6px・外に細い黒・同じ点滅。数字にはかぶせない */
+  /* 12/24-12：今のルートの番号の黄色い輪は、番号の丸にすき間なく付ける（丸の白い縁にも重ねる。間の白をなくして円を小さく、SAB）。太さは画面で6px・外に細い黒・同じ点滅。数字にはかぶせない */
   if(navMode==="route" && SEGS.length && DATA.routeSvg){ const cr=DATA.routeSvg[(lockRoute!=null?lockRoute:segAt(prog).route)-1];
     if(cr&&cr.badge){ const gy=el("g",{class:"blink"},ov);
       for(const m of cr.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)"/g)) [["#1b1f24",7.5],["#ffd400",6]].forEach(([c,w])=>el("circle",{cx:+m[1],cy:+m[2],r:+m[3]*.91+w/2*sw,fill:"none",stroke:c,"stroke-width":w*sw},gy)); } }
@@ -1341,13 +1342,13 @@ function tClock(ms){ if(!ms) return "－"; const d=new Date(ms); return d.getHou
 function tShow(stamp){ const r=stamp===true?tStamp(tRead()):tRead(); tCurSave(r);   /* 時刻は打ち込んだときだけ記録（画面を開いただけでは付けない） */ tBtnUpd(); const c=tCalc(r);
   ["tSkm","tSt","tEkm","tEt"].forEach(k=>$(k).classList.toggle("filled",!!$(k).value.trim()));   /* 12/13-1：入れた欄は薄い緑 */
   let h=c.h!=null&&c.h>=0&&!(c.km<0)?'<div class="ok">'+tSum(c)+'</div>':"";   /* 12/27-2：走行・稼働は終了の入力が終わった時だけ（SAB） */
-  if(c.km!=null&&c.km<0) h+='<div>⚠ 終了の距離が開始より小さくなっています</div>';
-  if(c.h!=null&&c.h<0) h+='<div>⚠ 終了の時間が開始より小さくなっています</div>';
+  if(c.km!=null&&c.km<0) h+='<div>⚠ 終了の km が開始より小さくなっています</div>';
+  if(c.h!=null&&c.h<0) h+='<div>⚠ 終了の TIME が開始より小さくなっています</div>';
   const sOk=tNum(r.sKm)!=null||tNum(r.sH)!=null, eOk=tNum(r.eKm)!=null||tNum(r.eH)!=null;   // 12/06-40
   if(eOk&&!sOk){ const m=tMorning(); h+='<div>⚠ 開始が入っていません</div>'+(m?'<button id="tBack" class="tBack">↩ 履歴に入った今日の開始（'+esc(m.sKm||'－')+' km・'+esc(m.sH||'－')+'）を戻す</button>':''); }
   // 12/11-1：片方だけ抜けているときは、何が抜けているかを出す
   if(sOk&&eOk){ const a=x=>tNum(x)!=null, miss=[];
-    if(!a(r.sH)) miss.push('開始の時間'); if(!a(r.eH)) miss.push('終了の時間'); if(a(r.sKm)!==a(r.eKm)) miss.push(a(r.sKm)?'終了の距離':'開始の距離');   // 距離は両方空ならよい
+    if(!a(r.sH)) miss.push('開始の TIME'); if(!a(r.eH)) miss.push('終了の TIME'); if(a(r.sKm)!==a(r.eKm)) miss.push(a(r.sKm)?'終了の km':'開始の km');   // km は両方空ならよい
     if(miss.length) h+='<div>⚠ '+miss.join('・')+'が入っていません</div>'; }
   $("tRes").innerHTML=h; const bb=$("tBack"); if(bb) bb.onclick=tMorningBack; }
 // 12/06-40：今日この号車で開始だけ入って履歴に入った記録（閉じるが効かず作業終了で出た場合など）を入力欄に戻す
@@ -1391,16 +1392,16 @@ let tTypT=null;
 ["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).addEventListener("focus",()=>{ clearTimeout(tTypT); $("tacoSheet").classList.add("typing"); });
   $(k).addEventListener("blur",()=>{ clearTimeout(tTypT); tTypT=setTimeout(()=>{ if(!/^t(Skm|St|Ekm|Et)$/.test((document.activeElement||{}).id||"")) $("tacoSheet").classList.remove("typing"); },600); }); });
 function tAct(c){ $("tColS").classList.toggle("act",c==="s"); $("tColE").classList.toggle("act",c==="e"); tOkUI(); }
-/* 12/27-2：入力の区切り（SAB）。大きなボタン1つで、距離の欄では「次へ」＝時間の欄へ、時間の欄では「OK」＝入力画面を閉じて入れた数字を大きく出す。キーボードの 次へ・完了 でも同じ */
+/* 12/27-2：入力の区切り（SAB）。大きなボタン1つで、km の欄では「次へ」＝TIME の欄へ、TIME の欄では「OK」＝入力画面を閉じて入れた数字を大きく出す。キーボードの 次へ・完了 でも同じ */
 const tCols=()=>$("tColE").classList.contains("act")?["tEkm","tEt","終了"]:["tSkm","tSt","開始"];
-function tOkUI(ng){ const [km,,nm]=tCols(), b=$("tOk"); b.className="big"+(nm==="終了"?" e":"")+(ng?" ng":""); b.textContent=ng?"⚠ "+ng:document.activeElement===$(km)?"次へ → 時間":nm+" OK"; }
+function tOkUI(ng){ const [km,,nm]=tCols(), b=$("tOk"); b.className="big"+(nm==="終了"?" e":"")+(ng?" ng":""); b.textContent=ng?"⚠ "+ng:document.activeElement===$(km)?"次へ → TIME":nm+" OK"; }
 const tSum=c=>(c.km!=null?"走行 "+c.km.toFixed(1)+" km　":"")+"稼働 "+tHM(c.h);
 function tOk(){ const [km,h,nm]=tCols(), a=document.activeElement, K=$(km), H=$(h), kv=tNum(K.value), hv=tNum(H.value), ng=(x,t)=>{ x.focus(); tOkUI(t); };
-  if(K.value.trim()&&kv==null) return ng(K,"距離の数字を確認"); if(a===K) return H.focus();
-  if(hv==null){ if(a!==H&&kv==null) return K.focus(); return ng(H,H.value.trim()?"時間の数字を確認":"時間を入力"); }
-  if(nm==="終了"){ const c=tCalc(tRead()); if(c.km<0) return ng(K,"距離が開始より小さい"); if(c.h<0) return ng(H,"時間が開始より小さい"); }
+  if(K.value.trim()&&kv==null) return ng(K,"km の数字を確認"); if(a===K) return H.focus();
+  if(hv==null){ if(a!==H&&kv==null) return K.focus(); return ng(H,H.value.trim()?"TIME の数字を確認":"TIME を入力"); }
+  if(nm==="終了"){ const c=tCalc(tRead()); if(c.km<0) return ng(K,"km が開始より小さい"); if(c.h<0) return ng(H,"TIME が開始より小さい"); }
   a.blur(); closeSheets(); render();
-  endToast("✔ タコ"+nm+" 入力完了",(kv==null?"":"距離　"+kv+" km<br>")+"時間　"+hv+(nm==="終了"&&tCalc(tCurGet()).h!=null?'<div style="font-size:22px;font-weight:900;margin-top:8px;white-space:nowrap">'+tSum(tCalc(tCurGet()))+"</div>":""),nm==="終了"?"#d62828":"#1b8a3a",nm==="終了"?6000:3000); say("タコ"+nm+"、入力しました"); }
+  endToast("✔ タコ"+nm+" 入力完了",(kv==null?"":"km　"+kv+"<br>")+"TIME　"+hv+(nm==="終了"&&tCalc(tCurGet()).h!=null?'<div style="font-size:22px;font-weight:900;margin-top:8px;white-space:nowrap">'+tSum(tCalc(tCurGet()))+"</div>":""),nm==="終了"?"#d62828":"#1b8a3a",nm==="終了"?6000:3000); say("タコ"+nm+"、入力しました"); }
 $("tOk").onclick=tOk; $("tOk").onmousedown=e=>e.preventDefault();   /* 押した時に欄から離れてキーボードが動かないように */
 ["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); tOk(); } }); $(k).addEventListener("blur",()=>tOkUI()); });
 ["tSkm","tSt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("s"))); ["tEkm","tEt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("e")));
