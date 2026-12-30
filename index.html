@@ -236,7 +236,7 @@
   #bottom.rh #doneBtn { font-size:46px !important; font-weight:900; -webkit-text-stroke:1px currentColor; line-height:1; }   /* 12/22-6：済ボタンは ✓ だけ大きく（SAB） */
   /* 12/31-5：家の窓は大きな番号と名前だけ。丸も色の地もなし、字は白（SAB「夜のコックピットだと小さくて見えづらい」「赤は大事なボタンに使う」） */
   #hFlash .no { flex:0 0 auto; font-size:42px; line-height:1; letter-spacing:-2px; -webkit-text-stroke:1.5px currentColor; }
-  #bottom.rh #hFlash .nm { font-size:22px; }
+  #bottom.rh #hFlash .nm { font-size:20px; } #bottom.rh #hFlash .nm.l2 { font-size:15px; line-height:1.15; white-space:normal; overflow-wrap:anywhere; -webkit-text-stroke:.3px currentColor; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }   /* 12/31-6：3文字より長い名前は小さくして2行（SAB） */
   #bottom.rh #doneBtn { flex:1 1 0 !important; min-width:0; }
   /* 12/27-5：号車はメニューの一番上へ移し、一番上の列は道モード・家モードの2等分（SAB） */
   #modeBar button { box-sizing:border-box; flex:1 1 50% !important; min-width:0; overflow:hidden; padding:0 3px !important; }
@@ -465,7 +465,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-5";   // ナビの版（直したら上げる）
+const VER="12/31-6";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1076,7 +1076,7 @@ $("hFlash").onclick=()=>openList();
 function hBarUpd(){ const el2=$("hFlash"); if(!el2) return; const on=!!DATA&&STOPS.length>0;   /* 12/20-3：家モードでも出す */ el2.classList.toggle("on",on); if(!on){ $("hLast").textContent=""; return; } const t=nextStop();
   const o=houseOrder(), left=o.filter(s=>!doneH.has(s.id)); $("hLast").textContent=t&&(t===o[o.length-1]||(left.length===1&&left[0]===t))?"最後の家":""; el2.classList.toggle("all",!t);   /* 12/23-11：番号の順で最後の家か、残り1軒の時。全部済んだらグレー（SAB） */
   /* 12/20-1：GPS のたびに中身を作り直すと、押している最中の段が消えて押せないことがある → 中身が変わった時だけ書き換える */
-  const dH=t&&doneH.has(t.id), gy=dH?` style="color:${CKON?"#a9b8b0":"#6b7280"}"`:"", h2=t?`<span class="no"${gy}>${esc(t.n||"・")}</span><span class="nm"${gy}>${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`;   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
+  const dH=t&&doneH.has(t.id), gy=dH?` style="color:${CKON?"#a9b8b0":"#6b7280"}"`:"", h2=t?`<span class="no"${gy}>${esc(t.n||"・")}</span><span class="nm${[...(t.t||"（名前なし）")].reduce((w,c)=>w+(c<"\u0100"?.55:1),0)>3?" l2":""}"${gy}>${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`;   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
 // 12/06-7：家モードの ◀ 戻る・次 ▶（家を1軒ずつ選ぶ、済かどうかは変えない）・未実施（この家を未実施にして次の家へ）・一覧
 function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop(); let i=nx?o.indexOf(nx):(d>0?-1:0); const t=o[(i+d+o.length)%o.length]; setHcur(t); hcurPick=t.id; say((t.n?t.n+"番 ":"")+(t.t||"")+(doneH.has(t.id)?" 済":"")); showHouse(t,true); render(); }   // 12/06-36：選んだ家を地図の真ん中に（現在地ボタンで戻る）
 $("hPrev").onclick=()=>hStep(-1);
