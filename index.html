@@ -95,10 +95,15 @@
   .obsTypes button.on { border:4px solid #ff8c00; background:#fff3d6; }
   .obsView { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px; }
   .obsView button { height:50px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:15px; font-weight:800; line-height:1.15; padding:0 2px; }
+  /* 12/31-3：GPS の色は位置共有だけを表す（SAB「連動していない」。誤差は数字で分かるので色は付けない）。lon＝オン：緑・細い縁、tx＝送信中：太い緑の縁、オフ＝灰色 */
+  #gps { border:1px solid #c9ced4; color:#6b7280; } #vp.lon #gps { border-color:#14b856; color:#0b6b30; }
   #vp.tx #gps { box-shadow:0 0 0 4px #14b856; } body.ck #vp.tx #gps { box-shadow:0 0 0 4px var(--g); }
   #gpsRow { position:absolute; top:7px; left:66px; right:66px; display:flex; justify-content:center; gap:10px; pointer-events:none; } #gps, #locB { padding:4px 9px; border-radius:6px; font-size:15px; line-height:1.1; font-weight:800; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.3); background:rgba(255,255,255,.7); } #locB { background:#1b8a3a; color:#fff; }   /* 12/27-9：GPS は地図の一番上に横書き（SAB） */
   #lcRow { display:flex; gap:8px; } #lcRow .big { flex:1 1 0; min-width:0; padding:0; }   /* 12/27-9：オンとオフの対（SAB） */
-  #lcRow .big.on, .obsView button.on { border-color:#1d63c9; background:#1d63c9; color:#fff; }
+  /* 12/31-3：位置共有のオン・オフは、選んでいる方を地図の GPS の表示と同じ見た目に（SAB）。オン＝緑の字と太い緑の縁、オフ＝灰色の字と縁（地を明るく）、選んでいない方＝暗い灰色 */
+  #lcRow .big { color:#8a929b; border-color:#c9ced4; } #lcRow #lcSave.on { color:#0b6b30; border:5px solid #14b856; } #lcRow #lcOff.on { color:#1b1f24; background:#c9ced4; border-color:#6b7280; }
+  body.ck #lcRow .big { color:#66756d; border-color:#33423b; } body.ck #lcRow #lcSave.on { background:var(--b); color:var(--g); border-color:var(--g); } body.ck #lcRow #lcOff.on { background:#4a5a52; color:var(--w); border-color:#8a9a92; }
+  .obsView button.on { border-color:#1d63c9; background:#1d63c9; color:#fff; }
   .obsIn { width:100%; box-sizing:border-box; height:50px; font-size:19px; border:2px solid #9aa3ad; border-radius:10px; padding:0 10px; margin:4px 0 8px; }
   #obsCnt { border:2px solid #1b1f24; border-radius:12px; background:#fff8d6; padding:8px 12px; margin:4px 0 10px; font-weight:800; }
   #obsCnt .tot { font-size:20px; } #obsCnt .tot b { font-size:30px; margin:0 3px 0 8px; }
@@ -195,9 +200,9 @@
   .fab.tFab { border:3px solid #fff !important; }
   #obsBtn { border:3px solid #fff !important; }
   /* 上：号車＝白地に黒、選んでいないモード＝明るめの灰に白字、ルートの ◀ ▶・ルート N ＝オレンジ */
-  #modeBar button.on.r { background:#1440a0 !important; color:#ffc72c !important; border-color:#ffc72c !important; }   /* 12/21-10：道モード（選んでいる時）は青に黄色（SAB） */
-  #modeBar button.on.h { background:#ef7d00 !important; color:#fff !important; border-color:#fff !important; }   /* 12/21-11：家モード（選んでいる時）はオレンジ（SAB） */
-  #modeBar button:not(.on) { background:#5a636e !important; color:#fff !important; border-color:#c9ced4 !important; }
+  /* 12/31-3：道モード・家モードの字はどちらもオレンジ（SAB）。選んでいる方は青い地で明るい字、もう一方は灰色の地 */
+  #modeBar button { color:#ffb52e !important; } #modeBar button.on { background:#1440a0 !important; border-color:#ffb52e !important; }
+  #modeBar button:not(.on) { background:#3d454e !important; border-color:#7d848c !important; }
   #top.r .rArrow { background:#fff !important; border-color:#fff !important; color:#1b1f24 !important; }   /* 12/21-10：◀・▶ は白地に黒い字（SAB） */
   #top.r #routeNo { background:var(--pc,#fff) !important; color:var(--pt,#111) !important; }
   #top.r #routeNo::after { color:#1b1f24 !important; }
@@ -252,13 +257,13 @@
   body.ck #top, body.ck #bottom, body.ck #app, body.ck #msHw { background:var(--p); } body.ck #vp { background:#0a0f0e; }
   body.ck #top.r, body.ck #top.h { border-bottom:2px solid var(--g); }
   body.ck #modeBar button, body.ck #top.r .rArrow, body.ck #bottom.rh #hPrev, body.ck #bottom.rh #hNext, body.ck #oriBtn, body.ck #north, body.ck .fab:not(.tFab):not(#sosBtn) { background:var(--b) !important; color:var(--g) !important; border:2px solid var(--g) !important; }
-  body.ck #modeBar button:not(.on) { background:var(--b) !important; color:#8fb3a0 !important; border-color:#3f6b54 !important; }
-  body.ck #modeBar button.on, body.ck .fab.sel:not(.tFab):not(#sosBtn) { background:#0b343c !important; color:var(--c) !important; border:3px solid var(--c) !important; }
+  body.ck #modeBar button:not(.on) { background:var(--b) !important; color:#c08a2c !important; border-color:#3f6b54 !important; }
+  body.ck #modeBar button.on, body.ck .fab.sel:not(.tFab):not(#sosBtn) { background:#0b343c !important; color:var(--c) !important; border:3px solid var(--c) !important; } body.ck #modeBar button.on { color:var(--a) !important; }
   body.ck #obsBtn.fab:not(.tFab):not(#sosBtn) { color:var(--a) !important; border-color:var(--a) !important; }
   body.ck #north * { color:var(--g) !important; }
   body.ck #bottom.rh #hFlash, body.ck #top.h #routeNo { background:var(--b) !important; color:var(--w) !important; border:2px solid var(--w) !important; }
   body.ck #bottom.rh #doneBtn { background:#15803d !important; color:#fff !important; border:2px solid var(--g) !important; }
-  body.ck #gps, body.ck #locB { background:var(--b) !important; color:var(--g); border:1px solid var(--g); box-shadow:none; } body.ck #gps.mid, body.ck #gps.bad { color:var(--a); border-color:var(--a); }
+  body.ck #gps, body.ck #locB { background:var(--b) !important; color:var(--g); border:1px solid var(--g); box-shadow:none; } body.ck #vp:not(.lon) #gps { color:#8a9a92; border-color:#4a5a52; } body.ck #vp.lon #gps { color:var(--g); border-color:var(--g); }
   body.ck .lastB { background:var(--b); color:var(--a); border:3px solid var(--a); }
   body.ck .msRow { --wc:var(--a); background:var(--b); color:var(--w); border-width:3px !important; box-shadow:none !important; } body.ck .msRow.run { --wc:#ff5a4f; } body.ck.bk .msRow { --wc:#3a4540; } body.ck .msRow.run .tm { color:var(--w); } body.ck .msRow.end .tm { color:#9fb0a8; }
   body.ck .msRow button { background:#15803d; border:2px solid var(--g); } body.ck .msRow button:disabled, body.ck .msRow button.auto { background:#1a2420; border-color:#4a5a52; color:#8a9a92; }
@@ -269,7 +274,7 @@
   body.ck .big.pri { background:#2a3832; border-color:#a9b8b0; } body.ck #mTaco, body.ck #mMeas, body.ck #msRes, body.ck #mReset, body.ck #oaPoles { background:#15201b !important; } body.ck #mReset, body.ck .carRow .del, body.ck .tRow button, body.ck #oeDel, body.ck .msUp { color:#ff9a90 !important; border-color:#ff9a90 !important; }
   body.ck #mTaco { border-color:var(--a) !important; } body.ck #mMeas, body.ck #msRes { border-color:var(--g) !important; }
   body.ck .note, body.ck #obsSync, body.ck .tLb small, body.ck #obsCnt .sub, body.ck #msList .msSub { color:#a9b8b0; } body.ck #msList .msAt, body.ck .tRow .tAt { color:var(--c); } body.ck .msDn, body.ck #msList .msH { color:var(--g); border-color:var(--g); }
-  body.ck .carRow .big.cur, body.ck #msTabs .big.sel, body.ck #lcRow .big.on, body.ck .obsView button.on, body.ck .obsTypes button.on, body.ck #mSosOn.on { background:#0b343c; color:var(--c); border-color:var(--c); }
+  body.ck .carRow .big.cur, body.ck #msTabs .big.sel, body.ck .obsView button.on, body.ck .obsTypes button.on, body.ck #mSosOn.on { background:#0b343c; color:var(--c); border-color:var(--c); }
   body.ck #obsCnt { background:#15201b; border-color:#6b8878; } body.ck .list .it, body.ck .tRow, body.ck #tLog { border-color:#33423b; }
   body.ck .tIn, body.ck .obsIn { background:#05090a; color:var(--w); border-color:#a9b8b0; } body.ck .tIn:focus { background:#0b343c; border-color:var(--c); box-shadow:none; } body.ck .tIn.filled:not(:focus) { background-color:#10291b; border-color:var(--g); } body.ck .tIn::placeholder, body.ck .obsIn::placeholder { color:#7d8c84; }
   body.ck .tCol.act { background:#1d1808; } body.ck .tCol:not(.act):not(.tLbs) { opacity:.75; }
@@ -335,7 +340,7 @@
   <button class="big" id="mCalPC" style="display:none">💻 PCの位置合わせを使う</button>
   <button class="big" id="mObsSet">⚠️ 障害物の共有設定</button>
   <button class="big" id="mLocSet">📡 位置の共有設定</button>
-  <div class="note">GPS の縁が太い緑＝位置を送信中</div>
+  <div class="note">GPS の色：太い緑の縁＝送信中、緑＝共有オン、灰色＝共有オフ</div>
   <button class="big" id="mReload">↻ ナビを最新版に更新</button>
   <div class="note" id="mInfo"></div>
 </div></div>
@@ -461,7 +466,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-2";   // ナビの版（直したら上げる）
+const VER="12/31-3";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -875,7 +880,7 @@ function startGPS(){
   if(watchId!=null) navigator.geolocation.clearWatch(watchId);
   watchId=navigator.geolocation.watchPosition(p=>{
     lastFix=p.coords; locFix(p); const a=Math.round(p.coords.accuracy);
-    $("gps").textContent=`GPS±${a}m`+(fit?"":" 未合わせ"); $("gps").className=a<=12?"":a<=30?"mid":"bad"; $("gps").style.background=a<=12?"rgba(220,255,220,.7)":a<=30?"rgba(255,245,200,.7)":"rgba(255,220,220,.7)";
+    $("gps").textContent=`GPS±${a}m`+(fit?"":" 未合わせ");
     if(sim) return;
     if(calMode) { render(); return; }
     if(fit){ const q=fit.f(p.coords.latitude,p.coords.longitude); onPos(q[0],q[1],p.coords.accuracy); }
@@ -904,7 +909,7 @@ function locTick(){ const on=ST.get("locOn",null), want=locWant();
   const pg=want&&locProg(), chg=want&&JSON.stringify(pg)!==JSON.stringify(ST.get("locPg",null)); if(chg) ST.set("locPg",pg);
   if(want&&locLast&&locLast.acc<=150&&Date.now()-locLast.t<120000&&(chg||!locRec||Date.now()-locRec.t>=60000)) locPush(want,Date.now());   // 止まっていても1分ごと、進み具合が変わった時はすぐ
   if(LQ.length&&Date.now()-locTry>=15000) locSend();
-  const b=$("locB"), bad=locErr==="key", wait=LQ.length>20||(LQ.length&&Date.now()-Math.max(locSent,LQ[0][1]?LQ[0][1][0]:0)>180000), s=!want&&!bad?"":bad?"送れません":wait?"電波待ち":""; $("vp").classList.toggle("tx",!!want&&!bad&&!wait);   /* 12/27-9：送信中は文字を出さず GPS の縁を太い緑に（SAB） */
+  const b=$("locB"), bad=locErr==="key", wait=LQ.length>20||(LQ.length&&Date.now()-Math.max(locSent,LQ[0][1]?LQ[0][1][0]:0)>180000), s=!want&&!bad?"":bad?"送れません":wait?"電波待ち":""; $("vp").classList.toggle("lon",!!ST.get("locSet",null)&&!ST.get("locOff",false)); $("vp").classList.toggle("tx",!!want&&!bad&&!wait);   /* 12/27-9：送信中は文字を出さず GPS の縁を太い緑に（SAB） */
   b.style.display=s?"block":"none"; b.textContent=s; b.style.background=bad?"#d62828":wait?"#b36b00":""; }
 function locSend(){ const S=ST.get("locSet",null); if(!S||locBusy||locErr==="key"||!LQ.length) return; const car=LQ[0][0]; let n=0, end=false; while(n<LQ.length&&n<300&&LQ[n][0]===car&&!end) end=!LQ[n++][1];
   const body={k:S.k,car,pts:LQ.slice(0,n).filter(q=>q[1]).map(q=>q[1]),run:!end}; if(LQ[n-1][2]) body.pg=LQ[n-1][2]; if(locBat){ body.bat=Math.round(locBat.level*100); body.chg=locBat.charging; }
