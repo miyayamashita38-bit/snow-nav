@@ -167,7 +167,7 @@
   .msRow { flex:none; display:none; align-items:center; justify-content:space-between; height:48px; } #app.ms .msRow { display:flex; }
   #msR { margin-top:8px; } #msHw { flex:none; background:#1b1f24; padding:0 10px; } #app.ms #bottom { padding-bottom:4px; } #app.ms #msHw { padding-top:4px; padding-bottom:max(6px, env(safe-area-inset-bottom)); }   /* 12/31-11：家の段も上＝家、下＝時間。ルートの段と同じ順番（SAB） */
   /* 12/23-6：窓の中は左から 開始・経過時間・終了（SAB「押し間違いを減らす」）。押せない方は薄くする。何を測るかは上のルート表示・下の家表示に連動。夜の運転席から見えるよう大きく */
-  .msRow .tm { flex:none; padding:0 7px; height:48px; box-sizing:border-box; display:flex; align-items:center; justify-content:center; background:#fff; color:#1b1f24; border:4px solid var(--wc); font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; -webkit-text-stroke:1px currentColor; }
+  .msRow .tm { flex:none; min-width:114px; padding:0 7px; height:48px; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-end; background:#fff; color:#1b1f24; border:4px solid var(--wc); font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; -webkit-text-stroke:1px currentColor; }
   .msRow button { flex:0 0 calc(50% - 21vw - 6px); height:48px; border-radius:10px; border:3px solid #1b1f24; font-size:30px; line-height:1; font-weight:900; color:#fff; background:#1b8a3a; padding:0; } .msRow button.auto, .msRow button:disabled { background:#c9ced4; border-color:#aab0b7; }
   /* 12/27-4：計測中は ✔ が「完了」になって家の計測の段の右へ（済＋計測の終わり）。家の段はルートの段と同じ形（SAB） */
   .msRow.run .tm { color:#d62828; }
@@ -222,7 +222,7 @@
   #bottom.rh { padding-left:10px !important; padding-right:10px !important; }
   /* 12/23-17：計測モードでもふだんでも縁を付けず、ルートの窓・家の窓そのものを点滅（SAB）。消えている間も字がうっすら読める */
   #top.r #routeNo, #bottom.rh #hFlash { border:0 !important; }
-  /* 時間の窓は、縁だけを点滅。字は消さない。縁は時間の周りだけ、横幅は時間の字の分だけ（12/31-13、SAB）。開始・終了（完了）は上下の ◀▶ と同じ幅 */
+  /* 時間の窓は、縁だけを点滅。字は消さない。縁は時間の周りだけ、横幅ははじめから分の10の位まで（12:34 の幅）、数字は右にそろえる（12/31-17、SAB）。開始・終了（完了）は上下の ◀▶ と同じ幅 */
   .msRow { --wc:#ffd400; }
   /* 12/23-10：計測中は時間の窓の縁を赤で点滅。測り終えたら、ルート（家）の窓と時間の窓をグレーにして点滅を止める（SAB） */
   .msRow.run { --wc:#e00000; } body.bk .msRow { --wc:#fff; }
@@ -465,7 +465,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-16";   // ナビの版（直したら上げる）
+const VER="12/31-17";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1381,13 +1381,13 @@ function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r
   const ca="tFab "+(sOk?"ok":"st"+(fin?"":" tPulse")), cb="tFab "+(eOk?"ok":"en"+(fin?" tPulse":""));
   if(a.className!==ca) a.className=ca; if(b.className!==cb) b.className=cb;
   a.textContent=sOk?"タコ開始 ✓":"タコ開始"; b.textContent=eOk?"タコ終了 ✓":"タコ終了"; }
-/* 12/31-16：地図の上のボタンの場所（SAB）。左上＝方位磁石（回っている時はその下に北の印）、一番下の列＝全体・GPS・（タコ開始／最後の家）・⚠・現地、
-   現地の上に ☰・緊急（緊急は一番上＝出ても消えてもほかのボタンが動かない）。拡大・縮小は指2本（＋・－ は使わないのでなくした、SAB）。地図が低い時は間隔を詰め、位置合わせの窓が出ている間はその上に積む */
+/* 12/31-16：地図の上のボタンの場所（SAB）。左上＝方位磁石（回っている時はその下に北の印）、右上＝☰（12/31-17）、一番下の列＝全体・GPS・（タコ開始／最後の家）・⚠・現地、
+   現地の上に緊急。拡大・縮小は指2本（＋・－ は使わないのでなくした、SAB）。地図が低い時は間隔を詰め、位置合わせの窓が出ている間はその上に積む */
 function gpsSet(v){ const g=$("gps"); g.textContent="GPS\n"+v; g.classList.toggle("sm",[...v].reduce((w,c)=>w+(c>"\u2fff"?1:.6),0)>2.9); }
 function layoutFabs(){ const H=$("vp").clientHeight; if(!H) return; const cal=$("calBar"), b0=cal.offsetHeight?cal.offsetHeight+16:10;
   const step=Math.max(34,Math.min(54,Math.floor((H-b0-2)/3))), h=step-6, sm=h<44;
-  [["follow","menuBtn","sosBtn"],["allBtn"],["gps"],["obsBtn"]].forEach(c=>c.forEach((k,i)=>{ const t=$(k).style; t.bottom=b0+i*step+"px"; t.height=h+"px"; }));
-  ["oriBtn","north"].forEach((k,i)=>{ const t=$(k).style; t.top=8+i*step+"px"; t.height=h+"px"; });
+  [["follow","sosBtn"],["allBtn"],["gps"],["obsBtn"]].forEach(c=>c.forEach((k,i)=>{ const t=$(k).style; t.bottom=b0+i*step+"px"; t.height=h+"px"; }));
+  [["oriBtn","north"],["menuBtn"]].forEach(c=>c.forEach((k,i)=>{ const t=$(k).style; t.top=8+i*step+"px"; t.height=h+"px"; }));
   $("gps").style.fontSize=(sm?12:15)+"px"; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
