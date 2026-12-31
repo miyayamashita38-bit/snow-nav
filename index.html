@@ -77,7 +77,8 @@
   /* 12/10-1：障害物の印 */
   /* 12/11-2：方位磁石（北が上）の右隣に。右の列の下だと道モードで隠れていた */
   #allBtn, #follow { padding:0; font-size:21px; line-height:1; white-space:nowrap; -webkit-text-stroke:.8px currentColor; background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24; }   /* 12/21-10 */   /* 12/20-13：現在地も全体図と同じ色に（SAB） */   /* 12/20-12：開いた直後から紺地（前は押すまで白地だった） */
-  #obsBtn { left:10px; right:auto; top:62px; width:52px; height:48px; border-radius:24px; padding:0; background:#ffd400; font-size:14px; line-height:1; color:#1b1f24; border:3px solid #1b1f24; }
+  #obsBtn { left:10px; right:auto; top:62px; width:52px; height:48px; border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; }
+  #obsBtn svg { height:86%; width:86%; display:block; }   /* 12/31-8：「印」の字をやめてマークだけを大きく、色は周りのボタンと同じ（SAB） */
   /* 12/24-15：緊急の知らせ（SAB） */
   #sosBtn { background:repeating-linear-gradient(-45deg,#ffd400 0 8px,#1b1f24 8px 16px); color:#1b1f24; border:3px solid #1b1f24; padding:0; font-size:17px; line-height:1; overflow:hidden; } #sosBtn span { display:block; background:#ffd400; padding:4px 0; }
   #sosBtn.cY span, #sosBtn.cR span { background:none; }
@@ -91,8 +92,8 @@
   .obsTypes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:6px 0 10px; }
   .obsTypes button { height:54px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:18px; font-weight:800; }
   .obsTypes button.on { border:4px solid #ff8c00; background:#fff3d6; }
-  .obsView { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:8px; }
-  .obsView button { height:50px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:15px; font-weight:800; line-height:1.15; padding:0 2px; }
+  .obsView { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; }
+  .obsView button { height:50px; border-radius:12px; border:2px solid #c9ced4; background:#fff; font-size:18px; font-weight:800; line-height:1.15; padding:0 2px; }
   /* 12/31-4：GPS の表示と位置共有のボタンは2種類だけ（SAB「シンプルに」）。オン＝緑（lon）、オフ＝オレンジ。誤差は数字で分かるので色は付けない */
   #gps { border:3px solid #e08a00; color:#8a4b00; } #vp.lon #gps { border-color:#14b856; color:#0b6b30; }
   body.ck #gps { border-color:var(--a); color:var(--a); } body.ck #vp.lon #gps { border-color:var(--g); color:var(--g); }
@@ -100,6 +101,9 @@
   #lcRow { display:flex; gap:8px; } #lcRow .big { flex:1 1 0; min-width:0; padding:0; }   /* 12/27-9：オンとオフの対（SAB） */
   #lcRow .big { color:#8a929b; border-color:#c9ced4; } #lcRow #lcSave.on { color:#0b6b30; border:5px solid #14b856; } #lcRow #lcOff.on { color:#8a4b00; border:5px solid #e08a00; }
   body.ck #lcRow .big { color:#66756d; border-color:#33423b; } body.ck #lcRow #lcSave.on { color:var(--g); border-color:var(--g); } body.ck #lcRow #lcOff.on { color:var(--a); border-color:var(--a); }
+  /* 12/31-8：ポールの表示はボタン1つ。色は位置共有と同じ（表示＝緑、非表示＝オレンジ、SAB） */
+  #oaPoles { color:#8a4b00; border:5px solid #e08a00; } #oaPoles.on { color:#0b6b30; border-color:#14b856; }
+  body.ck #oaPoles { color:var(--a); border-color:var(--a); } body.ck #oaPoles.on { color:var(--g); border-color:var(--g); }
   .obsView button.on { border-color:#1d63c9; background:#1d63c9; color:#fff; }
   .obsIn { width:100%; box-sizing:border-box; height:50px; font-size:19px; border:2px solid #9aa3ad; border-radius:10px; padding:0 10px; margin:4px 0 8px; }
   #obsCnt { border:2px solid #1b1f24; border-radius:12px; background:#fff8d6; padding:8px 12px; margin:4px 0 10px; font-weight:800; }
@@ -190,12 +194,11 @@
   #oriBtn span { color:#fff !important; }
   /* 12/21-10：☰・＋・－・全体図・現在地は白の半透明の地（地図が透けて見える）に黒い字と黒い縁。選んでいる全体図・現在地だけ青（SAB） */
   /* 12/21-12：地図の上のボタンは全部、下が透けて見える半透明（磁石・印・GPS・北の印も、SAB） */
-  #oriBtn { background:rgba(255,255,255,.7) !important; } #obsBtn { background:rgba(255,212,0,.7) !important; } #north { background:rgba(255,255,255,.7) !important; }
+  #oriBtn { background:rgba(255,255,255,.7) !important; } #north { background:rgba(255,255,255,.7) !important; }
   .fab:not(.tFab) { background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24 !important; box-shadow:0 2px 6px rgba(0,0,0,.35); }
   #oriBtn { background:rgba(255,255,255,.7) !important; border:3px solid #1b1f24 !important; padding:0 !important; }   /* 12/20-16：磁石のボタンは白地（SAB）、白い地図の上でも見えるよう黒い縁 */
   #oriBtn svg { width:100% !important; height:100% !important; }   /* 12/20-16：磁石の絵をボタンいっぱいに（SAB） */   /* 12/20-16：文字をやめて磁石の絵だけ（SAB）、絵をボタンいっぱいに */   /* 白い縁の分だけ絵を小さく（「北が上」が切れないように） */
   .fab.tFab { border:3px solid #fff !important; }
-  #obsBtn { border:3px solid #fff !important; }
   /* 上：号車＝白地に黒、選んでいないモード＝明るめの灰に白字、ルートの ◀ ▶・ルート N ＝オレンジ */
   /* 12/31-3：道モード・家モードの字はどちらもオレンジ（SAB）。選んでいる方は青い地で明るい字、もう一方は灰色の地 */
   #modeBar button { color:#ffb52e !important; } #modeBar button.on { background:#1440a0 !important; border-color:#ffb52e !important; }
@@ -258,7 +261,6 @@
   body.ck #modeBar button, body.ck #top.r .rArrow, body.ck #bottom.rh #hPrev, body.ck #bottom.rh #hNext, body.ck #oriBtn, body.ck #north, body.ck .fab:not(.tFab):not(#sosBtn) { background:var(--b) !important; color:var(--g) !important; border:2px solid var(--g) !important; }
   body.ck #modeBar button:not(.on) { background:var(--b) !important; color:#c08a2c !important; border-color:#3f6b54 !important; }
   body.ck #modeBar button.on, body.ck .fab.sel:not(.tFab):not(#sosBtn) { background:#0b343c !important; color:var(--c) !important; border:3px solid var(--c) !important; } body.ck #modeBar button.on { color:var(--a) !important; }
-  body.ck #obsBtn.fab:not(.tFab):not(#sosBtn) { color:var(--a) !important; border-color:var(--a) !important; }
   body.ck #north * { color:var(--g) !important; }
   body.ck #bottom.rh #hFlash, body.ck #top.h #routeNo { background:var(--b) !important; color:var(--w) !important; border:2px solid var(--w) !important; }
   body.ck #bottom.rh #doneBtn { background:#15803d !important; color:#fff !important; border:2px solid var(--g) !important; }
@@ -306,7 +308,7 @@
     <button class="fab" id="follow">現地</button>
     <button class="fab" id="allBtn">全体</button>
     <button class="fab" id="menuBtn" style="top:8px">☰</button>
-    <button class="fab" id="obsBtn"><span id="obsIc" style="font-size:20px">⚠</span><br>印</button>
+    <button class="fab" id="obsBtn" aria-label="障害物の印"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 22.4 21H1.6Z" stroke-width="2.4"/><path d="M12 9.4v5" stroke-width="2.8"/><path d="M12 17.9v.01" stroke-width="3"/></svg></button>
     <button class="fab" id="sosBtn" style="display:none"><span>緊急</span></button>
     <button id="firstTaco" class="lastB">タコ開始</button>
     <div id="obsBar">👆 障害物の場所をタップ<button id="obsBarX">やめる</button></div>
@@ -465,7 +467,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-7";   // ナビの版（直したら上げる）
+const VER="12/31-8";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -730,15 +732,14 @@ const obsApi=()=>ST.get("obsApi",""), obsKey=()=>ST.get("obsKey","");
 (()=>{ try{ const q=new URLSearchParams(location.hash.slice(1)); if(q.get("obs")){ ST.set("obsApi",q.get("obs")); if(q.get("ok")) ST.set("obsKey",q.get("ok")); history.replaceState(null,"",location.pathname+location.search); } }catch(e){} })();
 function obsSave(){ ST.set("obs",OBS); ST.set("obsQ",OBSQ); }
 function obsXY(o){ if(!fit||!isFinite(o.lat)||!isFinite(o.lng)) return null; return fit.f(o.lat,o.lng); }
-// 12/12-5：地図が見づらいので、出すのは「進む方向でいちばん近い印」1つ＋点滅中の印だけ（SAB）。
 // 向きがまだ分からないときはいちばん近い印。「地図をタップして付ける」の間は全部出す（同じ所に二重に付けないため）
-/* 12/12-8：障害物の出し方を「⚠ 印」の画面で選ぶ（SAB）：all＝全部／near1＝進む方向のいちばん近い1つ（前からの出し方）／close＝近づいて知らせている間だけ（10m） */
-const OBS_VIEWS=[["all","全部"],["near1","進む方向の1つ"],["close","近づいた時だけ"]];
+/* 障害物の出し方（⚠ 印 の画面、12/31-8 で2つに、SAB）：all＝全部／close＝近づいた時だけ（20m）。前の「進む方向の1つ」を選んでいた携帯は close になる */
+const OBS_VIEWS=[["all","全部"],["close","近づいた時だけ"]];
 /* 12/27-7：20m 以内の印は向きや付けた直後に関係なく必ず出し、一度近づいた印は通り過ぎても出したまま（往復でまた通る、SAB）。声と点滅は今までどおり進む方向だけ */
+const obsVm=()=>ST.get("obsView","close")==="all"?"all":"close";
 const obsSeen=new Set();   // 一度 20m 以内に近づいた印
-function obsShown(){ if(obsTapMode) return OBS; const vm=ST.get("obsView","near1"), poles=ST.get("showPoles",true); let best=null, bd=1e18;
-  const out=OBS.filter(o=>{ if(isPole(o.type)) return poles; if(vm==="all") return true; const p=here&&obsXY(o); if(!p) return obsSeen.has(o.id); const d=toM(Math.hypot(p[0]-here[0],p[1]-here[1])); if(vm==="near1"&&d<bd&&!(OBN.get(o.id)||{}).passed&&obsAhead(p,d)){ bd=d; best=o; } if(d<=OBS_NEAR) obsSeen.add(o.id); return obsSeen.has(o.id); });
-  if(best&&!out.includes(best)) out.push(best); return out; }
+function obsShown(){ if(obsTapMode) return OBS; const all=obsVm()==="all", poles=ST.get("showPoles",true);
+  return OBS.filter(o=>{ if(isPole(o.type)) return poles; if(all) return true; const p=here&&obsXY(o); if(p&&toM(Math.hypot(p[0]-here[0],p[1]-here[1]))<=OBS_NEAR) obsSeen.add(o.id); return obsSeen.has(o.id); }); }
 function obsDraw(sw){ if(!DATA||!OBS.length) return; const g=el("g",{},ov);
   obsShown().forEach(o=>{ const p=obsXY(o); if(!p||p[0]<-50||p[1]<-50||p[0]>DATA.w+50||p[1]>DATA.h+50) return; const T=obsType(o.type), s=sw*1.25;
     const bl=obsBlink(o), m=el("g",{transform:`translate(${p[0]} ${p[1]})`},g);
@@ -790,10 +791,10 @@ $("oaClose").onclick=closeSheets; $("obsAdd").addEventListener("click",e=>{ if(e
 $("oaHere").onclick=()=>{ if(!fit){ alert("先に位置合わせをしてください（メニューの 🎯 位置合わせ）"); return; } if(!lastFix&&!here){ alert("GPS で現在地がまだ分かりません"); return; }
   const ll=lastFix?[lastFix.latitude,lastFix.longitude]:fit.inv(here[0],here[1]); const p=fit.f(ll[0],ll[1]); obsNewAt(p[0],p[1]); };
 $("oaTap").onclick=()=>{ closeSheets(); obsTapMode=true; obsBarShow(); };
-function poleBtnUI(){ const on=ST.get("showPoles",true), b=$("oaPoles"); b.innerHTML=`<svg width="22" height="22" viewBox="-12 -12 24 24" style="vertical-align:-4px;margin-right:4px"><circle cx="-4" r="5" fill="#e02020" stroke="#fff" stroke-width="1.3"/><circle cx="5" r="5" fill="#ff8c00" stroke="#fff" stroke-width="1.3"/></svg>ポール：${on?"表示中（押すと隠す）":"非表示（押すと出す）"}`; b.style.background=on?"#fff":"#e7e9ec"; }
+function poleBtnUI(){ const on=ST.get("showPoles",true), b=$("oaPoles"); b.classList.toggle("on",on); b.textContent=on?"ポール表示":"ポール非表示"; }
 $("oaPoles").onclick=()=>{ ST.set("showPoles",!ST.get("showPoles",true)); poleBtnUI(); if(DATA) render(); };
 poleBtnUI();
-function obsViewUI(){ const box=$("oaView"), cur=ST.get("obsView","near1"); box.innerHTML=""; OBS_VIEWS.forEach(([k,t])=>{ const b=document.createElement("button"); b.textContent=t; b.className=k===cur?"on":""; b.onclick=()=>{ ST.set("obsView",k); obsViewUI(); if(DATA) render(); }; box.appendChild(b); }); }
+function obsViewUI(){ const box=$("oaView"), cur=obsVm(); box.innerHTML=""; OBS_VIEWS.forEach(([k,t])=>{ const b=document.createElement("button"); b.textContent=t; b.className=k===cur?"on":""; b.onclick=()=>{ ST.set("obsView",k); obsViewUI(); if(DATA) render(); }; box.appendChild(b); }); }
 obsViewUI();
 $("obsBarX").onclick=()=>{ obsTapMode=false; obsBarShow(); };
 /* 12/17-2：今の地図の中にある障害物の総数と種類ごとの数（SAB）。ポールは別に数える（除雪マップの障害物レイヤーと同じ）。出し方（全部／1つ／近づいた時）に関係なく全部数える */
@@ -1076,7 +1077,11 @@ $("hFlash").onclick=()=>openList();
 function hBarUpd(){ const el2=$("hFlash"); if(!el2) return; const on=!!DATA&&STOPS.length>0;   /* 12/20-3：家モードでも出す */ el2.classList.toggle("on",on); if(!on){ $("hLast").textContent=""; return; } const t=nextStop();
   const o=houseOrder(), left=o.filter(s=>!doneH.has(s.id)); $("hLast").textContent=t&&(t===o[o.length-1]||(left.length===1&&left[0]===t))?"最後の家":""; el2.classList.toggle("all",!t);   /* 12/23-11：番号の順で最後の家か、残り1軒の時。全部済んだらグレー（SAB） */
   /* 12/20-1：GPS のたびに中身を作り直すと、押している最中の段が消えて押せないことがある → 中身が変わった時だけ書き換える */
-  const dH=t&&doneH.has(t.id), gy=dH?` style="color:${CKON?"#a9b8b0":"#6b7280"}"`:"", h2=t?`<span class="no"${gy}>${esc(t.n||"・")}</span><span class="nm${[...(t.t||"（名前なし）")].reduce((w,c)=>w+(c<"\u0100"?.55:1),0)>3?" l2":""}"${gy}>${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`;   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; } }
+  const dH=t&&doneH.has(t.id), gy=dH?` style="color:${CKON?"#a9b8b0":"#6b7280"}"`:"", h2=t?`<span class="no"${gy}>${esc(t.n||"・")}</span><span class="nm${[...(t.t||"（名前なし）")].reduce((w,c)=>w+(c<"\u0100"?.55:1),0)>3?" l2":""}"${gy}>${esc(t.t||"（名前なし）")}</span>`:`<span class="nm">全部 済</span>`;   /* 12/21-19：▼ もなくした（SAB）。押すと一覧が開くのは同じ */   /* 12/21-14：「向かう家」の文字はなし、済の家は番号と名前を灰色に、▼＝押すと一覧（ルートN▼ と同じ） */ if(el2.dataset.h!==h2){ el2.innerHTML=h2; el2.dataset.h=h2; hNmFit(); } }
+/* 12/31-8：短い名前（3文字まで）は、窓の空きに入る限り大きく（最大33px、狭い携帯では入るまで小さく）。番号が1けたでも2けたの幅で計算し、漢字の大きさをそろえる。長い名前（.l2）は 15px・2行のまま（SAB） */
+function hNmFit(){ const b=$("hFlash"), n=b.querySelector(".nm:not(.l2)"), no=b.querySelector(".no"); if(!n||!b.clientWidth) return; n.style.fontSize="20px";
+  n.style.fontSize=Math.max(16,Math.min(33,Math.floor(20*(b.clientWidth-10-(no?no.offsetWidth*Math.max(1,2/no.textContent.length)+6:0))/n.scrollWidth)))+"px"; }
+new ResizeObserver(hNmFit).observe($("hFlash"));
 // 12/06-7：家モードの ◀ 戻る・次 ▶（家を1軒ずつ選ぶ、済かどうかは変えない）・未実施（この家を未実施にして次の家へ）・一覧
 function hStep(d){ const o=houseOrder(); if(!o.length) return; const nx=nextStop(); let i=nx?o.indexOf(nx):(d>0?-1:0); const t=o[(i+d+o.length)%o.length]; setHcur(t); hcurPick=t.id; say((t.n?t.n+"番 ":"")+(t.t||"")+(doneH.has(t.id)?" 済":"")); showHouse(t,true); render(); }   // 12/06-36：選んだ家を地図の真ん中に（現在地ボタンで戻る）
 $("hPrev").onclick=()=>hStep(-1);
@@ -1387,7 +1392,7 @@ function layoutFabs(){ const ids=["menuBtn","zIn","zOut"].concat($("sosBtn").sty
   /* 12/21-7：タコ開始・終了は左の列（全体図の上に 終了→開始 の順で積む、SAB） */
    /* 12/11-3：下の列も＋－と同じ大きさ */
   $("warn").style.left="70px"; placeNorth();
-  const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("obsIc").style.fontSize=(sm?15:20)+"px"; $("obsBtn").style.fontSize=(sm?12:14)+"px"; $("sosBtn").style.fontSize=(sm?14:17)+"px"; }
+  const sm=h<44; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); $("sosBtn").style.fontSize=(sm?14:17)+"px"; }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
 /* 12/13-12：入力欄を押している間は .typing（離れたら少し待って戻す＝作業終了ボタンを押した瞬間に並びが変わって押し外さないように） */
