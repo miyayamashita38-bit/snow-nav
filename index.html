@@ -167,6 +167,8 @@
   .msRow { flex:none; display:none; align-items:center; justify-content:space-between; height:48px; } #app.ms .msRow { display:flex; }
   #msR { margin-top:8px; } #msHw { flex:none; background:#1b1f24; padding:0 10px; } #app.ms #bottom { padding-bottom:4px; } #app.ms #msHw { padding-top:4px; padding-bottom:max(6px, env(safe-area-inset-bottom)); }   /* 12/31-11：家の段も上＝家、下＝時間。ルートの段と同じ順番（SAB） */
   /* 12/23-6：窓の中は左から 開始・経過時間・終了（SAB「押し間違いを減らす」）。押せない方は薄くする。何を測るかは上のルート表示・下の家表示に連動。夜の運転席から見えるよう大きく */
+  #rv [data-k=routes].badge { transform:scale(var(--bk)); } #rv [data-k=routes].badge circle { stroke-width:calc(1.6px / var(--bk)); }
+  #rv [data-k=routes].badge text { transform-origin:inherit; transform:scale(calc(.75 + .25 * var(--bk))); }
   .msRow .tm { flex:none; min-width:114px; padding:0 7px; height:48px; box-sizing:border-box; display:flex; align-items:center; justify-content:flex-end; background:#fff; color:#1b1f24; border:4px solid var(--wc); font-size:34px; line-height:1; font-weight:900; font-variant-numeric:tabular-nums; -webkit-text-stroke:1px currentColor; }
   .msRow button { flex:0 0 calc(50% - 21vw - 6px); height:48px; border-radius:10px; border:3px solid #1b1f24; font-size:30px; line-height:1; font-weight:900; color:#fff; background:#1b8a3a; padding:0; } .msRow button.auto, .msRow button:disabled { background:#c9ced4; border-color:#aab0b7; }
   /* 12/27-4：計測中は ✔ が「完了」になって家の計測の段の右へ（済＋計測の終わり）。家の段はルートの段と同じ形（SAB） */
@@ -463,7 +465,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-23";   // ナビの版（直したら上げる）
+const VER="12/31-24";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -483,7 +485,7 @@ function loadState(){ prog=ST.get(CK("prog"),0); doneH=new Set(ST.get(CK("doneH"
 let voiceOn=ST.get("voice",true);
 let sim=false, calMode=false;
 let here=null, herePrev=null, acc=null;
-const STAR="M"+[...Array(10)].map((_,i)=>{ const r=i%2?6:14, t=i*Math.PI/5; return (r*Math.sin(t)).toFixed(1)+" "+(-r*Math.cos(t)).toFixed(1); }).join("L")+"Z";
+const STAR="M"+[...Array(10)].map((_,i)=>{ const r=i%2?4.7:11, t=i*Math.PI/5; return (r*Math.sin(t)).toFixed(1)+" "+(-r*Math.cos(t)).toFixed(1); }).join("L")+"Z";
 let fit=null;            // 緯度経度 → 地図
 let view={z:1,tx:0,ty:0}, following=true;
 const said=new Set();
@@ -623,13 +625,14 @@ function hasRSvg(){ return !!(DATA&&DATA.routeSvg&&DATA.routeSvg.some(x=>x)); } 
 function drawRoutes(){ const R=DATA&&DATA.routeSvg;
   if(navMode==="house"){ if(rvKey!=="house"){ const HS=DATA&&DATA.houseSvg||{}; rv.innerHTML=(HS.num||"")+ckStr(HS.lab,.4); rvKey="house"; } return; }   // 12/06-42：家モードは道順の線を出さない（家の番号・名前だけ）
   if(!hasRSvg()){ /* 古いデータ（版73以前）は家・道順の番号が画像の中なので分けられない */ if(rvKey!=="none"){ rv.innerHTML=""; rvKey="none"; } return; }
+  const bdg=t=>(t||"").replace(/<g ([^>]*)style="[^"]*"([^>]*)><circle cx="([-\d.]+)" cy="([-\d.]+)"/g,(m,a,b,x,y)=>`<g ${a}style="transform-origin:${x}px ${y}px"${b}><circle cx="${x}" cy="${y}"`);
   const cur=navMode==="route"&&SEGS.length?segAt(prog).route:0, key=navMode+cur; if(rvKey===key) return; rvKey=key;
   // 番号が混ざらないように：道モードは家の番号を隠す、家モードは道順の番号を隠す（名前はどちらも出す）
   const HS=DATA.houseSvg||{}, HM=navMode==="house";
-  let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r||i+1===cur) return; h+=ckStr(r.halo); c+=r.case; l+=ckLine(r.line); b+=r.badge; });
+  let h="",c="",l="",cu="",b=""; R.forEach((r,i)=>{ if(!r||i+1===cur) return; h+=ckStr(r.halo); c+=r.case; l+=ckLine(r.line); b+=bdg(r.badge); });
   /* 12/31-1：今のルートは道の色を主役に（SAB「黄色が太すぎて道の色が見えない」）。道の色は画面で最低7px、黄色は片側2px、その内と外に細い黒1px。点滅で消えている間も、ふつうの太さの線（base）がほかのルートの上に残るので道の色は消えない。--px＝画面の1px（draw() で決める） */
   const cr=R[cur-1]||{}, base=cr.line?cr.case+ckLine(cr.line):"", fat=(s,cut,add,col)=>(s||"").replace(/<polyline[^>]*>/g,p=>(col?p.replace(/stroke="#[^"]*"/,'stroke="'+col+'"'):p).replace(/stroke-width="([\d.]+)"/,(m,v)=>'style="stroke-width:calc(max('+(v-cut)+'px, 7 * var(--px)) + '+add+' * var(--px))"'));
-  if(cr.line) cu=fat(cr.case,1.7,8,"#1b1f24")+fat(cr.case,1.7,6,"#ffd400")+fat(cr.case,1.7,2,"#1b1f24")+fat(ckLine(cr.line),0,0)+cr.badge;   // 番号も一緒に点滅
+  if(cr.line) cu=fat(cr.case,1.7,8,"#1b1f24")+fat(cr.case,1.7,6,"#ffd400")+fat(cr.case,1.7,2,"#1b1f24")+fat(ckLine(cr.line),0,0)+bdg(cr.badge);   // 番号も一緒に点滅
   rv.innerHTML=h+c+l+base+`<g class="blink">${cu}</g>`+(HM?"":b)+(HM?(HS.num||""):"")+ckStr(HS.lab,.4); }
 /* 12/27-1：1回の操作で何度呼ばれても、描くのは次の画面に1回だけ */
 let drawQ=0;
@@ -637,7 +640,7 @@ function draw(){ if(!drawQ) drawQ=requestAnimationFrame(()=>{ drawQ=0; if(DATA) 
 function drawNow(){
   ov.innerHTML="";
   const sw=1/view.z;   // 画面上で同じ太さに見せる
-  rv.style.setProperty("--px",sw+"px"); drawRoutes();
+  rv.style.setProperty("--px",sw+"px"); const bk=Math.min(1.6,Math.max(1,1.35*sw)); rv.style.setProperty("--bk",bk); drawRoutes();   /* 12/31-24：--bk＝ルートの番号の丸の倍率。地図を縮めて小さく見える時（全体など）だけ最大1.6倍（SAB） */
   $("noRoute").style.display=(navMode==="route"&&!hasRSvg())?"block":"none";   // 12/06-43：道順は除雪マップで描いた本物の絵だけ。無いデータは案内だけ出す
   /* 12/13-1：済の家の灰色を大きく（SAB「丸が小さすぎる」）：道モード＝家の形全体を灰色、家モード＝番号の丸全体を灰色 */
   drawDoneGray();
@@ -648,10 +651,10 @@ function drawNow(){
   if(nx){ const H=true, gr=el("g",{class:"blink"},ov);
     /* 12/21-21：向かう家の印は小さい方の輪1つだけ・線を細く（SAB「二重丸でなく円は一つ」） */
     [[nx.x,nx.y],...(nx.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:16*sw,fill:CKON?"rgba(255,108,240,.25)":"rgba(255,45,85,.22)",stroke:CKON?"#ff6cf0":"#ff2d55","stroke-width":3.5*sw},gr)); }
-  /* 12/24-12：今のルートの番号の黄色い輪は、番号の丸にすき間なく付ける（丸の白い縁にも重ねる。間の白をなくして円を小さく、SAB）。太さは画面で6px・外に細い黒・同じ点滅。数字にはかぶせない */
+  /* 12/24-12：今のルートの番号の黄色い輪は、番号の丸にすき間なく付ける（丸の白い縁にも重ねる。間の白をなくして円を小さく、SAB）。太さは画面で6px（丸が大きくなる時は細く）・外に細い黒・同じ点滅。数字にはかぶせない */
   if(navMode==="route" && SEGS.length && DATA.routeSvg){ const cr=DATA.routeSvg[(lockRoute!=null?lockRoute:segAt(prog).route)-1];
-    if(cr&&cr.badge){ const gy=el("g",{class:"blink"},ov);
-      for(const m of cr.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)"/g)) [["#1b1f24",7.5],["#ffd400",6]].forEach(([c,w])=>el("circle",{cx:+m[1],cy:+m[2],r:+m[3]*.91+w/2*sw,fill:"none",stroke:c,"stroke-width":w*sw},gy)); } }
+    if(cr&&cr.badge){ const gy=el("g",{class:"blink"},ov), w=6-(bk-1)*5.5;
+      for(const m of cr.badge.matchAll(/<circle cx="([-\d.]+)" cy="([-\d.]+)" r="([-\d.]+)"/g)) [["#1b1f24",w+1.5],["#ffd400",w]].forEach(([c,b])=>el("circle",{cx:+m[1],cy:+m[2],r:+m[3]*(bk-.09)+b/2*sw,fill:"none",stroke:c,"stroke-width":b*sw},gy)); } }
   // 道順の上の自分の位置
   if(navMode==="route"){ const pp=pointAt(prog); el("circle",{cx:pp[0],cy:pp[1],r:5*sw,fill:"#fff",stroke:"#111","stroke-width":2*sw},ov); }
   // 位置合わせの点
@@ -660,8 +663,8 @@ function drawNow(){
   // 現在地（青い丸＋向き）
   if(here){ if(acc&&fit) el("circle",{cx:here[0],cy:here[1],r:Math.max(acc*PXM(),4*sw),fill:"rgba(29,99,201,.15)",stroke:"rgba(29,99,201,.5)","stroke-width":1*sw},ov);
     /* 12/31-19：自分の位置＝黄色い星に黒い縁（SAB）。走っている時は、進む方に小さい三角を付ける */
-    const g=el("g",{transform:`translate(${here[0]} ${here[1]}) scale(${sw})${herePrev?` rotate(${Math.atan2(here[1]-herePrev[1],here[0]-herePrev[0])*180/Math.PI+90})`:""}`,fill:"#ffe600",stroke:"#05090a","stroke-width":2.5,"stroke-linejoin":"round","paint-order":"stroke"},ov);
-    el("path",{d:STAR},g); if(herePrev) el("path",{d:"M0 -27 L6.5 -17.5 L-6.5 -17.5 Z"},g); }
+    const g=el("g",{transform:`translate(${here[0]} ${here[1]}) scale(${sw})${herePrev?` rotate(${Math.atan2(here[1]-herePrev[1],here[0]-herePrev[0])*180/Math.PI+90})`:""}`,fill:"#ffe600",stroke:"#05090a","stroke-width":2.2,"stroke-linejoin":"round","paint-order":"stroke"},ov);
+    el("path",{d:STAR},g); if(herePrev) el("path",{d:"M0 -22 L5.2 -14 L-5.2 -14 Z"},g); }
 }
 
 // ---- 12/13-1：済の家を灰色に ----
