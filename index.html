@@ -230,7 +230,7 @@
   #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all { background:#c9ced4 !important; color:#5b636c !important; }
   /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さは地図の上のボタンと同じ 48px、あいた分は地図へ（12/31-10、SAB） */
   #top.r #routeNo, #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:48px !important; }
-  #top.r #routeNo { font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:1px currentColor; padding:0 4px !important; letter-spacing:-.5px; }
+  #top.r #routeNo { font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:1.8px currentColor; padding:0 4px !important; letter-spacing:.5px; }
   #bottom.rh #hFlash { height:48px !important; font-size:clamp(22px,7vw,28px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; padding:0 3px !important; gap:6px !important; }
   #bottom.rh #doneBtn { font-size:40px !important; font-weight:900; -webkit-text-stroke:1px currentColor; line-height:1; }   /* 12/22-6：済ボタンは ✓ だけ大きく（SAB） */
   /* 12/31-5：家の窓は大きな番号と名前だけ。丸も色の地もなし、字は白（SAB「夜のコックピットだと小さくて見えづらい」「赤は大事なボタンに使う」） */
@@ -465,7 +465,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-17";   // ナビの版（直したら上げる）
+const VER="12/31-18";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
