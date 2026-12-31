@@ -463,7 +463,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-19";   // ナビの版（直したら上げる）
+const VER="12/31-20";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -483,7 +483,7 @@ function loadState(){ prog=ST.get(CK("prog"),0); doneH=new Set(ST.get(CK("doneH"
 let voiceOn=ST.get("voice",true);
 let sim=false, calMode=false;
 let here=null, herePrev=null, acc=null;
-const STAR="M"+[...Array(10)].map((_,i)=>{ const r=i%2?8:19, t=i*Math.PI/5; return (r*Math.sin(t)).toFixed(1)+" "+(-r*Math.cos(t)).toFixed(1); }).join("L")+"Z";
+const STAR="M"+[...Array(10)].map((_,i)=>{ const r=i%2?6:14, t=i*Math.PI/5; return (r*Math.sin(t)).toFixed(1)+" "+(-r*Math.cos(t)).toFixed(1); }).join("L")+"Z";
 let fit=null;            // 緯度経度 → 地図
 let view={z:1,tx:0,ty:0}, following=true;
 const said=new Set();
@@ -660,8 +660,8 @@ function drawNow(){
   // 現在地（青い丸＋向き）
   if(here){ if(acc&&fit) el("circle",{cx:here[0],cy:here[1],r:Math.max(acc*PXM(),4*sw),fill:"rgba(29,99,201,.15)",stroke:"rgba(29,99,201,.5)","stroke-width":1*sw},ov);
     /* 12/31-19：自分の位置＝黄色い星に黒い縁（SAB）。走っている時は、進む方に小さい三角を付ける */
-    const g=el("g",{transform:`translate(${here[0]} ${here[1]}) scale(${sw})${herePrev?` rotate(${Math.atan2(here[1]-herePrev[1],here[0]-herePrev[0])*180/Math.PI+90})`:""}`,fill:"#ffe600",stroke:"#05090a","stroke-width":3,"stroke-linejoin":"round","paint-order":"stroke"},ov);
-    el("path",{d:STAR},g); if(herePrev) el("path",{d:"M0 -35 L8 -23 L-8 -23 Z"},g); }
+    const g=el("g",{transform:`translate(${here[0]} ${here[1]}) scale(${sw})${herePrev?` rotate(${Math.atan2(here[1]-herePrev[1],here[0]-herePrev[0])*180/Math.PI+90})`:""}`,fill:"#ffe600",stroke:"#05090a","stroke-width":2.5,"stroke-linejoin":"round","paint-order":"stroke"},ov);
+    el("path",{d:STAR},g); if(herePrev) el("path",{d:"M0 -27 L6.5 -17.5 L-6.5 -17.5 Z"},g); }
 }
 
 // ---- 12/13-1：済の家を灰色に ----
