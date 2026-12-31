@@ -12,11 +12,8 @@
   #app { position:fixed; inset:0; display:flex; flex-direction:column; }
   #top { background:#1b1f24; color:#fff; padding:6px 10px 8px; flex:0 0 auto; }
   #modeBar { display:flex; gap:5px; margin-bottom:6px; }
-  /* 12/12-14：号車・道モード・家モードの厚みを下の「◀ ルート N ▼ ▶」と同じ 40px に（SAB「薄く」） */
   #modeBar button, #modeBar button.r, #modeBar button.h { border-width:3px !important; }
-  /* 12/12-14：ボタンの厚さは全部 40px に統一（上の号車・モード、ルートの ◀ ルート N ▼ ▶、下の家の操作） */
-  #top.r #routeNo { height:40px; box-sizing:border-box; display:flex; align-items:center; }
-  #bottom.rh button { height:40px !important; }
+  #top.r #routeNo { box-sizing:border-box; display:flex; align-items:center; }
   /* 12/06-37：手袋で押せるようにモードのボタンを大きく（12/11-2：高さは号車ボタンと同じ52）、ほかの上の帯を少し小さく */
   #modeBar button { border-radius:12px; border:3px solid #555; white-space:nowrap; }
   .carRow { display:flex; gap:8px; align-items:center; margin:8px 0; }
@@ -27,11 +24,11 @@
   #routeRow { display:flex; align-items:center; gap:8px; }
   /* 12/12-12：道モードは上＝ルートを選ぶ（◀ ルート N ▼ ▶）、下＝家を選ぶ（SAB） */
   .rArrow { display:none; }
-  #top.r .rArrow { display:block; flex:0 0 46px; height:40px; border:3px solid #f08c00; border-radius:12px; background:#2b3038; color:#fff; font-size:20px; font-weight:900; padding:0; box-shadow:0 3px 0 #000; }
+  #top.r .rArrow { display:block; flex:0 0 46px; border:3px solid #f08c00; border-radius:12px; background:#2b3038; color:#fff; font-size:20px; font-weight:900; padding:0; box-shadow:0 3px 0 #000; }
   #top.r .rArrow:active { transform:translateY(2px); box-shadow:0 1px 0 #000; }
   #top.r #routeRow { gap:6px; }
   /* 12/13-1：ルートの ◀ ▶ を大きく（SAB「小さくて押しづらい」）。プラウの箱は「プラウ」を小さくして幅を空ける */
-  #top.r .rArrow { flex:1 1 0; min-width:0; height:46px; border-width:4px; }
+  #top.r .rArrow { flex:1 1 0; min-width:0; border-width:4px; }
   #top.r #routeNo { font-size:clamp(17px,5.4vw,23px); padding:0 6px 0 8px; flex:0 1 auto; min-width:0; }
   #top.r #routeNo::after { font-size:13px !important; }
   #routeNo { font-size:23px; font-weight:900; white-space:nowrap; }
@@ -62,7 +59,7 @@
   #bottom { flex:0 0 auto; display:flex; gap:8px; padding:6px 8px; background:#1b1f24; padding-bottom:max(6px, env(safe-area-inset-bottom)); }
   #bottom button { flex:1; height:46px; border:0; border-radius:12px; font-size:18px; white-space:nowrap; font-weight:900; background:#fff; color:#111; }
   /* 12/12-10：道モードでも家の操作（SAB「道モードだけでほとんど完結したい」）。上＝ルート、下＝家 */
-  #bottom.rh button { height:52px; font-size:16px; padding:0 2px; }
+  #bottom.rh button { font-size:16px; padding:0 2px; }
   /* 12/13-14：「一覧▼」はやめ、下の向かう家の段をボタンと分かるように枠で囲む（SAB） */
   #hFlash { height:46px; margin:4px 8px 0; border:3px solid #ffd84d; border-radius:12px; background:#2b3038; box-shadow:0 3px 0 #000; padding:2px 10px; }
   /* 12/21-13：向かう家の段は必要な大きさだけ（文字の長さの幅・低く・すき間を詰める、SAB） */
@@ -80,7 +77,7 @@
   #obsBtn { left:10px; right:auto; top:62px; width:52px; height:48px; border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; }
   #obsBtn svg { height:86%; width:86%; display:block; }   /* 12/31-8：「印」の字をやめてマークだけを大きく、色は周りのボタンと同じ（SAB） */
   /* 12/24-15：緊急の知らせ（SAB） */
-  #sosBtn { background:repeating-linear-gradient(-45deg,#ffd400 0 8px,#1b1f24 8px 16px); color:#1b1f24; border:3px solid #1b1f24; padding:0; font-size:17px; line-height:1; overflow:hidden; } #sosBtn span { display:block; background:#ffd400; padding:4px 0; }
+  #sosBtn { background:repeating-linear-gradient(-45deg,rgba(255,212,0,.6) 0 8px,rgba(27,31,36,.6) 8px 16px); color:#1b1f24; border:3px solid #1b1f24; padding:0; font-size:17px; line-height:1; overflow:hidden; } #sosBtn span { display:block; background:#ffd400; padding:4px 0; }
   #sosBtn.cY span, #sosBtn.cR span { background:none; }
   .cY { background:#ffd400 !important; color:#1b1f24 !important; border-color:#1b1f24 !important; } .cR { background:#d62828 !important; color:#fff !important; border-color:#d62828 !important; }   /* 12/24-16：故障・損壊・スタック＝黄、事故・けが＝赤に統一（SAB） */
   #sosRow { display:flex; gap:8px; } #sosRow .big { flex:1 1 0; min-width:0; padding:0; font-size:22px; } #sosRow #mSos { flex:4 1 0; background:repeating-linear-gradient(-45deg,#ffd400 0 11px,#1b1f24 11px 22px); } #mSos span { display:inline-block; background:#ffd400; color:#1b1f24; font-size:23px; font-weight:900; line-height:1; padding:6px 9px; border-radius:6px; border:2px solid #1b1f24; } #mSosOn.on { background:#1d63c9; color:#fff; border-color:#1d63c9; }   /* 緊急はメニューから。緊急モードがオンの時だけ地図にもボタンを出す（SAB） */
@@ -189,10 +186,9 @@
   .tRow .tx { flex:1; } .tRow b { font-size:17px; } .tRow .tAt { font-size:15px; font-weight:800; color:#1d63c9; }
   .tRow button { height:36px; border-radius:8px; border:2px solid #d62828; color:#d62828; background:#fff; font-weight:800; padding:0 10px; }
   /* ==== 12/20-15：薄暗い運転席でも目立つボタンの色（SAB）。白地・暗い地のボタンをやめ、はっきりした色＋白い縁＋白い太字に ==== */
-  /* 地図の操作（☰・＋・－・全体図・現在地・北が上）＝オレンジ。選んでいる時（現在地・全体図）は青地・黄色の枠 */
   .fab:not(.tFab), #oriBtn { background:#ef7d00; color:#fff; border:3px solid #fff !important; box-shadow:0 2px 8px rgba(0,0,0,.6); }
   #oriBtn span { color:#fff !important; }
-  /* 12/21-10：☰・＋・－・全体図・現在地は白の半透明の地（地図が透けて見える）に黒い字と黒い縁。選んでいる全体図・現在地だけ青（SAB） */
+  /* 12/21-10：☰・＋・－・全体図・現在地は白の半透明の地（地図が透けて見える）に黒い字と黒い縁。12/31-9：選んでいる全体・現地は縁の色だけ変える（SAB） */
   /* 12/21-12：地図の上のボタンは全部、下が透けて見える半透明（磁石・印・GPS・北の印も、SAB） */
   #oriBtn { background:rgba(255,255,255,.7) !important; } #north { background:rgba(255,255,255,.7) !important; }
   .fab:not(.tFab) { background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24 !important; box-shadow:0 2px 6px rgba(0,0,0,.35); }
@@ -210,12 +206,12 @@
   #bottom button { border:3px solid #fff !important; }
   /* 12/21-14：下の家の段をルートの段と同じ並び・同じ色に（SAB）：◀ ｜ 番号 名前 ▼ ｜ ▶ ｜ 未実施 ｜ ✓済。「向かう家」の文字はなし */
   #bottom.rh { display:flex !important; gap:6px; align-items:center; }
-  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 46px; height:46px !important; padding:0; background:#fff !important; color:#1b1f24 !important; border-color:#fff !important; }
+  #bottom.rh #hPrev, #bottom.rh #hNext { flex:0 0 46px; padding:0; background:#fff !important; color:#1b1f24 !important; border-color:#fff !important; }
   #bottom.rh #hPrev { order:1; } #bottom.rh #hNext { order:3; } #bottom.rh #doneBtn { order:5; }
   /* 12/21-20：あいた分は ✓済 を大きく、家のボタンは文字の長さのまま（SAB） */
   #bottom.rh #hFlash { flex:0 1 auto !important; } #bottom.rh #doneBtn { flex:1 1 auto !important; }   /* 12/21-19：未実施ボタンはなくす（SAB。地図の家を押して「未実施」で戻せる） */
-  #bottom.rh #doneBtn { flex:0 0 auto; height:46px !important; padding:0 7px; font-size:16px; }
-  #bottom.rh #hFlash { order:2; flex:1 1 auto; min-width:0; width:auto; max-width:none; margin:0; height:46px; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; padding:0 6px; gap:5px; box-shadow:0 3px 0 #000; font-size:19px; }
+  #bottom.rh #doneBtn { flex:0 0 auto; padding:0 7px; font-size:16px; }
+  #bottom.rh #hFlash { order:2; flex:1 1 auto; min-width:0; width:auto; max-width:none; margin:0; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; padding:0 6px; gap:5px; box-shadow:0 3px 0 #000; font-size:19px; }
   #bottom.rh #hFlash .nm { flex:1 1 auto; min-width:0; } #bottom.rh #hFlash .st { margin-left:0; font-size:14px; color:#6b7280; } #bottom.rh #hFlash .dn { flex:0 0 auto; font-size:13px; }
   #bottom #doneBtn { background:#1fa84a !important; color:#fff !important; }
   /* 12/21-28：家のボタンをルートのボタンと同じ大きさに（SAB）。◀▶ も上と同じ幅、残りが ✓済 */
@@ -232,35 +228,36 @@
   .msRow.run { --wc:#e00000; } body.bk .msRow { --wc:#fff; }
   #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all, .msRow.end { --wc:#7d848c !important; opacity:1 !important; }
   #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all { background:#c9ced4 !important; color:#5b636c !important; }
-  /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さも 46→56px */
-  #top.r #routeNo, #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:56px !important; }
+  /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さは地図の上のボタンと同じ 48px、あいた分は地図へ（12/31-10、SAB） */
+  #top.r #routeNo, #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:48px !important; }
   #top.r #routeNo { font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:1px currentColor; padding:0 4px !important; letter-spacing:-.5px; }
-  #bottom.rh #hFlash { height:56px !important; font-size:clamp(22px,7vw,28px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; padding:0 3px !important; gap:6px !important; }
-  #bottom.rh #doneBtn { font-size:46px !important; font-weight:900; -webkit-text-stroke:1px currentColor; line-height:1; }   /* 12/22-6：済ボタンは ✓ だけ大きく（SAB） */
+  #bottom.rh #hFlash { height:48px !important; font-size:clamp(22px,7vw,28px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; padding:0 3px !important; gap:6px !important; }
+  #bottom.rh #doneBtn { font-size:40px !important; font-weight:900; -webkit-text-stroke:1px currentColor; line-height:1; }   /* 12/22-6：済ボタンは ✓ だけ大きく（SAB） */
   /* 12/31-5：家の窓は大きな番号と名前だけ。丸も色の地もなし、字は白（SAB「夜のコックピットだと小さくて見えづらい」「赤は大事なボタンに使う」） */
   #hFlash .no { flex:0 0 auto; font-size:42px; line-height:1; letter-spacing:-2px; -webkit-text-stroke:1.5px currentColor; }
   #bottom.rh #hFlash .nm { font-size:20px; } #bottom.rh #hFlash .nm.l2 { font-size:15px; line-height:1.15; white-space:normal; overflow-wrap:anywhere; -webkit-text-stroke:.3px currentColor; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }   /* 12/31-6：3文字より長い名前は小さくして2行（SAB） */
   #bottom.rh #doneBtn { flex:1 1 0 !important; min-width:0; }
   /* 12/27-5：号車はメニューの一番上へ移し、一番上の列は道モード・家モードの2等分（SAB） */
   #modeBar button { box-sizing:border-box; flex:1 1 50% !important; min-width:0; overflow:hidden; padding:0 3px !important; }
-  #modeBar button { height:56px !important; font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; }
+  #modeBar button { height:48px !important; font-size:clamp(24px,8vw,32px) !important; font-weight:900; -webkit-text-stroke:.8px currentColor; }
   #menu .mTop h2 { flex:0 0 auto; } #menu .mTop #carBtn { flex:1 1 0; min-width:0; padding:0 4px; font-size:22px; font-weight:900; white-space:nowrap; overflow:hidden; } #menu #carBtn::after { content:" ▼"; font-size:.7em; } #menu .mTop #mClose { padding:0 12px; }
-  #top.h #routeNo { flex:0 0 auto; display:flex; align-items:center; height:56px; box-sizing:border-box; padding:0 12px; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; box-shadow:0 3px 0 #000; font-size:clamp(28px,9vw,36px) !important; font-weight:900; -webkit-text-stroke:1.2px currentColor; letter-spacing:-.5px; }   /* 12/22-9・12/22-10：家モードの「済 0/27」を太く大きく、左に寄せてボタンのように囲む（右はあけておく、SAB） */
+  #top.h #routeNo { flex:0 0 auto; display:flex; align-items:center; height:48px; box-sizing:border-box; padding:0 12px; background:#fff; color:#1b1f24; border:3px solid #fff; border-radius:12px; box-shadow:0 3px 0 #000; font-size:clamp(28px,9vw,36px) !important; font-weight:900; -webkit-text-stroke:1.2px currentColor; letter-spacing:-.5px; }   /* 12/22-9・12/22-10：家モードの「済 0/27」を太く大きく、左に寄せてボタンのように囲む（右はあけておく、SAB） */
   /* 12/22-7：◀▶ の矢印を太く大きく（SAB） */
   #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext { font-size:38px !important; font-weight:900; -webkit-text-stroke:2px currentColor; line-height:1; padding:0 !important; }
-  .fab.sel { background:rgba(29,99,201,.7) !important; color:#fff !important; border-color:#ffd400 !important; }
+  .fab.sel { border-color:#1d63c9 !important; }
   #app.ms #bottom.rh #hPrev, #app.ms #bottom.rh #hNext { flex:1 1 0 !important; min-width:0; } #app.ms #bottom.rh #hFlash { flex:0 0 var(--rw,42vw) !important; }
   /* 計測の段は 開始＝アンバー・終了（完了）＝緑。次に押すボタンだけを光らせて点滅し、ほかは暗くする。測る前の完了は暗くても押せば済になる（SAB） */
   #msH:not(.run):not(.end) #doneBtn { background:#c9ced4; border-color:#aab0b7; color:#4b535b; } body.ck #msH:not(.run):not(.end) #doneBtn { background:#1a2420; border-color:#4a5a52; color:#8a9a92; }
   body.bk .msRow:not(.run):not(.end) button:first-child:not(:disabled):not(.auto), body.bk .msRow.run button:last-child:not(:disabled) { opacity:.25; }
   /* ==== 12/27-3：コックピット画面（SAB「戦闘機のコックピットをイメージ」）。色の意味は FAA AC 25-11B 5.8 に合わせる：
-     緑＝ふだん、水色＝選んでいる物、白＝今の値・自分の位置、マゼンタ＝向かう家、琥珀＝始める時に押すボタン・注意、赤＝警報。純粋な青・透ける地・広い白は使わない ==== */
+     緑＝ふだん、水色＝選んでいる物、白＝今の値・自分の位置、マゼンタ＝向かう家、琥珀＝始める時に押すボタン・注意、赤＝警報。純粋な青・広い白は使わない。地図の上のボタンは全部、下の地図が透けて見える地（12/31-9、SAB） ==== */
   body.ck { --g:#46e08a; --c:#5fe3f5; --a:#ffb52e; --w:#f2f5f3; --p:#05090a; --b:#0c1512; }
   body.ck #top, body.ck #bottom, body.ck #app, body.ck #msHw { background:var(--p); } body.ck #vp { background:#0a0f0e; }
   body.ck #top.r, body.ck #top.h { border-bottom:2px solid var(--g); }
   body.ck #modeBar button, body.ck #top.r .rArrow, body.ck #bottom.rh #hPrev, body.ck #bottom.rh #hNext, body.ck #oriBtn, body.ck #north, body.ck .fab:not(.tFab):not(#sosBtn) { background:var(--b) !important; color:var(--g) !important; border:2px solid var(--g) !important; }
+  body.ck #oriBtn, body.ck .fab:not(.tFab):not(#sosBtn) { background:rgba(12,21,18,.35) !important; } body.ck .fab.sel:not(.tFab):not(#sosBtn) { border:3px solid var(--c) !important; }
   body.ck #modeBar button:not(.on) { background:var(--b) !important; color:#c08a2c !important; border-color:#3f6b54 !important; }
-  body.ck #modeBar button.on, body.ck .fab.sel:not(.tFab):not(#sosBtn) { background:#0b343c !important; color:var(--c) !important; border:3px solid var(--c) !important; } body.ck #modeBar button.on { color:var(--a) !important; }
+  body.ck #modeBar button.on { background:#0b343c !important; color:var(--c) !important; border:3px solid var(--c) !important; } body.ck #modeBar button.on { color:var(--a) !important; }
   body.ck #north * { color:var(--g) !important; }
   body.ck #bottom.rh #hFlash, body.ck #top.h #routeNo { background:var(--b) !important; color:var(--w) !important; border:2px solid var(--w) !important; }
   body.ck #bottom.rh #doneBtn { background:#15803d !important; color:#fff !important; border:2px solid var(--g) !important; }
@@ -286,6 +283,7 @@
   button:active, #top.r #routeNo:active, #bottom.rh #hFlash:active { transform:translateY(3px); box-shadow:0 1px 0 var(--sh,#4b535b) !important; }
   div.lastB, .msRow, #gps, #locB, #north, #top.h #routeNo, .tLb, #obsCnt, #sosSt, #warn, #noRoute, #simBar { border-radius:0 !important; } #gps, #locB, #top.h #routeNo { box-shadow:none; }
   .msRow button:first-child:not(:disabled):not(.auto), button#firstTaco, button#lastTaco, .tFab.st, .tFab.en, #tacoSheet #tOk:not(.ng) { background:#ffb52e !important; border-color:#ffb52e !important; color:#1b1f24 !important; }
+  button#firstTaco, button#lastTaco { background:rgba(255,181,46,.7) !important; }
   #tacoSheet #tSave { background:#fff; border-color:#1b1f24; color:#1b1f24; }
 </style>
 </head>
@@ -467,7 +465,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-8";   // ナビの版（直したら上げる）
+const VER="12/31-10";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
