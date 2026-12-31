@@ -73,7 +73,7 @@
   /* 12/10-1：障害物の印 */
   /* 12/11-2：方位磁石（北が上）の右隣に。右の列の下だと道モードで隠れていた */
   #allBtn, #follow { padding:0; font-size:21px; line-height:1; white-space:nowrap; -webkit-text-stroke:.8px currentColor; background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24; }   /* 12/21-10 */   /* 12/20-13：現在地も全体図と同じ色に（SAB） */   /* 12/20-12：開いた直後から紺地（前は押すまで白地だった） */
-  #allBtn { left:10px; right:auto; } #obsBtn { right:68px; width:52px; height:48px; border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; }
+  #allBtn { left:10px; right:auto; } #obsBtn { width:52px; height:48px; border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; }
   #obsBtn svg { height:86%; width:86%; display:block; }   /* 12/31-8：「印」の字をやめてマークだけを大きく、色は周りのボタンと同じ（SAB） */
   /* 12/24-15：緊急の知らせ（SAB） */
   #sosBtn { background:repeating-linear-gradient(-45deg,rgba(255,212,0,.6) 0 8px,rgba(27,31,36,.6) 8px 16px); color:#1b1f24; border:3px solid #1b1f24; padding:0; font-size:14px; letter-spacing:-.3px; line-height:1; overflow:hidden; } #sosBtn span { display:block; background:#ffd400; padding:4px 0; }
@@ -465,7 +465,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-24";   // ナビの版（直したら上げる）
+const VER="12/31-25";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1380,13 +1380,13 @@ function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r
   const ca="tFab "+(sOk?"ok":"st"+(fin?"":" tPulse")), cb="tFab "+(eOk?"ok":"en"+(fin?" tPulse":""));
   if(a.className!==ca) a.className=ca; if(b.className!==cb) b.className=cb;
   a.textContent=sOk?"タコ開始 ✓":"タコ開始"; b.textContent=eOk?"タコ終了 ✓":"タコ終了"; }
-/* 12/31-16：地図の上のボタンの場所（SAB）。左上＝方位磁石・GPS（12/31-19。進む向きが上の時に出ていた北の印はなくした）、右上＝☰（12/31-17）、一番下の列＝全体・（タコ開始／最後の家）・⚠・現地、
+/* 12/31-16：地図の上のボタンの場所（SAB）。左上＝方位磁石・GPS（12/31-19。進む向きが上の時に出ていた北の印はなくした）、右上＝☰・⚠（12/31-25）、一番下の列＝全体・（タコ開始／最後の家）・現地、
    現地の上に緊急。拡大・縮小は指2本（＋・－ は使わないのでなくした、SAB）。地図が低い時は間隔を詰め、位置合わせの窓が出ている間はその上に積む */
 function gpsSet(v){ const g=$("gps"); g.textContent="GPS\n"+v; g.classList.toggle("sm",[...v].reduce((w,c)=>w+(c>"\u2fff"?1:.6),0)>2.9); }
 function layoutFabs(){ const H=$("vp").clientHeight; if(!H) return; const cal=$("calBar"), b0=cal.offsetHeight?cal.offsetHeight+16:10;
-  const step=Math.max(34,Math.min(54,Math.floor((H-b0-2)/3))), h=step-6, sm=h<44;
-  [["follow","sosBtn"],["allBtn"],["obsBtn"]].forEach(c=>c.forEach((k,i)=>{ const t=$(k).style; t.bottom=b0+i*step+"px"; t.height=h+"px"; }));
-  [["oriBtn","gps"],["menuBtn"]].forEach(c=>c.forEach((k,i)=>{ const t=$(k).style; t.top=8+i*step+"px"; t.height=h+"px"; }));
+  const step=Math.max(34,Math.min(54,Math.floor((H-b0-2)/4))), h=step-6, sm=h<44;
+  [["follow","sosBtn"],["allBtn"]].forEach(c=>c.forEach((k,i)=>{ const t=$(k).style; t.bottom=b0+i*step+"px"; t.height=h+"px"; }));
+  [["oriBtn","gps"],["menuBtn","obsBtn"]].forEach(c=>c.forEach((k,i)=>{ const t=$(k).style; t.top=8+i*step+"px"; t.height=h+"px"; }));
   $("gps").style.fontSize=(sm?12:15)+"px"; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
