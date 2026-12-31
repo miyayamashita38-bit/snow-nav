@@ -465,7 +465,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-6";   // ナビの版（直したら上げる）
+const VER="12/31-7";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1395,7 +1395,7 @@ let tTypT=null;
 ["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).addEventListener("focus",()=>{ clearTimeout(tTypT); $("tacoSheet").classList.add("typing"); });
   $(k).addEventListener("blur",()=>{ clearTimeout(tTypT); tTypT=setTimeout(()=>{ if(!/^t(Skm|St|Ekm|Et)$/.test((document.activeElement||{}).id||"")) $("tacoSheet").classList.remove("typing"); },600); }); });
 function tAct(c){ $("tColS").classList.toggle("act",c==="s"); $("tColE").classList.toggle("act",c==="e"); tOkUI(); }
-/* 12/27-2：入力の区切り（SAB）。大きなボタン1つで、km の欄では「次へ」＝TIME の欄へ、TIME の欄では「OK」＝入力画面を閉じて入れた数字を大きく出す。キーボードの 次へ・完了 でも同じ */
+/* 12/27-2：入力の区切り（SAB）。大きなボタン1つで、km の欄では「次へ」＝TIME の欄へ、TIME の欄では「OK」＝入力画面を閉じる（12/31-7：OK の後に確認の窓は出さない、SAB）。キーボードの 次へ・完了 でも同じ */
 const tCols=()=>$("tColE").classList.contains("act")?["tEkm","tEt","終了"]:["tSkm","tSt","開始"];
 function tOkUI(ng){ const [km,,nm]=tCols(), b=$("tOk"); b.className="big"+(ng?" ng":""); b.textContent=ng?"⚠ "+ng:document.activeElement===$(km)?"次へ → TIME":nm+" OK"; }
 const tSum=c=>(c.km!=null?"走行 "+c.km.toFixed(1)+" km　":"")+"稼働 "+tHM(c.h);
@@ -1404,7 +1404,7 @@ function tOk(){ const [km,h,nm]=tCols(), a=document.activeElement, K=$(km), H=$(
   if(hv==null){ if(a!==H&&kv==null) return K.focus(); return ng(H,H.value.trim()?"TIME の数字を確認":"TIME を入力"); }
   if(nm==="終了"){ const c=tCalc(tRead()); if(c.km<0) return ng(K,"km が開始より小さい"); if(c.h<0) return ng(H,"TIME が開始より小さい"); }
   a.blur(); closeSheets(); render();
-  endToast("✔ タコ"+nm+" 入力完了",(kv==null?"":"km　"+kv+"<br>")+"TIME　"+hv+(nm==="終了"&&tCalc(tCurGet()).h!=null?'<div style="font-size:22px;font-weight:900;margin-top:8px;white-space:nowrap">'+tSum(tCalc(tCurGet()))+"</div>":""),nm==="終了"?"#d62828":"#1b8a3a",nm==="終了"?6000:3000); say("タコ"+nm+"、入力しました"); }
+  say("タコ"+nm+"、入力しました"); }
 $("tOk").onclick=tOk; $("tOk").onmousedown=e=>e.preventDefault();   /* 押した時に欄から離れてキーボードが動かないように */
 ["tSkm","tSt","tEkm","tEt"].forEach(k=>{ $(k).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); tOk(); } }); $(k).addEventListener("blur",()=>tOkUI()); });
 ["tSkm","tSt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("s"))); ["tEkm","tEt"].forEach(k=>$(k).addEventListener("focus",()=>tAct("e")));
@@ -1421,31 +1421,29 @@ function endClear(r,at){ const has=["sKm","sH","eKm","eH"].some(k=>String(r[k]||
   ST.set("taco-cur@"+(CAR||"-"),null); return has; }
 /* 12/24-5：タコ終了を入れた次の日（最後の操作から3時間以上たって日付が変わっている時）に開いたら、作業終了を自動でする（操作を減らす、SAB） */
 function autoEnd(){ const r=tCurGet(), at=r.eAt, last=Math.max(at||0,(ST.get(CK("act"),null)||{t:0}).t); if(!DATA||!at||Date.now()-last<3*3600e3||new Date(last).toDateString()===new Date().toDateString()) return false;
-  endClear(r,at); ST.set("endUndo@"+MAPK,null); closeSheets(); endToast("前回の記録を履歴に保存","","#26324a"); return true; }
+  endClear(r,at); ST.set("endUndo@"+MAPK,null); closeSheets(); endToast("前回の記録を履歴に保存"); return true; }
 function endDay(){ if(!DATA) return;
-  if(!confirm("⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
-  { const c=tCurGet(); if((tNum(c.sKm)!=null||tNum(c.sH)!=null)&&tNum(c.eKm)==null&&tNum(c.eH)==null&&!confirm("⚠ 稼働記録の「終了」がまだ入っていません。\n\nこのまま作業終了すると、開始だけが履歴に入ります。\n（閉じたいだけなら右上の「✕ 閉じる」）\n\n作業終了しますか？")) return; }   // 12/06-40
-  const r=tCurGet(), at=Date.now(), u={at, doneH:[...doneH], hcur, prog, lock:lockRoute, taco:r, msG:ST.get(CK("msG"),0)}, has=endClear(r,at);   /* 12/23-5：作業終了も計測の回の区切り（「戻す」で元の回に） */
+  const r=tCurGet(), noEnd=(tNum(r.sKm)!=null||tNum(r.sH)!=null)&&tNum(r.eKm)==null&&tNum(r.eH)==null;   /* 終了がまだの注意も同じ1つの窓に */
+  if(!confirm((noEnd?"⚠ 稼働記録の「終了」がまだです（開始だけ残ります）\n\n":"")+"⚠ 履歴に残して作業を終えます\n\n・稼働記録 → 履歴に残して入力欄を空に\n・家モードの済 → 全部「未実施」\n・道モード → ルート1の始まり\n\n稼働記録の履歴・地図・位置合わせ・設定は残ります。\nよろしいですか？")) return;
+  const at=Date.now(), u={at, doneH:[...doneH], hcur, prog, lock:lockRoute, taco:r, msG:ST.get(CK("msG"),0)}, has=endClear(r,at);   /* 12/23-5：作業終了も計測の回の区切り（「戻す」で元の回に） */
   ST.set("endUndo@"+MAPK,{...u, logged:has});
   tBtnUpd(); openTaco();   /* 12/13-6：作業終了の後も稼働記録の画面のまま（入力欄は空、履歴に今日の分、赤い戻すボタン）SAB */
   following=true; updFollow(); const p=pointAt(0); centerOn(p[0],p[1]); render();
-  endToast("🌙 お疲れさまでした", (has?"稼働記録を履歴に残しました<br>":"")+"家の済を全部「未実施」に<br>道順をルート1に戻しました", "#26324a");
   sayLater("お疲れさまでした"); }
 function endUndo(){ const u=endUndoGet(); if(!u) return; if(!confirm("作業を終える前の状態（済・道順の位置・稼働記録の入力）に戻します。よろしいですか？")) return;
   doneH=new Set(u.doneH); hcur=u.hcur; prog=u.prog; setLock(u.lock); ST.set(CK("msG"),u.msG||0); saveProg();
   if(u.logged){ const L=ST.get("taco-log",[]), i=L.findIndex(x=>x.eid===u.at); if(i>=0){ L.splice(i,1); ST.set("taco-log",L); } }
   const tOn=$("tacoSheet").classList.contains("on"); ST.set("taco-cur@"+(CAR||"-"),u.taco); ST.set("endUndo@"+MAPK,null); tBtnUpd(); closeSheets(); if(tOn) openTaco(); render();   /* 12/13-6：稼働記録の画面から戻したときは画面のまま */
-  endToast("↩ 元に戻しました", "作業を終える前の状態です", "#1d63c9"); sayLater("元に戻しました"); }
-function endToast(h,sub,bg,ms){ const t=document.createElement("div");
-  t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:"+bg+";color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-weight:800;line-height:1.5";
-  t.innerHTML='<div style="font-size:26px;white-space:nowrap">'+h+'</div><div style="font-size:17px;font-weight:700;margin-top:8px">'+sub+'</div><div style="font-size:13px;font-weight:600;opacity:.85;margin-top:10px">タップで閉じる</div>';
-  t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>{ if(t.parentNode) t.remove(); },ms||6000); }
+  sayLater("元に戻しました"); }
+function endToast(h){ const t=document.createElement("div");
+  t.style.cssText="position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99999;background:#26324a;color:#fff;border-radius:18px;padding:22px 26px;width:min(86vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45);text-align:center;font-size:26px;font-weight:800;line-height:1.5";
+  t.textContent=h; t.onclick=()=>t.remove(); document.body.appendChild(t); setTimeout(()=>t.remove(),6000); }
 /* 12/20-5：メニューの「進み具合をリセット」（SAB）。今の地図の家の済を全部 未実施・道順をルート1・向かう家と始める家を最初の家に。地図・位置合わせ・稼働記録・障害物・設定は残す */
 $("mReset").onclick=()=>{ if(!DATA) return; if(!confirm("⚠ 初期状態にリセットします（"+(CAR||"")+"｜"+(DATA.name||"")+"）\n\n・家の済 → 全部「未実施」\n・道順 → ルート1の始まり\n・向かう家 → 最初の家\n・稼働記録の今日の入力（タコ開始・終了）→ 空に\n・計測 → 次の回へ（測りかけは残りません）\n\n地図・位置合わせ・稼働記録の履歴・計測の記録・障害物・設定は残ります。\nよろしいですか？")) return;
   doneH=new Set(); hcur=null; hcurPick=null; undoH=null; prog=0; setLock(DATA.routes[0]?DATA.routes[0].no:null); ST.set("hstart:"+MK(),null); said.clear(); saveProg();
   ST.set("taco-cur@"+(CAR||"-"),null); msNewRound(); tBtnUpd();   /* 12/20-9：稼働記録の今日の入力（タコ開始・終了）も空に（SAB）。履歴は残す */
   closeSheets(); following=true; updFollow(); const p=here||pointAt(0); view.z=stdZoom(); centerOn(p[0],p[1]); render();
-  endToast("↺ リセットしました","家の済を全部「未実施」に<br>道順をルート1に戻しました<br>タコの入力を空にしました","#d62828"); sayLater("リセットしました"); };
+  sayLater("リセットしました"); };
 $("tSave").onclick=endDay; $("tUndo").onclick=endUndo; $("mEndUndo").onclick=endUndo;   // 12/06-35：稼働記録の「履歴に残す」と「今日の作業を終える」を1つに
 // 12/06-39：上の行のコメントの後ろに入っていて効いていなかった閉じるボタン（と外側タップで閉じる）を別の行に
 $("tClose").onclick=()=>{ tBtnUpd(); closeSheets(); }; $("tacoSheet").onclick=e=>{ if(e.target.id==="tacoSheet") closeSheets(); };
