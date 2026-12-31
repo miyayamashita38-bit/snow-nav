@@ -39,7 +39,7 @@
   /* 12/23-11：「最終ルート」「最後の家」。同じ書式で、地図の上のボタンの間に大きく点滅（SAB）。測り終えたらグレーで点滅なし */
   .lastB { position:absolute; width:fit-content; margin:0 auto; white-space:nowrap; background:rgba(255,255,255,.9); color:#d62828; border:5px solid #d62828; border-radius:12px; padding:11px 7px; font-size:clamp(22px,6.67vw,27px); line-height:1.2; font-weight:900; -webkit-text-stroke:1px currentColor; pointer-events:none; } .lastB:empty { display:none; }
   /* 12/24-1：最終ルートの右に「タコ終了」も点滅（押し忘れ防止、SAB）。タコ終了を入れたら消える */
-  #lastRow { position:absolute; left:64px; right:64px; top:100%; margin-top:62px; display:flex; justify-content:center; gap:6px; pointer-events:none; } #lastRow .lastB { position:static; margin:0; padding:11px 5px; font-size:clamp(18px,5.6vw,24px); }
+  #lastRow { position:absolute; left:64px; right:64px; top:100%; margin-top:40px; display:flex; justify-content:center; gap:6px; pointer-events:none; } #lastRow .lastB { position:static; margin:0; padding:11px 5px; font-size:clamp(18px,5.6vw,24px); }
   /* 12/24-4：タコ開始を入れるまで、地図の一番下の列（全体図と現在地の間）で点滅（SAB） */
   #firstTaco { display:none; left:70px; right:70px; bottom:10px; height:48px; padding:0 14px; font-size:24px; border:3px solid; pointer-events:auto; }
   #lastTaco { display:none; pointer-events:auto; } #hLast { left:70px; right:70px; bottom:100%; margin-bottom:9px; }
@@ -53,7 +53,7 @@
   #world { position:absolute; left:0; top:0; transform-origin:0 0; }
   #world img, #world svg { position:absolute; left:0; top:0; display:block; }
   #noRoute { position:absolute; left:8px; right:70px; bottom:68px; background:rgba(38,50,74,.92); color:#fff; border-radius:10px; padding:8px 10px; font-size:16px; font-weight:800; display:none; text-align:center; pointer-events:none; line-height:1.35; } #noRoute small { font-size:13px; font-weight:700; }
-  #warn { position:absolute; left:8px; right:70px; top:62px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
+  #warn { position:absolute; left:8px; right:70px; top:42px; background:#d62828; color:#fff; border-radius:10px; padding:8px 10px; font-size:18px; font-weight:800; display:none; text-align:center; }
   .fab { position:absolute; right:10px; width:52px; height:48px; border-radius:24px; border:0; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); font-size:26px; font-weight:900; }
   #bottom { position:relative; z-index:30; flex:0 0 auto; display:flex; gap:8px; padding:6px 8px; background:#1b1f24; padding-bottom:max(6px, env(safe-area-inset-bottom)); }
   #bottom button { flex:1; height:46px; border:0; border-radius:12px; font-size:18px; white-space:nowrap; font-weight:900; background:#fff; color:#111; }
@@ -73,7 +73,7 @@
   /* 12/10-1：障害物の印 */
   /* 12/11-2：方位磁石（北が上）の右隣に。右の列の下だと道モードで隠れていた */
   #allBtn, #follow { padding:0; font-size:21px; line-height:1; white-space:nowrap; -webkit-text-stroke:.8px currentColor; background:rgba(255,255,255,.7); color:#1b1f24; border:3px solid #1b1f24; }   /* 12/21-10 */   /* 12/20-13：現在地も全体図と同じ色に（SAB） */   /* 12/20-12：開いた直後から紺地（前は押すまで白地だった） */
-  #obsBtn { left:10px; right:auto; top:62px; width:52px; height:48px; border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; }
+  #obsBtn { left:10px; right:auto; width:52px; height:48px; border-radius:24px; padding:0; display:flex; align-items:center; justify-content:center; }
   #obsBtn svg { height:86%; width:86%; display:block; }   /* 12/31-8：「印」の字をやめてマークだけを大きく、色は周りのボタンと同じ（SAB） */
   /* 12/24-15：緊急の知らせ（SAB） */
   #sosBtn { background:repeating-linear-gradient(-45deg,rgba(255,212,0,.6) 0 8px,rgba(27,31,36,.6) 8px 16px); color:#1b1f24; border:3px solid #1b1f24; padding:0; font-size:14px; letter-spacing:-.3px; line-height:1; overflow:hidden; } #sosBtn span { display:block; background:#ffd400; padding:4px 0; }
@@ -93,8 +93,8 @@
   /* 12/31-4：GPS の表示と位置共有のボタンは2種類だけ（SAB「シンプルに」）。オン＝緑（lon）、オフ＝オレンジ。誤差は数字で分かるので色は付けない */
   #gps { border:3px solid #e08a00; color:#8a4b00; } #vp.lon #gps { border-color:#14b856; color:#0b6b30; }
   body.ck #gps { border-color:var(--a); color:var(--a); } body.ck #vp.lon #gps { border-color:var(--g); color:var(--g); }
-  #gpsRow { position:absolute; top:8px; left:66px; right:66px; display:flex; justify-content:center; align-items:flex-start; gap:10px; pointer-events:none; } #gps, #locB { padding:4px 9px; border-radius:6px; font-size:15px; line-height:1.1; font-weight:800; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.3); background:rgba(255,255,255,.7); } #locB { background:#1b8a3a; color:#fff; }   /* 12/27-9：GPS は地図の一番上（SAB） */
-  #gps { box-sizing:border-box; min-width:52px; padding:0; letter-spacing:-.4px; display:grid; place-content:center; text-align:center; white-space:pre; font-weight:900; }   /* 12/31-13：GPS と誤差を2段に、大きさ・角の丸み・透ける地はボタンと同じ（SAB）。押せないので厚みは付けない */
+  #gpsRow { position:absolute; top:8px; left:66px; right:66px; display:flex; justify-content:center; pointer-events:none; } #gps, #locB { padding:4px 9px; border-radius:6px; font-size:15px; line-height:1.1; font-weight:800; white-space:nowrap; box-shadow:0 1px 4px rgba(0,0,0,.3); background:rgba(255,255,255,.7); } #locB { background:#1b8a3a; color:#fff; }   /* 地図の一番上に出るのは「電波待ち」「送れません」だけ */
+  #gps { position:absolute; left:10px; pointer-events:none; box-sizing:border-box; min-width:52px; padding:0; letter-spacing:-.4px; display:grid; place-content:center; text-align:center; white-space:pre; font-weight:900; }   /* 12/31-13：GPS と誤差を2段に、大きさ・角の丸み・透ける地はボタンと同じ（SAB）。押せないので厚みは付けない。場所は方位磁石の下、⚠ はその下（12/31-14、SAB） */
   #lcRow { display:flex; gap:8px; } #lcRow .big { flex:1 1 0; min-width:0; padding:0; }   /* 12/27-9：オンとオフの対（SAB） */
   #lcRow .big { color:#8a929b; border-color:#c9ced4; } #lcRow #lcSave.on { color:#0b6b30; border:5px solid #14b856; } #lcRow #lcOff.on { color:#8a4b00; border:5px solid #e08a00; }
   body.ck #lcRow .big { color:#66756d; border-color:#33423b; } body.ck #lcRow #lcSave.on { color:var(--g); border-color:var(--g); } body.ck #lcRow #lcOff.on { color:var(--a); border-color:var(--a); }
@@ -296,8 +296,8 @@
   </div>
   <div id="vp">
     <div id="world"><img id="mapImg" alt=""><svg id="rv" xmlns="http://www.w3.org/2000/svg"></svg><svg id="ov" xmlns="http://www.w3.org/2000/svg"></svg></div>
-    <div id="gpsRow"><div id="gps">GPS
-待ち</div><div id="locB" style="display:none"></div></div>
+    <div id="gps">GPS
+待ち</div><div id="gpsRow"><div id="locB" style="display:none"></div></div>
     <div id="north" style="position:absolute;left:10px;top:42px;width:46px;height:46px;border-radius:23px;background:rgba(255,255,255,.92);box-shadow:0 1px 5px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center"><div style="font-size:15px;font-weight:900;line-height:1;text-align:center;color:#d62828">▲<br><span style="color:#111">北</span></div></div>
     <div id="warn"></div>
     <div id="noRoute">このデータには道順がありません<br><small>除雪マップで「📱 携帯ナビ用に書き出す」をし直して読み込んでください</small></div>
@@ -466,7 +466,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-13";   // ナビの版（直したら上げる）
+const VER="12/31-14";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -1391,11 +1391,11 @@ function tBtnUpd(){ const r=tCurGet(), sOk=!!(String(r.sKm||"").trim()||String(r
 function layoutFabs(){ const ids=["menuBtn","zIn","zOut"].concat($("sosBtn").style.display==="none"?[]:"sosBtn"), H=$("vp").clientHeight; if(!H) return;   /* 12/21-6：タコ開始・終了は下の列へ（SAB）。右の列は ☰・＋・－（緊急モードがオンなら緊急も） */
   const one=(H-22)/(ids.length+1), two=one<34, step=Math.max(34,Math.min(54,two?(H-22)/4:one)), h=Math.round(step-6);   /* 下の列の1つ分をあけて右の列を並べる。低すぎるときは右の列を2列に */
   ids.forEach((k,i)=>{ const b=$(k); const j=two&&i>=3?i-3:i; b.style.right=two&&i>=3?"68px":""; b.style.top=Math.round(8+j*step)+"px"; b.style.height=h+"px"; if(b.classList.contains("tFab")) b.style.fontSize=(h<40?11:13)+"px"; });
-  [["allBtn","10px",""],["obsBtn","10px","",14+h],["follow","","10px"],["oriBtn","10px","",8]].forEach(([k,l,r,up])=>{ const b=$(k); b.style.top=up?up+"px":"auto"; b.style.bottom=up?"auto":"10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; const tf=b.classList.contains("tFab"); if(tf) b.style.fontSize=(h<40?11:13)+"px"; });   /* 12/24-7：印は方位磁針の下へ（全体図・現在地との押し間違いを防ぐ、SAB）。下の列＝全体図・現在地 */
+  [["allBtn","10px",""],["gps","10px","",14+h],["obsBtn","10px","",20+2*h],["follow","","10px"],["oriBtn","10px","",8]].forEach(([k,l,r,up])=>{ const b=$(k); b.style.top=up?up+"px":"auto"; b.style.bottom=up?"auto":"10px"; b.style.left=l||"auto"; b.style.right=r||"auto"; b.style.height=h+"px"; const tf=b.classList.contains("tFab"); if(tf) b.style.fontSize=(h<40?11:13)+"px"; });   /* 12/24-7：印は左の列へ（全体図・現在地との押し間違いを防ぐ、SAB）。下の列＝全体図・現在地 */
   /* 12/21-7：タコ開始・終了は左の列（全体図の上に 終了→開始 の順で積む、SAB） */
    /* 12/11-3：下の列も＋－と同じ大きさ */
   $("warn").style.left="70px"; placeNorth();
-  const sm=h<44, g=$("gps").style; g.height=h+"px"; g.fontSize=(sm?12:15)+"px"; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); }
+  const sm=h<44, g=$("gps").style; g.fontSize=(sm?12:15)+"px"; $("vp").style.setProperty("--ori",(sm?h-16:30)+"px"); }
 new ResizeObserver(layoutFabs).observe($("vp")); addEventListener("resize",layoutFabs);
 /* 12/13-4：今書く方の列（開始／終了）を枠で囲む。タコ開始ボタン＝開始、タコ終了ボタン＝終了、メニューから＝開始がまだなら開始・入っていれば終了。欄を押すとその列に */
 /* 12/13-12：入力欄を押している間は .typing（離れたら少し待って戻す＝作業終了ボタンを押した瞬間に並びが変わって押し外さないように） */
