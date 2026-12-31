@@ -20,7 +20,6 @@
   .carRow .big { margin:0; flex:1; height:auto; min-height:58px; padding:6px 10px; text-align:left; line-height:1.3; }
   .carRow .big.cur { background:#2e9d4a; color:#fff; border-color:#2e9d4a; }
   .carRow .del { flex:0 0 auto; height:58px; padding:0 12px; border-radius:12px; border:2px solid #d62828; background:#fff; color:#d62828; font-size:17px; font-weight:800; }
-  #top.r { border-bottom:6px solid #f08c00; } #top.h { border-bottom:6px solid #1d63c9; }
   #routeRow { display:flex; align-items:center; gap:8px; }
   /* 12/12-12：道モードは上＝ルートを選ぶ（◀ ルート N ▼ ▶）、下＝家を選ぶ（SAB） */
   .rArrow { display:none; }
@@ -196,9 +195,8 @@
   #oriBtn svg { width:100% !important; height:100% !important; }   /* 12/20-16：磁石の絵をボタンいっぱいに（SAB） */   /* 12/20-16：文字をやめて磁石の絵だけ（SAB）、絵をボタンいっぱいに */   /* 白い縁の分だけ絵を小さく（「北が上」が切れないように） */
   .fab.tFab { border:3px solid #fff !important; }
   /* 上：号車＝白地に黒、選んでいないモード＝明るめの灰に白字、ルートの ◀ ▶・ルート N ＝オレンジ */
-  /* 12/31-3：道モード・家モードの字はどちらもオレンジ（SAB）。選んでいる方は青い地で明るい字、もう一方は灰色の地 */
-  #modeBar button { color:#ffb52e !important; } #modeBar button.on { background:#1440a0 !important; border-color:#ffb52e !important; }
-  #modeBar button:not(.on) { background:#3d454e !important; border-color:#7d848c !important; }
+  /* 12/31-3：道モード・家モードの字はどちらもオレンジ（SAB）。12/31-12：字と地は2つとも同じ、選んでいる方は縁の色だけ変える（SAB） */
+  #modeBar button { color:#ffb52e !important; background:#3d454e !important; border-color:#7d848c !important; } #modeBar button.on { border-color:#ffb52e !important; }
   #top.r .rArrow { background:#fff !important; border-color:#fff !important; color:#1b1f24 !important; }   /* 12/21-10：◀・▶ は白地に黒い字（SAB） */
   #top.r #routeNo { background:var(--pc,#fff) !important; color:var(--pt,#111) !important; }
   #top.r #routeNo::after { color:#1b1f24 !important; }
@@ -246,18 +244,16 @@
   #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext { font-size:38px !important; font-weight:900; -webkit-text-stroke:2px currentColor; line-height:1; padding:0 !important; }
   .fab.sel { border-color:#1d63c9 !important; }
   #app.ms #bottom.rh #hPrev, #app.ms #bottom.rh #hNext { flex:1 1 0 !important; min-width:0; } #app.ms #bottom.rh #hFlash { flex:0 0 42vw !important; }
-  /* 計測の段は 開始＝アンバー・終了（完了）＝緑。次に押すボタンだけを光らせて点滅し、ほかは暗くする。測る前の完了は暗くても押せば済になる（SAB） */
-  #msH:not(.run):not(.end) #doneBtn { background:#c9ced4; border-color:#aab0b7; color:#4b535b; } body.ck #msH:not(.run):not(.end) #doneBtn { background:#1a2420; border-color:#4a5a52; color:#8a9a92; }
+  /* 計測の段は 開始＝アンバー・終了（完了）＝緑。次に押すボタンだけを光らせて点滅する。家の段は押すべきボタンだけを出す：測る前＝開始、計測中＝完了、全部済＝なし。場所は空けて時間の位置をそろえる（12/31-12、SAB） */
+  #msHS:disabled, #msH:not(.run) #doneBtn { visibility:hidden; }
   body.bk .msRow:not(.run):not(.end) button:first-child:not(:disabled):not(.auto), body.bk .msRow.run button:last-child:not(:disabled) { opacity:.25; }
   /* ==== 12/27-3：コックピット画面（SAB「戦闘機のコックピットをイメージ」）。色の意味は FAA AC 25-11B 5.8 に合わせる：
      緑＝ふだん、水色＝選んでいる物、白＝今の値・自分の位置、マゼンタ＝向かう家、琥珀＝始める時に押すボタン・注意、赤＝警報。純粋な青・広い白は使わない。地図の上のボタンは全部、下の地図が透けて見える地（12/31-9、SAB） ==== */
   body.ck { --g:#46e08a; --c:#5fe3f5; --a:#ffb52e; --w:#f2f5f3; --p:#05090a; --b:#0c1512; }
   body.ck #top, body.ck #bottom, body.ck #app, body.ck #msHw { background:var(--p); } body.ck #vp { background:#0a0f0e; }
-  body.ck #top.r, body.ck #top.h { border-bottom:2px solid var(--g); }
   body.ck #modeBar button, body.ck #top.r .rArrow, body.ck #bottom.rh #hPrev, body.ck #bottom.rh #hNext, body.ck #oriBtn, body.ck #north, body.ck .fab:not(.tFab):not(#sosBtn) { background:var(--b) !important; color:var(--g) !important; border:2px solid var(--g) !important; }
   body.ck #oriBtn, body.ck .fab:not(.tFab):not(#sosBtn) { background:rgba(12,21,18,.35) !important; } body.ck .fab.sel:not(.tFab):not(#sosBtn) { border:3px solid var(--c) !important; }
-  body.ck #modeBar button:not(.on) { background:var(--b) !important; color:#c08a2c !important; border-color:#3f6b54 !important; }
-  body.ck #modeBar button.on { background:#0b343c !important; color:var(--c) !important; border:3px solid var(--c) !important; } body.ck #modeBar button.on { color:var(--a) !important; }
+  body.ck #modeBar button { color:var(--a) !important; } body.ck #modeBar button.on { border:3px solid var(--c) !important; }
   body.ck #north * { color:var(--g) !important; }
   body.ck #bottom.rh #hFlash, body.ck #top.h #routeNo { background:var(--b) !important; color:var(--w) !important; border:2px solid var(--w) !important; }
   body.ck #bottom.rh #doneBtn { background:#15803d !important; color:#fff !important; border:2px solid var(--g) !important; }
@@ -466,7 +462,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="12/31-11";   // ナビの版（直したら上げる）
+const VER="12/31-12";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
