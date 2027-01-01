@@ -36,7 +36,7 @@
   #top.r #routeNo::after { content:""; font-size:16px; color:#f08c00; vertical-align:middle; }
   /* 12/21-18：道モードの次ルートの帯は地図の上に重ねる（SAB「ルートを変えると地図が上下に動く」＝帯が出たり消えたりして上の段の高さが変わっていた） */
   #top { position:relative; z-index:30; }
-  /* 12/23-11：「最終ルート」「最後の家」。同じ書式で、地図の上のボタンの間に大きく点滅（SAB）。測り終えたらグレーで点滅なし */
+  /* 12/23-11：「最終ルート」「最後の家」。同じ書式で、地図の上のボタンの間に大きく（SAB）。札は点滅なし（1/1-5）。測り終えたらグレー */
   .lastB { position:absolute; width:fit-content; margin:0 auto; white-space:nowrap; background:rgba(255,255,255,.9); color:#d62828; border:5px solid #d62828; border-radius:12px; padding:11px 7px; font-size:clamp(22px,6.67vw,27px); line-height:1.2; font-weight:900; -webkit-text-stroke:1px currentColor; pointer-events:none; } .lastB:empty { display:none; }
   /* 12/24-1：最終ルートの右に「タコ終了」も点滅（押し忘れ防止、SAB）。タコ終了を入れたら消える */
   #lastRow { position:absolute; left:64px; right:64px; top:100%; margin-top:40px; display:flex; justify-content:center; gap:6px; pointer-events:none; } #lastRow .lastB { position:static; margin:0; padding:11px 5px; font-size:clamp(18px,5.6vw,24px); }
@@ -122,8 +122,8 @@
   #askSheet h2:empty, #askSheet.one #askN, #askSheet:not(.in) #askI { display:none; } #askSheet.one #askB { font-size:23px; line-height:1.5; } #askSheet.in { align-items:flex-start; } #askI { height:58px; font-size:28px; font-weight:800; margin:12px 0 0; }   /* one＝お知らせ（OK だけ）、in＝入力あり（キーボードに隠れないよう上に出す） */
   #askSheet.ok .box { border-color:#1b8a3a; } #askSheet.ok #askRow #askY { background:#1b8a3a; border-color:#1b8a3a; }   /* 消さない確認は緑 */
   /* 12/27-1：点滅は全部これ1つ。0.6秒ごとに body の bk を付け外しする（前は CSS アニメーションが何もしない時も地図を描き続け、携帯が重かった） */
-  body.bk .blink { opacity:0; } body.bk .lastB { opacity:.15; } body.bk .obsBl, body.bk #sosBtn.wait { opacity:.25; } body.bk .tPulse { opacity:.45; transform:scale(.92); }
-  body.bk #top.r #routeNo, body.bk #bottom.rh #hFlash { opacity:.2; }
+  /* 1/1-5：点滅は、押すべきボタン・計測中の時間の枠・地図の選んだルートと向かう家（.blink）・安全の知らせ（近い障害物、緊急の送信中）だけ。ルートの窓・家の窓・札は点滅なし（SAB） */
+  body.bk .blink { opacity:0; } body.bk button.lastB { opacity:.15; } body.bk .obsBl, body.bk #sosBtn.wait { opacity:.25; } body.bk .tPulse { opacity:.45; transform:scale(.92); }
   #calBar { position:absolute; left:8px; right:8px; bottom:8px; background:#fff; border:3px solid #8a3fd1; border-radius:12px; padding:8px 10px; font-size:17px; font-weight:700; display:none; }
   #calBar button { height:48px; font-size:18px; font-weight:800; border-radius:10px; border:2px solid #1b1f24; background:#fff; margin-top:6px; padding:0 12px; }
   /* 12/06-24：地図の向きの切替（左下）。今の向きを絵で出す：北が上＝赤い針のコンパス、進行方向が上＝青い矢印 */
@@ -231,13 +231,13 @@
   #bottom.rh #hFlash { flex:0 0 32vw !important; justify-content:center; }
   #bottom.rh #hFlash .nm { flex:0 1 auto !important; }
   #bottom.rh { padding-left:10px !important; padding-right:10px !important; }
-  /* 12/23-17：計測モードでもふだんでも縁を付けず、ルートの窓・家の窓そのものを点滅（SAB）。消えている間も字がうっすら読める */
+  /* 12/23-17：計測モードでもふだんでも縁を付けず、ルートの窓・家の窓も点滅させない（1/1-5、SAB） */
   #top.r #routeNo, #bottom.rh #hFlash { border:0 !important; }
   /* 時間の窓は、縁だけを点滅。字は消さない。縁は時間の周りだけ、横幅ははじめから分の10の位まで（12:34 の幅）、数字は右にそろえる（12/31-17、SAB）。開始・終了（完了）は上下の ◀▶ と同じ幅 */
   .msRow { --wc:#ffd400; }
-  /* 12/23-10：計測中は時間の窓の縁を赤で点滅。測り終えたら、ルート（家）の窓と時間の窓をグレーにして点滅を止める（SAB） */
-  .msRow.run { --wc:#e00000; } body.bk .msRow { --wc:#fff; }
-  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all, .msRow.end { --wc:#7d848c !important; opacity:1 !important; }
+  /* 12/23-10：計測中は時間の窓の縁を赤で点滅。測り終えたら、ルート（家）の窓と時間の窓をグレーにして、時間の縁の点滅を止める（SAB） */
+  .msRow.run { --wc:#e00000; } body.bk .msRow.run { --wc:#fff; }
+  #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all, .msRow.end { --wc:#7d848c !important; }
   #app.ms.rEnd #top.r #routeNo, #app.ms.hEnd #bottom.rh #hFlash, #bottom.rh #hFlash.all { background:#c9ced4 !important; color:#5b636c !important; }
   /* 12/22-5：2つの窓の字をできるだけ太く大きく（SAB）。段の高さは地図の上のボタンと同じ 48px、あいた分は地図へ（12/31-10、SAB） */
   #top.r #routeNo, #top.r .rArrow, #bottom.rh #hPrev, #bottom.rh #hNext, #bottom.rh #doneBtn { height:48px !important; }
@@ -273,7 +273,7 @@
   body.ck #bottom.rh #doneBtn { background:#15803d !important; color:#fff !important; border:2px solid var(--g) !important; }
   body.ck #gps { background:rgba(12,21,18,.35); border-width:2px; } body.ck #locB { background:var(--b) !important; color:var(--a); border:1px solid var(--a); }
   body.ck .lastB { background:var(--b); color:var(--a); border:3px solid var(--a); }
-  body.ck .msRow { --wc:var(--a); } body.ck .msRow .tm { background:var(--b); color:var(--w); border-width:3px; } body.ck .msRow.run { --wc:#ff5a4f; } body.ck.bk .msRow { --wc:#3a4540; } body.ck .msRow.end .tm { color:#9fb0a8; }
+  body.ck .msRow { --wc:var(--a); } body.ck .msRow .tm { background:var(--b); color:var(--w); border-width:3px; } body.ck .msRow.run { --wc:#ff5a4f; } body.ck.bk .msRow.run { --wc:#3a4540; } body.ck .msRow.end .tm { color:#9fb0a8; }
   body.ck .msRow button { background:#15803d; border:2px solid var(--g); } body.ck .msRow button:disabled, body.ck .msRow button.auto { background:#1a2420; border-color:#4a5a52; color:#8a9a92; }
   body.ck #app.ms.rEnd #top.r #routeNo, body.ck #app.ms.hEnd #bottom.rh #hFlash, body.ck #bottom.rh #hFlash.all { background:#1a2420 !important; color:#9fb0a8 !important; border-color:#4a5a52 !important; }
   /* メニューなどの画面も黒い地に */
@@ -480,7 +480,7 @@ function el(t,a,p){ const e=document.createElementNS(NS,t); for(const k in a) e.
 function idb(){ return new Promise((ok,ng)=>{ const r=indexedDB.open("snownav",1); r.onupgradeneeded=()=>r.result.createObjectStore("kv"); r.onsuccess=()=>ok(r.result); r.onerror=()=>ng(r.error); }); }
 async function kvGet(k){ const db=await idb(); return new Promise((ok,ng)=>{ const q=db.transaction("kv").objectStore("kv").get(k); q.onsuccess=()=>ok(q.result); q.onerror=()=>ng(q.error); }); }
 async function kvSet(k,v){ const db=await idb(); return new Promise((ok,ng)=>{ const t=db.transaction("kv","readwrite"); t.objectStore("kv").put(v,k); t.oncomplete=()=>ok(); t.onerror=()=>ng(t.error); }); }
-const VER="1/1-4";   // ナビの版（直したら上げる）
+const VER="1/1-5";   // ナビの版（直したら上げる）
 const ST={ get(k,d){ try{ const v=localStorage.getItem("snownav-"+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ localStorage.setItem("snownav-"+k,JSON.stringify(v)); } };
 
 let DATA=null;           // 書き出したデータ
@@ -663,7 +663,7 @@ function drawNow(){
   // 次の家：輪（家モード＝次に行く家、道モード＝道順で次に通る家。どちらも点滅）
   const nx=nextStop();   // 道モードも番号順：家モードで済にしていない家のうち、いちばん若い番号（家モードの次の家と同じ）
   if(nx && navMode==="house" && here){ const gl=el("g",{class:"blink"},ov); el("line",{x1:here[0],y1:here[1],x2:nx.x,y2:nx.y,stroke:CKON?"#ff6cf0":"#ff2d55","stroke-width":4*sw,"stroke-dasharray":`${10*sw} ${7*sw}`,"stroke-linecap":"round"},gl); }   /* 12/21-15：向かう家への赤い点線も点滅（SAB） */
-  // 家モードでは次の家の輪を点滅（中を薄く塗って目立たせる）
+  // 次の家の輪は、中を薄く塗って目立たせる
   if(nx){ const H=true, gr=el("g",{class:"blink"},ov);
     /* 12/21-21：向かう家の印は小さい方の輪1つだけ・線を細く（SAB「二重丸でなく円は一つ」） */
     [[nx.x,nx.y],...(nx.more||[])].forEach(([x,y])=>el("circle",{cx:x,cy:y,r:16*sw,fill:CKON?"rgba(255,108,240,.25)":"rgba(255,45,85,.22)",stroke:CKON?"#ff6cf0":"#ff2d55","stroke-width":3.5*sw},gr)); }
@@ -858,7 +858,7 @@ function updateTop(){
   /* 次のルートの声（80m 手前で「ネクスト ルートN」）。12/21-32 で次ルートの帯は出さなくなったので、帯の文字は作らない */
   if(g.move){ if(toM(Math.max(0,routeStart(g.route)-prog))<80) sayOnce("r"+g.route,"ネクスト "+routeTalk(g.route)); }
   else for(const h of SEGS){ if(h.s0<=prog) continue; if(h.s0>prog+80*PXM()) break; if(h.route!==g.route){ sayOnce("r"+h.route,"ネクスト "+routeTalk(h.route)); break; } }
-  /* 12/20-6・12/21-23：最後のルートを選んでいる間だけ、白地に赤い縁の「最終ルート」を点滅（SAB） */
+  /* 12/20-6・12/21-23：最後のルートを選んでいる間だけ、白地に赤い縁の「最終ルート」を出す（SAB） */
   $("ahead").textContent=isLastR(lockRoute!=null?lockRoute:g.route)?"最終ルート":"";
   // ルートの声は1回だけ（手前で言っていれば、始まりでは言わない）
   if(!g.move && toM(prog-routeStart(g.route))<15) sayOnce("r"+g.route, routeTalk(g.route));
